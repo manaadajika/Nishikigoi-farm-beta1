@@ -2662,7 +2662,9 @@
     var globalInput = document.querySelector('.navbar-global-search-input')
     if (!globalInput || !/\/(farm-ponds|farm-breeding|farm-reports|farm-gallery|farm-log|farm-archive|farm-sell|farm-invoice|farm-inventory)(\.html)?$/.test(path)) return
 
-    globalInput.addEventListener('input', function () { write(searchKey, globalInput.value) })
+    globalInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') write(searchKey, globalInput.value)
+    })
     // the X button empties the box by code (no input event), so forget the remembered text here too
     var clearButton = globalInput.closest('.navbar-global-search') && globalInput.closest('.navbar-global-search').querySelector('[data-navbar-search-clear]')
     if (clearButton) clearButton.addEventListener('click', function () { write(searchKey, '') })
@@ -2682,7 +2684,7 @@
     }
 
     globalInput.value = saved
-    globalInput.dispatchEvent(new Event('input', { bubbles: true }))
+    globalInput.dispatchEvent(new Event('nk-apply-search', { bubbles: true }))
     showSearchClear(globalInput)
 
     // Pages without their own search field are filtered in the DOM, so filter again when rows are re-rendered.
@@ -2690,7 +2692,8 @@
     new MutationObserver(function () {
       window.clearTimeout(timer)
       timer = window.setTimeout(function () {
-        if (globalInput.value) globalInput.dispatchEvent(new Event('input', { bubbles: true }))
+        var remembered = read(searchKey)
+        if (remembered && globalInput.value === remembered) globalInput.dispatchEvent(new Event('nk-apply-search', { bubbles: true }))
       }, 200)
     }).observe(document.body, { childList: true, subtree: true })
   }

@@ -1777,7 +1777,7 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-hide-selected-koi aria-label="Sembunyikan yang dipilih" aria-pressed="false" title="Sembunyikan yang dipilih">
           <Icon name="eye-off" />
         </button>
-        <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-edit-selected-koi data-role-required="database-write" aria-label="Edit ikan terpilih" title="Edit ikan terpilih">
+        <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-edit-selected-koi data-role-required="database-write" aria-label="Edit masal ikan terpilih" title="Edit masal ikan terpilih">
           <Icon name="edit" />
         </button>
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-copy-selected-koi-ids aria-label="Salin ID ikan terpilih" title="Salin ID ikan terpilih">
@@ -1941,7 +1941,7 @@ const calendarIcon = iconSvg('calendar')
                   <label class="form-label">Kolom yang diubah</label>
                   <select class="form-select" name="bulk_field" data-bulk-field>
                 <option value="code">Kode Koi</option>
-                <option value="pond_id">Lokasi</option><option value="area" disabled>Area</option>
+                <option value="pond_id">Lokasi &amp; Area</option>
                 <option value="variety">Varietas</option>
                 <option value="bloodline">Bloodline</option>
                 <option value="farm_name">Ternakan</option>
@@ -1994,15 +1994,14 @@ const calendarIcon = iconSvg('calendar')
             <div class="koi-empty-actions">
               <button type="button" class="btn btn-primary" data-empty-action="add">Tambah entri satu per satu</button>
               <button type="button" class="btn btn-outline-primary" data-empty-action="photos">Unggah foto masal</button>
+              <button type="button" class="btn btn-outline-primary" data-empty-action="folder">Unggah folder foto</button>
               <button type="button" class="btn btn-outline-primary" data-empty-action="excel">Impor Excel</button>
-              <button type="button" class="btn btn-outline-primary" data-empty-action="zip">Unggah ZIP</button>
               <button type="button" class="btn btn-outline-primary" data-empty-action="pull">Tarik data ikan</button>
             </div>
             <div class="koi-empty-links">
-              Belum punya berkas? Unduh
-              <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-empty-action="template-excel">template Excel</button>
-              atau
-              <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-empty-action="template-zip">contoh ZIP</button>.
+              Format rename gambar: <code>+ size: 40 • jenis: Showa</code> (data baru) atau <code>=KODE • size: 43 • catatan: sehat</code> (update &amp; tambah progress). Pemisah field: <code>•</code>.
+              Belum punya Excel? Unduh
+              <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-empty-action="template-excel">template Excel</button>.
             </div>
           </div>
         </div>
@@ -2010,16 +2009,13 @@ const calendarIcon = iconSvg('calendar')
           <button type="button" class="btn btn-icon" data-bs-dismiss="modal" aria-label="Batal" title="Batal">
             <Icon name="x" />
           </button>
-          <input class="d-none" name="import_koi_zip" type="file" accept=".zip,application/zip" data-import-koi-zip-input />
-          <button class="btn btn-outline-primary btn-icon" type="button" data-import-koi-zip data-role-required="database-write" aria-label="Unggah ZIP xlsx dan foto" title="Unggah ZIP xlsx dan foto">
-            <Icon name="file-import" />
-          </button>
-          <button class="btn btn-outline-primary btn-icon" type="button" data-export-koi-zip-template aria-label="Unduh contoh ZIP" title="Unduh contoh ZIP">
-            <Icon name="package-export" />
-          </button>
           <input class="d-none" name="bulk_koi_images" type="file" accept="image/*" multiple data-bulk-koi-image-input />
-          <button class="btn btn-outline-primary btn-icon" type="button" data-bulk-koi-upload aria-label="Unggah masal" title="Unggah masal">
+          <input class="d-none" name="bulk_koi_folder" type="file" accept="image/*" webkitdirectory multiple data-bulk-koi-folder-input />
+          <button class="btn btn-outline-primary btn-icon" type="button" data-bulk-koi-upload aria-label="Unggah foto masal (sesuai rename)" title="Unggah foto masal (rename + / =KODE • field: nilai)">
             <Icon name="upload" />
+          </button>
+          <button class="btn btn-outline-primary btn-icon" type="button" data-bulk-koi-folder aria-label="Unggah folder foto (sesuai rename gambar)" title="Unggah folder foto (acuan nama file gambar)">
+            <Icon name="folder-open" />
           </button>
           <input class="d-none" name="import_koi_excel" type="file" accept=".xlsx" data-import-koi-excel-input />
           <button class="btn btn-outline-primary btn-icon" type="button" data-import-koi-excel data-role-required="database-write" aria-label="Impor Excel" title="Impor Excel">
@@ -3443,6 +3439,24 @@ const calendarIcon = iconSvg('calendar')
       renderParentPreview(editBreederParentPanel, editParentFemalePreview, editParentMalePreview, editBreederMale, breeding)
     }
     const findPondByName = (name) => pondsList.find((pond) => pond.name.toLowerCase() === String(name || '').trim().toLowerCase())
+    const findPondByInput = (input) => {
+      if (!input) return null
+      const pickedId = String(input.dataset?.pondSearchPickedId || '').trim()
+      if (pickedId) {
+        const byId = pondsList.find((pond) => String(pond.id) === pickedId)
+        if (byId) return byId
+      }
+      const raw = String(input.value || '').trim()
+      if (!raw) return null
+      const areaMatch = /^(.+?)\s*—\s*(.+)$/.exec(raw)
+      if (areaMatch) {
+        const areaText = areaMatch[1].trim().toLowerCase()
+        const nameText = areaMatch[2].trim().toLowerCase()
+        const exact = pondsList.find((pond) => String(pond.location || '').trim().toLowerCase() === areaText && String(pond.name || '').trim().toLowerCase() === nameText)
+        if (exact) return exact
+      }
+      return findPondByName(raw)
+    }
 
     const pondSearchText = (pond) => [pond.name, pond.location, pond.status].filter(Boolean).join(' ').toLowerCase()
     const pondAreaMatches = (value) => {
@@ -3495,9 +3509,8 @@ const calendarIcon = iconSvg('calendar')
       }
 
       const isLocationInput = input.matches('[data-edit-pond-location], [data-bulk-area]')
-      // The Lokasi (pond) field of a fish form is grouped like Data Kolam: an area is a row of its own (it fills the Area field and leaves
-      // Kolam blank), the ponds of the area stand under it. The Area fields and the mass-action field keep their plain lists.
-      const grouped = !isLocationInput && input.matches('[data-pond-select], [data-edit-pond-select]')
+      // All Lokasi (pond) fields are grouped like Data Kolam: Area headers are selectable (sets Area, clears Kolam) and ponds stand under their area.
+      const grouped = !isLocationInput
       const matches = input.matches('[data-bulk-area]')
         ? pondAreaMatches(input.value)
         : grouped
@@ -3569,8 +3582,10 @@ const calendarIcon = iconSvg('calendar')
       // an area row of the grouped Lokasi list: Kolam stays blank and the Area field gets the area
       if (button.dataset.pondSearchArea !== undefined) {
         const area = String(button.dataset.pondSearchArea || '').trim()
-        input.value = ''
+        delete input.dataset.pondSearchPickedId
+        input.dataset.pondSearchPickedArea = area
         if (input.matches('[data-pond-select]')) {
+          input.value = ''
           const entry = input.closest('[data-koi-entry]')
           const areaInput = entry?.querySelector('[data-entry-area]')
           if (areaInput) {
@@ -3578,12 +3593,15 @@ const calendarIcon = iconSvg('calendar')
             areaInput.dispatchEvent(new Event('input', { bubbles: true }))
           }
         } else if (input.matches('[data-edit-pond-select]')) {
+          input.value = ''
           const areaInput = editForm.querySelector('[data-edit-pond-location]')
           if (areaInput) {
             areaInput.value = area
             updatePondClearVisibility(areaInput.closest('.koi-pond-search'))
           }
           editForm.querySelector('[data-edit-pond-id]').value = ''
+        } else {
+          input.value = area ? `Area: ${area}` : ''
         }
         closePondSearchMenus()
         syncPondSearchContext(input)
@@ -3592,6 +3610,8 @@ const calendarIcon = iconSvg('calendar')
       }
       if (input.matches('[data-bulk-area]')) {
         input.value = String(button.dataset.pondSearchLocation || '').trim()
+        delete input.dataset.pondSearchPickedId
+        input.dataset.pondSearchPickedArea = input.value
         closePondSearchMenus()
         syncPondSearchContext(input)
         input.focus()
@@ -3603,15 +3623,27 @@ const calendarIcon = iconSvg('calendar')
         input.value = area
         const pondInput = editForm.querySelector('[data-edit-pond-select]')
         const pondId = editForm.querySelector('[data-edit-pond-id]')
-        const current = findPondByName(pondInput.value)
+        const current = findPondByInput(pondInput)
         // the area does not decide the pond: Kolam is kept only when it already belongs to that area, otherwise it is left blank
         if (!area || !current || String(current.location || '').trim().toLowerCase() !== area.toLowerCase()) {
           pondInput.value = ''
+          delete pondInput.dataset.pondSearchPickedId
           pondId.value = ''
         }
         updatePondClearVisibility(pondInput.closest('.koi-pond-search'))
       } else {
-        input.value = button.dataset.pondSearchName || ''
+        const pickedId = String(button.dataset.pondSearchPick || '').trim()
+        const pickedName = String(button.dataset.pondSearchName || '').trim()
+        const pickedLoc = String(button.dataset.pondSearchLocation || '').trim()
+        delete input.dataset.pondSearchPickedArea
+        if (pickedId) {
+          input.dataset.pondSearchPickedId = pickedId
+          input.dataset.pondSearchPickedLocation = pickedLoc
+        } else {
+          delete input.dataset.pondSearchPickedId
+          delete input.dataset.pondSearchPickedLocation
+        }
+        input.value = pickedName ? (pickedLoc ? `${pickedLoc} — ${pickedName}` : pickedName) : ''
       }
       closePondSearchMenus()
       syncPondSearchContext(input)
@@ -3625,10 +3657,15 @@ const calendarIcon = iconSvg('calendar')
       }
 
       input.value = ''
+      delete input.dataset.pondSearchPickedId
+      delete input.dataset.pondSearchPickedArea
+      delete input.dataset.pondSearchPickedLocation
       if (input.matches('[data-edit-pond-location]')) {
         const pondInput = editForm.querySelector('[data-edit-pond-select]')
         const pondId = editForm.querySelector('[data-edit-pond-id]')
         pondInput.value = ''
+        delete pondInput.dataset.pondSearchPickedId
+        delete pondInput.dataset.pondSearchPickedLocation
         pondId.value = ''
         updatePondClearVisibility(pondInput.closest('.koi-pond-search'))
       }
@@ -3694,7 +3731,7 @@ const calendarIcon = iconSvg('calendar')
       const pondInput = entry.querySelector('[data-pond-select]')
       const pondId = entry.querySelector('[data-pond-id]')
       const areaInput = entry.querySelector('[data-entry-area]')
-      const pond = findPondByName(pondInput.value)
+      const pond = findPondByInput(pondInput)
 
       pondId.value = pond ? pond.id : ''
       // a chosen pond decides the area; without a pond the typed area stays
@@ -3708,13 +3745,21 @@ const calendarIcon = iconSvg('calendar')
       const areaInput = entry.querySelector('[data-entry-area]')
 
       pondId.value = pond ? pond.id : ''
-      pondInput.value = pond ? pond.name : ''
+      if (pond) {
+        pondInput.dataset.pondSearchPickedId = String(pond.id)
+        pondInput.dataset.pondSearchPickedLocation = pond.location || ''
+        pondInput.value = pond.location ? `${pond.location} — ${pond.name}` : pond.name
+      } else {
+        delete pondInput.dataset.pondSearchPickedId
+        delete pondInput.dataset.pondSearchPickedLocation
+        pondInput.value = ''
+      }
       if (pond && areaInput) areaInput.value = pond.location || ''
       updatePondClearVisibility(pondInput.closest('.koi-pond-search'))
     }
     // pond chosen + a different area typed (typed, imported or edited by hand) is not allowed
     const entryAreaProblem = (entry, index) => {
-      const pond = findPondByName(entry.querySelector('[data-pond-select]')?.value)
+      const pond = findPondByInput(entry.querySelector('[data-pond-select]'))
       const typed = String(entry.querySelector('[data-entry-area]')?.value || '').trim()
 
       if (!pond || !typed || typed.toLowerCase() === String(pond.location || '').trim().toLowerCase()) {
@@ -3780,7 +3825,7 @@ const calendarIcon = iconSvg('calendar')
       const pondInput = editForm.querySelector('[data-edit-pond-select]')
       const pondId = editForm.querySelector('[data-edit-pond-id]')
       const pondLocation = editForm.querySelector('[data-edit-pond-location]')
-      const pond = findPondByName(pondInput.value)
+      const pond = findPondByInput(pondInput)
 
       pondId.value = pond ? pond.id : ''
       if (pondLocation) {
@@ -4316,6 +4361,162 @@ const calendarIcon = iconSvg('calendar')
       }
     }
 
+    const renameFieldAliases = {
+      size: 'current_length_cm',
+      ukuran: 'current_length_cm',
+      cm: 'current_length_cm',
+      length: 'current_length_cm',
+      current_length_cm: 'current_length_cm',
+      jenis: 'variety',
+      variety: 'variety',
+      varietas: 'variety',
+      status: 'status',
+      bloodline: 'bloodline',
+      bl: 'bloodline',
+      gender: 'gender',
+      sex: 'gender',
+      kelamin: 'gender',
+      jk: 'gender',
+      nama: 'name',
+      name: 'name',
+      kode: 'code',
+      code: 'code',
+      lokasi: 'pond_name',
+      pond: 'pond_name',
+      kolam: 'pond_name',
+      pond_name: 'pond_name',
+      area: 'area',
+      location: 'area',
+      catatan: 'notes',
+      notes: 'notes',
+      note: 'notes',
+      breeder: 'breeder',
+      owner: 'breeder',
+      farm: 'farm_name',
+      ternakan: 'farm_name',
+      farm_name: 'farm_name',
+      harga_beli: 'purchase_price',
+      purchase_price: 'purchase_price',
+      beli: 'purchase_price',
+      harga_jual: 'sale_price',
+      sale_price: 'sale_price',
+      jual: 'sale_price',
+      tanggal_lahir: 'birth_date',
+      birth_date: 'birth_date',
+      lahir: 'birth_date',
+      tanggal_beli: 'purchase_date',
+      purchase_date: 'purchase_date',
+      indukan: 'parent_info',
+      parent: 'parent_info',
+      parent_info: 'parent_info',
+      breeding: 'parent_info',
+      tipe: 'parent_type',
+      type: 'parent_type',
+      parent_type: 'parent_type',
+    }
+
+    const parseRenameFilename = (fileName) => {
+      // Always use only the image basename (never the parent folder name)
+      const base = String(fileName || '').split(/[\\/]/).pop().replace(/\.[^.]+$/, '').trim()
+      if (!base) return { mode: 'plain', code: '', fields: {} }
+      const isNew = base.startsWith('+')
+      const isUpdate = base.startsWith('=')
+      const body = (isNew || isUpdate) ? base.slice(1).trim() : base
+      const parts = body.split('•').map((part) => part.trim()).filter(Boolean)
+      const fields = {}
+      let code = ''
+
+      parts.forEach((part, index) => {
+        const colonIdx = part.indexOf(':')
+        if (colonIdx > 0) {
+          const rawKey = part.slice(0, colonIdx).trim().toLowerCase().replace(/\s+/g, '_')
+          const rawValue = part.slice(colonIdx + 1).trim()
+          const field = renameFieldAliases[rawKey]
+          if (field && rawValue !== '') {
+            fields[field] = field === 'notes' && fields.notes ? `${fields.notes}\n${rawValue}` : rawValue
+          }
+          return
+        }
+        // First segment after "=" with no colon is the target koi code (e.g., =26E2H4 • size: 43)
+        if (isUpdate && index === 0 && !code) {
+          code = part.trim().toUpperCase()
+          return
+        }
+        // Bare size shorthand (e.g., "50cm" or "43 cm")
+        const sizeMatch = /^(\d+(?:[.,]\d+)?)\s*cm$/i.exec(part)
+        if (sizeMatch) {
+          fields.current_length_cm = sizeMatch[1].replace(',', '.')
+        }
+      })
+
+      return {
+        mode: isUpdate ? 'update' : (isNew ? 'new' : 'plain'),
+        code,
+        fields,
+      }
+    }
+
+    const applyRenameFieldsToEntry = (entry, fields, isExisting) => {
+      Object.entries(fields || {}).forEach(([field, rawValue]) => {
+        const value = String(rawValue || '').trim()
+        if (!value) return
+
+        if (field === 'current_length_cm') {
+          const cleaned = value.replace(/cm$/i, '').replace(',', '.').trim()
+          setEntryValue(entry, 'current_length_cm', cleaned)
+          return
+        }
+        if (field === 'gender') {
+          const lower = value.toLowerCase()
+          const mapped = ['male', 'jantan', 'm', '♂'].includes(lower)
+            ? 'male'
+            : (['female', 'betina', 'f', '♀'].includes(lower) ? 'female' : 'unknown')
+          setEntryGender(entry, mapped)
+          return
+        }
+        if (field === 'parent_type') {
+          const lower = value.toLowerCase()
+          entry.querySelector('[name="parent_type"]').checked = lower === 'indukan'
+          return
+        }
+        if (field === 'status') {
+          const lower = value.toLowerCase()
+          const statusMap = {
+            aktif: 'active', active: 'active',
+            karantina: 'quarantine', quarantine: 'quarantine',
+            terjual: 'sold', sold: 'sold',
+            mati: 'dead', dead: 'dead',
+          }
+          setEntryValue(entry, 'status', statusMap[lower] || lower)
+          return
+        }
+        if (field === 'pond_name') {
+          const pond = findPondByName(value)
+          if (pond) setEntryPond(entry, pond.id)
+          else setEntryValue(entry, 'pond_name', value)
+          return
+        }
+        if (field === 'area') {
+          setEntryValue(entry, 'area', value)
+          return
+        }
+        if (field === 'notes') {
+          // Append new note on a new line so existing notes are never deleted
+          const notesEl = entry.querySelector('[name="notes"]')
+          if (notesEl) {
+            const oldText = String(notesEl.value || '').trim()
+            notesEl.value = (isExisting && oldText) ? `${oldText}\n${value}` : (oldText ? `${oldText}\n${value}` : value)
+          }
+          return
+        }
+        if (moneyFieldNames.has(field)) {
+          setEntryValue(entry, field, formatMoneyValue(value))
+          return
+        }
+        setEntryValue(entry, field, value)
+      })
+    }
+
     const uploadBulkImages = async (files) => {
       const imageFiles = [...files].filter((file) => file.type.startsWith('image/'))
 
@@ -4323,20 +4524,71 @@ const calendarIcon = iconSvg('calendar')
         return
       }
 
-      ensureEntryCount(imageFiles.length)
+      const startIndex = entriesContainer.querySelectorAll('[data-koi-entry]').length
+      const missingCodes = []
+      const updatedCount = { n: 0 }
+      const newCount = { n: 0 }
+
       bulkUploadButton.disabled = true
       bulkUploadButton.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-label="Unggah masal"></span>'
-
-      const entries = [...entriesContainer.querySelectorAll('[data-koi-entry]')].slice(0, imageFiles.length)
+      const folderBtn = document.querySelector('[data-bulk-koi-folder]')
+      if (folderBtn) folderBtn.disabled = true
 
       try {
-        await Promise.all(imageFiles.map((file, index) => uploadImage(entries[index], file).catch((error) => {
-          entries[index].querySelector('[data-koi-upload-status]').textContent = error.message
+        const pairs = []
+        imageFiles.forEach((file) => {
+          const parsed = parseRenameFilename(file.name)
+          if (parsed.mode === 'update') {
+            if (!parsed.code) {
+              missingCodes.push(`"${file.name}" (kode kosong setelah =)`)
+              return
+            }
+            const existing = koiList.find((item) => String(item.code || '').trim().toUpperCase() === parsed.code)
+            if (!existing) {
+              missingCodes.push(`${parsed.code} (dari "${file.name}")`)
+              return
+            }
+            addKoiEntry()
+            const entry = [...entriesContainer.querySelectorAll('[data-koi-entry]')].at(-1)
+            fillEntryFromDraft(entry, {
+              ...existing,
+              birth_date: existing.birth_date ? String(existing.birth_date).slice(0, 10) : '',
+              purchase_date: existing.purchase_date ? String(existing.purchase_date).slice(0, 10) : '',
+            })
+            applyRenameFieldsToEntry(entry, parsed.fields, true)
+            updatedCount.n += 1
+            pairs.push({ entry, file })
+          } else {
+            addKoiEntry()
+            const entry = [...entriesContainer.querySelectorAll('[data-koi-entry]')].at(-1)
+            applyRenameFieldsToEntry(entry, parsed.fields, false)
+            newCount.n += 1
+            pairs.push({ entry, file })
+          }
+        })
+        refreshEntryControls()
+
+        await Promise.all(pairs.map(({ entry, file }) => uploadImage(entry, file).catch((error) => {
+          const st = entry.querySelector('[data-koi-upload-status]')
+          if (st) st.textContent = error.message
         })))
+
+        if (missingCodes.length) {
+          showKoiError(`Kode ikan berikut tidak ditemukan untuk update (=):\n${missingCodes.map((c) => `- ${c}`).join('\n')}`)
+        }
+        const summary = []
+        if (newCount.n) summary.push(`${newCount.n} entry baru`)
+        if (updatedCount.n) summary.push(`${updatedCount.n} update progress`)
+        if (summary.length && pullKoiIdsStatus) {
+          pullKoiIdsStatus.textContent = `Diunggah berdasarkan rename gambar: ${summary.join(', ')}.`
+        }
       } finally {
         bulkUploadButton.disabled = false
         bulkUploadButton.innerHTML = uploadIcon
+        if (folderBtn) folderBtn.disabled = false
         bulkUploadInput.value = ''
+        const folderInput = document.querySelector('[data-bulk-koi-folder-input]')
+        if (folderInput) folderInput.value = ''
       }
     }
 
@@ -4450,6 +4702,8 @@ const calendarIcon = iconSvg('calendar')
       if (areaOption) areaOption.disabled = !on
       syncBulkChips(on)
       const hint = bulkHintElement()
+      const card = bulkValueContainer.closest('.koi-bulk-card')
+      card?.querySelector('[data-selected-preview-wrap]')?.remove()
       if (on) {
         if (hint) {
           serverBulkHintText = hint.textContent
@@ -4459,19 +4713,60 @@ const calendarIcon = iconSvg('calendar')
           bulkField.value = 'pond_id'
           renderBulkInput()
         }
+        if (card) {
+          const previewWrap = document.createElement('div')
+          previewWrap.setAttribute('data-selected-preview-wrap', '')
+          previewWrap.className = 'mt-3 pt-2 border-top'
+          previewWrap.innerHTML = `
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle-selected-preview>Tampilkan Ikan Terpilih (${count})</button>
+              <span class="text-secondary small">Default disembunyikan</span>
+            </div>
+            <div class="d-none mt-2" data-selected-preview-list></div>
+          `
+          const toggleBtn = previewWrap.querySelector('[data-toggle-selected-preview]')
+          const listEl = previewWrap.querySelector('[data-selected-preview-list]')
+          toggleBtn.addEventListener('click', () => {
+            const willShow = listEl.classList.contains('d-none')
+            if (willShow && !listEl.dataset.rendered) {
+              const items = koiList.filter((item) => serverBulkIds.includes(String(item.id)))
+              listEl.innerHTML = `<div class="row g-2" style="max-height:340px;overflow:auto">${items.map((item) => {
+                const loc = [item.pond_location || item.location_name, item.pond_name].filter(Boolean).join(' — ') || 'Tanpa lokasi'
+                return `<div class="col-6 col-md-4 col-lg-3">
+                  <div class="border rounded p-2 h-100 d-flex gap-2 align-items-center bg-body-tertiary">
+                    ${item.image_url ? `<img src="${escapeHtml(photoThumb(item.image_url, 120))}" alt="${escapeHtml(item.code || '')}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:0 0 auto" loading="lazy" />` : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold small" style="width:44px;height:44px;border-radius:6px;flex:0 0 auto">KOI</div>`}
+                    <div class="min-w-0">
+                      <div class="fw-semibold small text-truncate">${escapeHtml(item.code || `#${item.id}`)}</div>
+                      <div class="text-secondary small text-truncate">${escapeHtml([item.variety, item.current_length_cm ? `${item.current_length_cm}cm` : ''].filter(Boolean).join(' · ') || '-')}</div>
+                      <div class="text-secondary small text-truncate">${escapeHtml(loc)}</div>
+                    </div>
+                  </div>
+                </div>`
+              }).join('')}</div>`
+              listEl.dataset.rendered = '1'
+            }
+            listEl.classList.toggle('d-none', !willShow)
+            toggleBtn.textContent = willShow ? `Sembunyikan Ikan Terpilih (${count})` : `Tampilkan Ikan Terpilih (${count})`
+          })
+          card.appendChild(previewWrap)
+        }
       } else {
         serverBulkIds = []
         if (hint && serverBulkHintText) hint.textContent = serverBulkHintText
       }
     }
     const serverBulkPayload = (fieldName) => {
-      const raw = bulkValueContainer.querySelector('[data-bulk-value]')?.value || ''
+      const input = bulkValueContainer.querySelector('[data-bulk-value]')
+      const raw = input?.value || ''
       const value = moneyFieldNames.has(fieldName) ? cleanMoneyValue(raw) : raw
 
       if (fieldName === 'pond_id') {
+        if (input?.dataset?.pondSearchPickedArea) {
+          return { pond_id: null, area: String(input.dataset.pondSearchPickedArea).trim() }
+        }
         if (!String(value).trim()) return { pond_id: null }
-        const pond = findPondByName(value)
-        if (!pond) throw new Error('Lokasi tidak ditemukan. Pilih lokasi dari daftar.')
+        const pond = findPondByInput(input)
+        if (!pond) throw new Error('Lokasi tidak ditemukan. Pilih lokasi atau area dari daftar.')
         return { pond_id: pond.id, area: null }
       }
       if (fieldName === 'area') return { area: String(value).trim() }
@@ -4653,7 +4948,13 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
 
       selectedEntries.forEach((entry) => {
         if (fieldName === 'pond_id') {
-          const pond = findPondByName(bulkValue)
+          const bulkPondInput = bulkValueContainer.querySelector('[data-bulk-value]')
+          if (bulkPondInput?.dataset?.pondSearchPickedArea) {
+            setEntryPond(entry, '')
+            setEntryValue(entry, 'area', bulkPondInput.dataset.pondSearchPickedArea)
+            return
+          }
+          const pond = findPondByInput(bulkPondInput)
           setEntryPond(entry, pond?.id || '')
           return
         }
@@ -4810,44 +5111,13 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       if (items.length === 0) {
         return
       }
-      const maxEditRows = 150
-      if (items.length > maxEditRows) {
-        serverBulkIds = items.map((item) => String(item.id))
-        bulkEditKoiIds = []
-        addFormTitle.textContent = `Edit Masal ${items.length} Ikan Terpilih`
-        form.reset()
-        errorBox.classList.add('d-none')
-        entriesContainer.querySelectorAll('[data-koi-entry]').forEach((entry) => entry.remove())
-        setServerBulkMode(true, items.length)
-        openModal(modalElement)
-        return
-      }
-
-
-      setServerBulkMode(false)
-      bulkEditKoiIds = items.map((item) => String(item.id))
-      addFormTitle.textContent = `Formulir Edit ${items.length} Ikan Terpilih`
-      addEntryButton.disabled = true
-      draftButton.disabled = true
-      draftToggle.disabled = true
-      if (pullKoiIdsInput) pullKoiIdsInput.value = ''
-      if (pullKoiIdsStatus) pullKoiIdsStatus.textContent = `${items.length} data existing masuk ke formulir edit.`
+      serverBulkIds = items.map((item) => String(item.id))
+      bulkEditKoiIds = []
+      addFormTitle.textContent = `Edit Masal (${items.length} Ikan Terpilih)`
       form.reset()
       errorBox.classList.add('d-none')
       entriesContainer.querySelectorAll('[data-koi-entry]').forEach((entry) => entry.remove())
-
-      startBulkEntryLoad();
-items.forEach((item) => {
-        addKoiEntry()
-        const entry = [...entriesContainer.querySelectorAll('[data-koi-entry]')].at(-1)
-        fillEntryFromDraft(entry, {
-          ...item,
-          birth_date: item.birth_date ? String(item.birth_date).slice(0, 10) : '',
-          purchase_date: item.purchase_date ? String(item.purchase_date).slice(0, 10) : '',
-        })
-      })
-
-      refreshEntryControls()
+      setServerBulkMode(true, items.length)
       openModal(modalElement)
     }
 
@@ -5163,6 +5433,7 @@ items.forEach((item) => {
     let photoHistoryDrag = null
     const photoHistoryLabel = (item, index) => `[${index + 1}] ${item.length_cm ? `${escapeHtml(formatDecimal(item.length_cm))} cm` : 'Tanpa ukuran'}`
     const dragHandleIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>'
+    const movePhotoIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 1l4 4l-4 4"/><path d="M3 11v-1a4 4 0 0 1 4 -4h14"/><path d="M7 23l-4 -4l4 -4"/><path d="M21 13v1a4 4 0 0 1 -4 4h-14"/></svg>'
     const renderPhotoHistory = (history) => {
       currentPhotoHistory = [...history]
       editPhotoHistory.innerHTML = history.map((item, index) => {
@@ -5172,6 +5443,7 @@ items.forEach((item) => {
           <div class="koi-photo-history-item" data-photo-history-card="${escapeHtml(item.id)}">
             <div class="koi-photo-history-actions btn-list flex-nowrap">
               <span class="btn btn-secondary btn-sm btn-icon koi-photo-history-drag-handle" style="box-shadow:0 1px 5px rgba(0,0,0,.55)" data-photo-history-drag-handle data-role-required="database-write" aria-label="Geser untuk urutkan" title="Geser untuk urutkan">${dragHandleIcon}</span>
+              <button class="btn btn-info btn-sm btn-icon" style="box-shadow:0 1px 5px rgba(0,0,0,.55)" type="button" data-move-photo-history="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Pindahkan foto progress" title="Pindahkan foto progress ke ikan lain">${movePhotoIcon}</button>
               <button class="btn btn-danger btn-sm btn-icon" style="box-shadow:0 1px 5px rgba(0,0,0,.55)" type="button" data-delete-photo-history="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Hapus foto progress" ${history.length <= 1 ? 'disabled title="Foto terakhir tidak bisa dihapus"' : 'title="Hapus foto progress"'}>${trashIcon}</button>
             </div>
             <button class="koi-photo-history-preview" type="button" data-preview-photo-history="${escapeHtml(item.image_url)}" data-preview-photo-title="${label}" aria-label="Preview foto progress">
@@ -5461,8 +5733,20 @@ items.forEach((item) => {
       setEditValue('code', koi.code)
       setEditValue('name', koi.name)
       setEditValue('pond_id', koi.pond_id)
-      editForm.querySelector('[data-edit-pond-select]').value = koi.pond_name || ''
-      editForm.querySelector('[data-edit-pond-location]').value = koi.pond_location || koi.location_name || ''
+      const editPondSelectInput = editForm.querySelector('[data-edit-pond-select]')
+      const editPondAreaValue = koi.pond_location || koi.location_name || ''
+      if (editPondSelectInput) {
+        if (koi.pond_id) {
+          editPondSelectInput.dataset.pondSearchPickedId = String(koi.pond_id)
+          editPondSelectInput.dataset.pondSearchPickedLocation = editPondAreaValue
+        } else {
+          delete editPondSelectInput.dataset.pondSearchPickedId
+          delete editPondSelectInput.dataset.pondSearchPickedLocation
+        }
+        delete editPondSelectInput.dataset.pondSearchPickedArea
+        editPondSelectInput.value = koi.pond_name ? (editPondAreaValue ? `${editPondAreaValue} — ${koi.pond_name}` : koi.pond_name) : ''
+      }
+      editForm.querySelector('[data-edit-pond-location]').value = editPondAreaValue
       updatePondClearVisibility(editForm.querySelector('[data-edit-pond-select]')?.closest('.koi-pond-search'))
       updatePondClearVisibility(editForm.querySelector('[data-edit-pond-location]')?.closest('.koi-pond-search'))
       setEditValue('variety', koi.variety)
@@ -7237,19 +7521,34 @@ items.forEach((item) => {
     }
 
     const renderBulkPondList = () => {
-      const keyword = bulkPondSearch.value.trim().toLowerCase()
-      const filteredPonds = pondsList.filter((pond) => pond.name.toLowerCase().includes(keyword))
-      const rows = [
-        { id: '', name: 'Tanpa lokasi', hint: 'Kosongkan lokasi' },
-        ...filteredPonds.map((pond) => ({ id: pond.id, name: pond.name, hint: `${Number(pond.koi_count || 0)} ikan` })),
-      ]
+      const terms = bulkPondSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+      const filteredPonds = pondsList.filter((pond) => terms.length === 0 || terms.every((term) => pondSearchText(pond).includes(term)))
+      let areaOrder = []
+      try { areaOrder = JSON.parse(JSON.parse(localStorage.getItem('nishikigoi-app-settings') || '{}').pond_area_order || '[]') } catch (error) { areaOrder = [] }
+      const groups = new Map()
+      filteredPonds.forEach((pond) => {
+        const area = String(pond.location || '').trim() || 'Tanpa Area'
+        if (!groups.has(area)) groups.set(area, [])
+        groups.get(area).push(pond)
+      })
+      const rank = (area) => { const idx = areaOrder.indexOf(area); return idx < 0 ? 9999 : idx }
+      const areaNames = [...groups.keys()].sort((a, b) => (a === 'Tanpa Area') - (b === 'Tanpa Area') || rank(a) - rank(b) || a.localeCompare(b))
+      const noneRow = `
+        <button class="list-group-item list-group-item-action" type="button" data-apply-selected-pond="">
+          <div class="fw-medium">Tanpa lokasi</div>
+          <div class="text-secondary small">Kosongkan lokasi</div>
+        </button>`
+      const groupedHtml = areaNames.map((area) => `
+        <div class="list-group-item bg-body-tertiary py-1 px-3 fw-bold small text-secondary">${escapeHtml(area)}</div>
+        ${groups.get(area).map((pond) => `
+          <button class="list-group-item list-group-item-action ps-4" type="button" data-apply-selected-pond="${escapeHtml(pond.id)}">
+            <div class="fw-medium">${escapeHtml(pond.name)}</div>
+            <div class="text-secondary small">${escapeHtml([pond.location || 'Tanpa Area', `${Number(pond.koi_count || 0)} ikan`].join(' · '))}</div>
+          </button>
+        `).join('')}
+      `).join('')
 
-      bulkPondList.innerHTML = rows.map((pond) => `
-        <button class="list-group-item list-group-item-action" type="button" data-apply-selected-pond="${escapeHtml(pond.id)}">
-          <div class="fw-medium">${escapeHtml(pond.name)}</div>
-          <div class="text-secondary small">${escapeHtml(pond.hint)}</div>
-        </button>
-      `).join('') || '<div class="list-group-item text-secondary">Lokasi tidak ditemukan.</div>'
+      bulkPondList.innerHTML = noneRow + (groupedHtml || '<div class="list-group-item text-secondary">Lokasi tidak ditemukan.</div>')
     }
 
     const openBulkPondModal = () => {
@@ -8034,10 +8333,19 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
       updateClearFiltersButton()
       renderCards()
     }))
-    searchInput.addEventListener('input', () => {
+    searchInput.addEventListener('input', (event) => {
+      if (event.isTrusted) return
       currentPage = 1
       updateClearFiltersButton()
       renderCards()
+    })
+    searchInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        currentPage = 1
+        updateClearFiltersButton()
+        renderCards()
+      }
     })
     genderSelect?.addEventListener('change', () => {
       currentPage = 1
@@ -8113,6 +8421,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         updateBulkParentSelectors()
       }
       if (event.target.matches('[data-bulk-value][data-pond-search-input]')) {
+        delete event.target.dataset.pondSearchPickedId
+        delete event.target.dataset.pondSearchPickedArea
+        delete event.target.dataset.pondSearchPickedLocation
         renderPondSearchMenu(event.target)
         syncPondSearchContext(event.target)
       }
@@ -8338,10 +8649,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
       const selector = {
         add: '[data-add-koi-entry]',
         photos: '[data-bulk-koi-upload]',
+        folder: '[data-bulk-koi-folder]',
         excel: '[data-import-koi-excel]',
-        zip: '[data-import-koi-zip]',
         'template-excel': '[data-export-koi-excel-template]',
-        'template-zip': '[data-export-koi-zip-template]',
       }[action]
       if (selector) document.querySelector(selector)?.click()
     })
@@ -8372,12 +8682,18 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         closePullKoiMenu()
       }
     })
-    bulkUploadButton.addEventListener('click', () => bulkUploadInput.click())
-    bulkUploadInput.addEventListener('change', () => {
+    bulkUploadButton?.addEventListener('click', () => bulkUploadInput.click())
+    bulkUploadInput?.addEventListener('change', () => {
       uploadBulkImages(bulkUploadInput.files)
     })
-    importZipButton.addEventListener('click', () => importZipInput.click())
-    importZipInput.addEventListener('change', async () => {
+    const bulkFolderButton = document.querySelector('[data-bulk-koi-folder]')
+    const bulkFolderInput = document.querySelector('[data-bulk-koi-folder-input]')
+    bulkFolderButton?.addEventListener('click', () => bulkFolderInput?.click())
+    bulkFolderInput?.addEventListener('change', () => {
+      uploadBulkImages(bulkFolderInput.files)
+    })
+    importZipButton?.addEventListener('click', () => importZipInput?.click())
+    importZipInput?.addEventListener('change', async () => {
       try {
         await importKoiZipFile(importZipInput.files?.[0])
       } catch (error) {
@@ -8385,7 +8701,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         showKoiError(error.message)
       }
     })
-    exportZipTemplateButton.addEventListener('click', exportKoiZipTemplate)
+    exportZipTemplateButton?.addEventListener('click', exportKoiZipTemplate)
     exportExcelTemplateButton.addEventListener('click', exportKoiExcelTemplate)
     importExcelButton.addEventListener('click', () => importExcelInput.click())
     importExcelInput.addEventListener('change', async () => {
@@ -8443,7 +8759,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         showKoiError(error.message)
       }
     }
-    ;[importZipButton, importExcelButton, bulkUploadButton].forEach((button) => {
+    ;[importZipButton, importExcelButton, bulkUploadButton].filter(Boolean).forEach((button) => {
       button.addEventListener('dragenter', (event) => {
         if (hasDraggedFiles(event)) button.classList.add('active')
       })
@@ -9066,10 +9382,126 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         }
       })
     }
+    const openMovePhotoHistoryModal = (historyId) => {
+      const koiId = editForm.querySelector('[name="id"]').value
+      if (!koiId || !historyId) return
+      document.querySelector('[data-move-photo-modal]')?.remove()
+      let chosenTargetId = ''
+      const overlay = document.createElement('div')
+      overlay.setAttribute('data-move-photo-modal', '')
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:5100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)'
+      overlay.innerHTML = `
+        <div class="card" style="max-width:30rem;width:100%">
+          <div class="card-header">
+            <h3 class="card-title">Pindahkan Foto Progress</h3>
+            <div class="card-actions"><button type="button" class="btn-close" data-mp-cancel aria-label="Tutup"></button></div>
+          </div>
+          <div class="card-body">
+            <label class="form-label">Cari ikan tujuan (ID, kode, nama, atau varietas)</label>
+            <input type="text" class="form-control" data-mp-search placeholder="Kosongkan untuk membuat data ikan baru..." autocomplete="off" />
+            <div class="form-hint mt-1">Tekan <strong>Enter</strong> untuk mencari, atau kosongkan bila ingin dipindahkan ke <strong>data ikan baru</strong>.</div>
+            <div class="mt-2 small text-primary d-none" data-mp-picked></div>
+            <div class="list-group list-group-flush border rounded mt-2" style="max-height:220px;overflow:auto" data-mp-results></div>
+            <div class="text-danger small mt-2" data-mp-error></div>
+          </div>
+          <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="button" class="btn" data-mp-cancel>Batal</button>
+            <button type="button" class="btn btn-primary" data-mp-submit>Pindahkan ke Ikan Baru</button>
+          </div>
+        </div>
+      `
+      const searchEl = overlay.querySelector('[data-mp-search]')
+      const resultsEl = overlay.querySelector('[data-mp-results]')
+      const pickedEl = overlay.querySelector('[data-mp-picked]')
+      const submitBtn = overlay.querySelector('[data-mp-submit]')
+      const errorEl = overlay.querySelector('[data-mp-error]')
+
+      const renderMatches = () => {
+        const q = searchEl.value.trim().toLowerCase()
+        const matches = koiList
+          .filter((item) => String(item.id) !== String(koiId))
+          .filter((item) => !q || [item.id, item.code, item.name, item.variety, item.pond_name].filter(Boolean).join(' ').toLowerCase().includes(q))
+          .slice(0, 30)
+        resultsEl.innerHTML = matches.map((item) => `
+          <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2" data-mp-pick="${escapeHtml(item.id)}" data-mp-label="${escapeHtml(`${item.code || `#${item.id}`}${item.name ? ` — ${item.name}` : ''}`)}">
+            ${item.image_url ? `<img src="${escapeHtml(photoThumb(item.image_url, 120))}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;flex:0 0 auto" loading="lazy" />` : `<span class="badge bg-secondary-lt" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:0 0 auto">KOI</span>`}
+            <div class="min-w-0">
+              <div class="fw-medium small text-truncate">${escapeHtml(item.code || `#${item.id}`)} <span class="text-secondary">(#${escapeHtml(item.id)})</span></div>
+              <div class="text-secondary small text-truncate">${escapeHtml([item.name, item.variety, item.current_length_cm ? `${item.current_length_cm}cm` : ''].filter(Boolean).join(' · ') || '-')}</div>
+            </div>
+          </button>
+        `).join('') || '<div class="list-group-item text-secondary small">Ikan tidak ditemukan.</div>'
+      }
+      renderMatches()
+
+      searchEl.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          renderMatches()
+        }
+      })
+      searchEl.addEventListener('input', () => {
+        if (!searchEl.value.trim()) {
+          chosenTargetId = ''
+          pickedEl.classList.add('d-none')
+          submitBtn.textContent = 'Pindahkan ke Ikan Baru'
+          renderMatches()
+        }
+      })
+      overlay.addEventListener('click', async (event) => {
+        if (event.target === overlay || event.target.closest('[data-mp-cancel]')) {
+          overlay.remove()
+          return
+        }
+        const pickBtn = event.target.closest('[data-mp-pick]')
+        if (pickBtn) {
+          chosenTargetId = pickBtn.dataset.mpPick || ''
+          pickedEl.textContent = `Tujuan: ${pickBtn.dataset.mpLabel} (ID #${chosenTargetId})`
+          pickedEl.classList.remove('d-none')
+          submitBtn.textContent = 'Pindahkan ke Ikan Terpilih'
+          return
+        }
+        if (event.target.closest('[data-mp-submit]')) {
+          submitBtn.disabled = true
+          submitBtn.textContent = 'Memindahkan...'
+          errorEl.textContent = ''
+          try {
+            const response = await fetch(`${apiUrl}/koi/${koiId}/photo-history/${historyId}/move`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ target_koi_id: chosenTargetId || null }),
+            })
+            const data = await response.json().catch(() => ({}))
+            if (!response.ok) throw new Error(data.error || 'Foto progress gagal dipindahkan')
+            overlay.remove()
+            await Promise.all([loadPhotoHistory(koiId), keepScroll(loadKoi)])
+            const targetText = data.target?.code ? `${data.target.code} (#${data.target.id})` : `#${data.target?.id || ''}`
+            if (window.KoiDialog?.alert) {
+              window.KoiDialog.alert(data.created_new
+                ? `Foto progress berhasil dipindahkan ke data ikan baru: ${targetText}.`
+                : `Foto progress berhasil dipindahkan ke ${targetText}.`)
+            }
+          } catch (error) {
+            submitBtn.disabled = false
+            submitBtn.textContent = chosenTargetId ? 'Pindahkan ke Ikan Terpilih' : 'Pindahkan ke Ikan Baru'
+            errorEl.textContent = error.message || 'Foto progress gagal dipindahkan'
+          }
+        }
+      })
+      document.body.appendChild(overlay)
+      searchEl.focus()
+    }
+
     editPhotoHistory.addEventListener('click', (event) => {
+      const moveButton = event.target.closest('[data-move-photo-history]')
       const deleteButton = event.target.closest('[data-delete-photo-history]')
       const previewButton = event.target.closest('[data-preview-photo-history]')
       const editSizeButton = event.target.closest('[data-edit-photo-history-size]')
+
+      if (moveButton) {
+        openMovePhotoHistoryModal(moveButton.dataset.movePhotoHistory)
+        return
+      }
 
       if (editSizeButton) {
         editPhotoHistorySize(editSizeButton.dataset.editPhotoHistorySize).catch((error) => alert(error.message))

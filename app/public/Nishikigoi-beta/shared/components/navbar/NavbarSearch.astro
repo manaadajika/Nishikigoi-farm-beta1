@@ -91,6 +91,16 @@ const { class: className, rounded = false } = Astro.props
         if (input.dataset.globalSearchReady) return
         input.dataset.globalSearchReady = 'true'
         input.addEventListener('input', () => {
+          syncSearchClear(input)
+        })
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            applyGlobalSearch(input.value)
+            syncSearchClear(input)
+          }
+        })
+        input.addEventListener('nk-apply-search', () => {
           applyGlobalSearch(input.value)
           syncSearchClear(input)
         })

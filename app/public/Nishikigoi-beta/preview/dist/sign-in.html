@@ -12,16 +12,9 @@
 
     <title>Sign in - Nishikigoi</title>
 
-    <link
-      rel="icon"
-      href="/api/favicon?v=2"
-      data-brand-favicon
-    />
-    <link
-      rel="shortcut icon"
-      href="/api/favicon?v=2"
-      data-brand-favicon
-    />
+    <link rel="icon" href="/api/favicon?v=2" data-brand-favicon />
+    <link rel="shortcut icon" href="/api/favicon?v=2" data-brand-favicon />
+    <link rel="manifest" href="/api/manifest" />
     <script>
       (() => {
         try {
@@ -29,7 +22,9 @@
             JSON.parse(
               localStorage.getItem("nishikigoi-app-settings") || "null",
             ) || {};
-          const icon = String(settings.brand_favicon || settings.brand_icon || "").trim();
+          const icon = String(
+            settings.brand_favicon || settings.brand_icon || "",
+          ).trim();
           if (!icon) return;
           document.querySelectorAll("[data-brand-favicon]").forEach((link) => {
             link.href = icon;
@@ -70,24 +65,23 @@
     </style>
     <!-- END CUSTOM FONT -->
     <style>
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy],
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy]:hover,
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy]:focus {
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc],
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc]:hover,
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc]:focus {
         text-decoration: none;
       }
-      .nishikigoi-brand-custom-icon[data-astro-cid-flr2tpzy] {
+      .nishikigoi-brand-custom-icon[data-astro-cid-jq57ymkc] {
         object-fit: contain;
         border-radius: 8px;
         width: 32px;
         height: 32px;
       }
       @media (width<=767.98px) {
-        .nishikigoi-brand-link[data-astro-cid-flr2tpzy] .navbar-brand-text {
+        .nishikigoi-brand-link[data-astro-cid-jq57ymkc] .navbar-brand-text {
           display: none;
         }
       }
     </style>
-      <link rel="manifest" href="/api/manifest" />
   </head>
 
   <body>
@@ -130,11 +124,11 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261109a"></script>
+    <script src="./assets/auth.js?v=20261102b"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261024a"></script>
-    <script src="./assets/action-dock.js?v=20261102a"></script>
+    <script src="./assets/action-dock.js?v=20261029b"></script>
     <!-- END APP AUTH SCRIPT -->
 
     <main class="page page-center" id="content">
@@ -145,13 +139,13 @@
             href="./farm.html"
             aria-label="Nishikigoi"
             class="navbar-brand navbar-brand-autodark nishikigoi-brand-link"
-            data-astro-cid-flr2tpzy
+            data-astro-cid-jq57ymkc
           >
             <span
               class="nishikigoi-brand-default-icon"
               data-brand-default-icon
               hidden
-              data-astro-cid-flr2tpzy
+              data-astro-cid-jq57ymkc
               ><svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 68 68"
@@ -176,12 +170,12 @@
               data-brand-icon
               hidden
               alt=""
-              data-astro-cid-flr2tpzy
+              data-astro-cid-jq57ymkc
             />
             <span
               class="navbar-brand-text fw-bold ms-2"
               data-brand-name
-              data-astro-cid-flr2tpzy
+              data-astro-cid-jq57ymkc
               >Nishikigoi</span
             >
           </a>
@@ -205,32 +199,65 @@
                   data-login-message
                 ></div>
 
-                  <div class="mb-3">
-                    <label class="form-label" for="signin-username">Email atau username</label>
-                    <input type="text" id="signin-username" class="form-control" placeholder="Email atau username" autocomplete="username" value="" />
+                <div class="mb-3">
+                  <label class="form-label" for="signin-username"
+                    >Email atau username</label
+                  >
+                  <input
+                    type="text"
+                    id="signin-username"
+                    class="form-control"
+                    placeholder="Email atau username"
+                    autocomplete="username"
+                    value=""
+                  />
+                </div>
+                <div class="mb-2">
+                  <label class="form-label" for="signin-password"
+                    >Kata sandi</label
+                  >
+                  <div class="input-group">
+                    <input
+                      type="password"
+                      class="form-control"
+                      placeholder="Kata sandi"
+                      autocomplete="current-password"
+                      id="signin-password"
+                    />
+                    <button
+                      type="button"
+                      class="btn"
+                      title="Tampilkan kata sandi"
+                      aria-label="Tampilkan kata sandi"
+                      aria-pressed="false"
+                      data-password-toggle="signin-password"
+                    >
+                      <span class="icon-toggle-show">Show</span
+                      ><span class="icon-toggle-hide d-none">Hide</span>
+                    </button>
                   </div>
-                  <div class="mb-2">
-                    <label class="form-label" for="signin-password">Kata sandi</label>
-                    <div class="input-group">
-                      <input type="password" class="form-control" placeholder="Kata sandi" autocomplete="current-password" id="signin-password" />
-                      <button type="button" class="btn" title="Tampilkan kata sandi" aria-label="Tampilkan kata sandi" aria-pressed="false" data-password-toggle="signin-password">
-                        <span class="icon-toggle-show">Show</span><span class="icon-toggle-hide d-none">Hide</span>
-                      </button>
-                    </div>
-                  </div>
-                  <div class="mb-2">
-                    <label class="form-check">
-                      <input type="checkbox" class="form-check-input" data-remember-device />
-                      <span class="form-check-label">Ingat saya di perangkat ini</span>
-                    </label>
-                  </div>
+                </div>
+                <div class="mb-2">
+                  <label class="form-check">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      data-remember-device
+                    />
+                    <span class="form-check-label"
+                      >Ingat saya di perangkat ini</span
+                    >
+                  </label>
+                </div>
 
-                  <div class="form-footer">
-                    <button type="submit" class="btn btn-primary w-100">Masuk</button>
-                  </div>
-                  <div class="text-center mt-3">
-                    <a href="./forgot-password.html">Lupa kata sandi?</a>
-                  </div>
+                <div class="form-footer">
+                  <button type="submit" class="btn btn-primary w-100">
+                    Masuk
+                  </button>
+                </div>
+                <div class="text-center mt-3">
+                  <a href="./forgot-password.html">Lupa kata sandi?</a>
+                </div>
               </form>
 
               <script>
@@ -309,16 +336,66 @@
         <div class="text-center mt-4">
           <a href="./landing.html">Kembali ke Beranda</a>
         </div>
+        <div
+          class="position-fixed"
+          style="right: 16px; bottom: 16px; z-index: 1030"
+        >
+          <a
+            href="?theme=dark"
+            class="btn btn-icon btn-ghost-secondary hide-theme-dark js-theme-toggle"
+            title="Enable dark mode"
+            aria-label="Enable dark mode"
+            data-theme-value="dark"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+              class="icon"
+            >
+              <path
+                d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008"
+              ></path>
+            </svg>
+          </a>
+          <a
+            href="?theme=light"
+            class="btn btn-icon btn-ghost-secondary hide-theme-light js-theme-toggle"
+            title="Enable light mode"
+            aria-label="Enable light mode"
+            data-theme-value="light"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+              class="icon"
+            >
+              <path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"></path>
+              <path
+                d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"
+              ></path>
+            </svg>
+          </a>
+        </div>
       </div>
-    <div class="position-fixed" style="right: 16px; bottom: 16px; z-index: 1030;">
-  <a href="?theme=dark" class="btn btn-icon btn-ghost-secondary hide-theme-dark js-theme-toggle" title="Enable dark mode" aria-label="Enable dark mode" data-theme-value="dark">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" /></svg>
-  </a>
-  <a href="?theme=light" class="btn btn-icon btn-ghost-secondary hide-theme-light js-theme-toggle" title="Enable light mode" aria-label="Enable light mode" data-theme-value="light">
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg>
-  </a>
-</div>
-</main>
+    </main>
 
     <!-- BEGIN THEME SETTINGS -->
     <div>
@@ -746,7 +823,7 @@
 
           <div class="mt-auto space-y">
             <button type="button" class="btn w-100" id="reset-changes">
-              <!-- Unduh SVG icon from http://tabler.io/icons/icon/rotate -->
+              <!-- Download SVG icon from http://tabler.io/icons/icon/rotate -->
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -781,35 +858,6 @@
     <!-- BEGIN GLOBAL MANDATORY SCRIPTS -->
     <script src="./dist/js/tabler.js" defer></script>
     <!-- END GLOBAL MANDATORY SCRIPTS -->
-
-    <!-- BEGIN INPUT GROUP PASSWORD TOGGLE -->
-    <script>
-      if (!window.__tablerPasswordToggleInit) {
-        window.__tablerPasswordToggleInit = true;
-        document.addEventListener("click", (e) => {
-          const btn = e.target.closest("[data-password-toggle]");
-          if (!btn) return;
-          const input = document.getElementById(
-            btn.getAttribute("data-password-toggle"),
-          );
-          if (!input) return;
-          const showing = input.type === "password";
-          input.type = showing ? "text" : "password";
-          const label = showing ? "Hide password" : "Show password";
-          btn.setAttribute("aria-pressed", showing ? "true" : "false");
-          btn.setAttribute("aria-label", label);
-          btn.setAttribute("title", label);
-          btn.setAttribute("data-bs-original-title", label);
-          btn
-            .querySelector(".icon-toggle-show")
-            ?.classList.toggle("d-none", showing);
-          btn
-            .querySelector(".icon-toggle-hide")
-            ?.classList.toggle("d-none", !showing);
-        });
-      }
-    </script>
-    <!-- END INPUT GROUP PASSWORD TOGGLE -->
 
     <!-- BEGIN PAGE SCRIPTS -->
     <script>

@@ -10,18 +10,11 @@
     <meta name="color-scheme" content="light dark" />
     <meta http-equiv="X-UA-Compatible" content="ie=edge" />
 
-    <title>Daftar - Nishikigoi</title>
+    <title>Sign up - Nishikigoi</title>
 
-    <link
-      rel="icon"
-      href="/api/favicon?v=2"
-      data-brand-favicon
-    />
-    <link
-      rel="shortcut icon"
-      href="/api/favicon?v=2"
-      data-brand-favicon
-    />
+    <link rel="icon" href="/api/favicon?v=2" data-brand-favicon />
+    <link rel="shortcut icon" href="/api/favicon?v=2" data-brand-favicon />
+    <link rel="manifest" href="/api/manifest" />
     <script>
       (() => {
         try {
@@ -29,7 +22,9 @@
             JSON.parse(
               localStorage.getItem("nishikigoi-app-settings") || "null",
             ) || {};
-          const icon = String(settings.brand_favicon || settings.brand_icon || "").trim();
+          const icon = String(
+            settings.brand_favicon || settings.brand_icon || "",
+          ).trim();
           if (!icon) return;
           document.querySelectorAll("[data-brand-favicon]").forEach((link) => {
             link.href = icon;
@@ -70,24 +65,23 @@
     </style>
     <!-- END CUSTOM FONT -->
     <style>
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy],
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy]:hover,
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy]:focus {
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc],
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc]:hover,
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc]:focus {
         text-decoration: none;
       }
-      .nishikigoi-brand-custom-icon[data-astro-cid-flr2tpzy] {
+      .nishikigoi-brand-custom-icon[data-astro-cid-jq57ymkc] {
         object-fit: contain;
         border-radius: 8px;
         width: 32px;
         height: 32px;
       }
       @media (width<=767.98px) {
-        .nishikigoi-brand-link[data-astro-cid-flr2tpzy] .navbar-brand-text {
+        .nishikigoi-brand-link[data-astro-cid-jq57ymkc] .navbar-brand-text {
           display: none;
         }
       }
     </style>
-      <link rel="manifest" href="/api/manifest" />
   </head>
 
   <body>
@@ -130,11 +124,11 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261109a"></script>
+    <script src="./assets/auth.js?v=20261102b"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261024a"></script>
-    <script src="./assets/action-dock.js?v=20261102a"></script>
+    <script src="./assets/action-dock.js?v=20261029b"></script>
     <!-- END APP AUTH SCRIPT -->
 
     <main class="page page-center" id="content">
@@ -145,13 +139,13 @@
             href="./farm.html"
             aria-label="Nishikigoi"
             class="navbar-brand navbar-brand-autodark nishikigoi-brand-link"
-            data-astro-cid-flr2tpzy
+            data-astro-cid-jq57ymkc
           >
             <span
               class="nishikigoi-brand-default-icon"
               data-brand-default-icon
               hidden
-              data-astro-cid-flr2tpzy
+              data-astro-cid-jq57ymkc
               ><svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 68 68"
@@ -176,12 +170,12 @@
               data-brand-icon
               hidden
               alt=""
-              data-astro-cid-flr2tpzy
+              data-astro-cid-jq57ymkc
             />
             <span
               class="navbar-brand-text fw-bold ms-2"
               data-brand-name
-              data-astro-cid-flr2tpzy
+              data-astro-cid-jq57ymkc
               >Nishikigoi</span
             >
           </a>
@@ -205,7 +199,6 @@
 
             <div class="mb-3">
               <label class="form-label" for="signup-name">Nama</label>
-
               <input
                 type="text"
                 id="signup-name"
@@ -215,8 +208,10 @@
               />
             </div>
             <div class="mb-3">
-              <label class="form-label" for="signup-email">Alamat email <span class="text-secondary fw-normal">(opsional)</span></label>
-
+              <label class="form-label" for="signup-email"
+                >Alamat email
+                <span class="text-secondary fw-normal">(opsional)</span></label
+              >
               <input
                 type="email"
                 id="signup-email"
@@ -226,12 +221,21 @@
               />
             </div>
             <div class="mb-3">
-              <label class="form-label" for="signup-phone">Nomor telepon <span class="text-secondary fw-normal">(opsional)</span></label>
-              <input type="tel" id="signup-phone" class="form-control" placeholder="Contoh: 0812 3456 7890" autocomplete="tel" inputmode="tel" />
+              <label class="form-label" for="signup-phone"
+                >Nomor telepon
+                <span class="text-secondary fw-normal">(opsional)</span></label
+              >
+              <input
+                type="tel"
+                id="signup-phone"
+                class="form-control"
+                placeholder="Contoh: 0812 3456 7890"
+                autocomplete="tel"
+                inputmode="tel"
+              />
             </div>
             <div class="mb-3">
-              <label class="form-label" for="signup-username"> Username </label>
-
+              <label class="form-label" for="signup-username">Username</label>
               <input
                 type="text"
                 id="signup-username"
@@ -242,7 +246,6 @@
             </div>
             <div class="mb-3">
               <label class="form-label" for="signup-password">Kata sandi</label>
-
               <div class="input-group">
                 <input
                   type="password"
@@ -251,20 +254,33 @@
                   autocomplete="new-password"
                   id="signup-password"
                 />
-                <button type="button" class="btn" title="Tampilkan kata sandi" aria-label="Tampilkan kata sandi" aria-pressed="false" data-password-toggle="signup-password"><span class="icon-toggle-show">Show</span><span class="icon-toggle-hide d-none">Hide</span></button>
+                <button
+                  type="button"
+                  class="btn"
+                  title="Tampilkan kata sandi"
+                  aria-label="Tampilkan kata sandi"
+                  aria-pressed="false"
+                  data-password-toggle="signup-password"
+                >
+                  <span class="icon-toggle-show">Show</span
+                  ><span class="icon-toggle-hide d-none">Hide</span>
+                </button>
               </div>
             </div>
             <div class="mb-3">
               <label class="form-check">
                 <input type="checkbox" class="form-check-input" />
                 <span class="form-check-label"
-                  >Saya setuju dengan <a href="./license.html">ketentuan dan lisensi</a>.</span
+                  >Saya setuju dengan
+                  <a href="./license.html">ketentuan dan lisensi</a>.</span
                 >
               </label>
             </div>
 
             <div class="form-footer">
-              <button type="submit" class="btn btn-primary w-100">Buat akun</button>
+              <button type="submit" class="btn btn-primary w-100">
+                Buat akun
+              </button>
             </div>
           </div>
         </form>
@@ -274,60 +290,74 @@
         </div>
 
         <script>
-  // @ts-nocheck
-  ;(function () {
-    var form = document.querySelector('[data-signup-form]')
-    if (!form) return
-    var box = document.querySelector('[data-signup-message]')
-    var button = form.querySelector('button[type="submit"]')
+          // @ts-nocheck
+          (function () {
+            var form = document.querySelector("[data-signup-form]");
+            if (!form) return;
+            var box = document.querySelector("[data-signup-message]");
+            var button = form.querySelector('button[type="submit"]');
 
-    function show(text, ok) {
-      if (!box) return
-      box.textContent = text
-      box.classList.remove('d-none', 'alert-danger', 'alert-success')
-      box.classList.add(ok ? 'alert-success' : 'alert-danger')
-    }
-    function value(id) {
-      var el = document.getElementById(id)
-      return el ? el.value.trim() : ''
-    }
+            function show(text, ok) {
+              if (!box) return;
+              box.textContent = text;
+              box.classList.remove("d-none", "alert-danger", "alert-success");
+              box.classList.add(ok ? "alert-success" : "alert-danger");
+            }
+            function value(id) {
+              var el = document.getElementById(id);
+              return el ? el.value.trim() : "";
+            }
 
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault()
-      var name = value('signup-name')
-      var email = value('signup-email')
-      var phone = value('signup-phone')
-      var username = value('signup-username').toLowerCase()
-      var passwordInput = document.getElementById('signup-password')
-      var password = passwordInput ? passwordInput.value : ''
+            form.addEventListener("submit", async function (event) {
+              event.preventDefault();
+              var name = value("signup-name");
+              var email = value("signup-email");
+              var phone = value("signup-phone");
+              var username = value("signup-username").toLowerCase();
+              var passwordInput = document.getElementById("signup-password");
+              var password = passwordInput ? passwordInput.value : "";
 
-      if (!name || !username || !password) {
-        show('Nama, username, dan kata sandi wajib diisi.')
-        return
-      }
-      if (password.length < 6) {
-        show('Kata sandi minimal 6 karakter.')
-        return
-      }
+              if (!name || !username || !password) {
+                show("Nama, username, dan kata sandi wajib diisi.");
+                return;
+              }
+              if (password.length < 6) {
+                show("Kata sandi minimal 6 karakter.");
+                return;
+              }
 
-      if (button) button.disabled = true
-      try {
-        var response = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: name, username: username, email: email, phone: phone, password: password }),
-        })
-        var data = await response.json().catch(function () { return {} })
-        if (!response.ok) throw new Error(data.error || 'Akun gagal dibuat.')
-        form.reset()
-        form.querySelectorAll('input').forEach(function (input) { input.disabled = true })
-        show('Pendaftaran berhasil. Akun Anda menunggu diaktifkan oleh Master Admin; setelah aktif, Anda bisa masuk.', true)
-      } catch (error) {
-        show(error.message || 'Akun gagal dibuat.')
-        if (button) button.disabled = false
-      }
-    })
-  })()
+              if (button) button.disabled = true;
+              try {
+                var response = await fetch("/api/auth/register", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    name: name,
+                    username: username,
+                    email: email,
+                    phone: phone,
+                    password: password,
+                  }),
+                });
+                var data = await response.json().catch(function () {
+                  return {};
+                });
+                if (!response.ok)
+                  throw new Error(data.error || "Akun gagal dibuat.");
+                form.reset();
+                form.querySelectorAll("input").forEach(function (input) {
+                  input.disabled = true;
+                });
+                show(
+                  "Pendaftaran berhasil. Akun Anda menunggu diaktifkan oleh Master Admin; setelah aktif, Anda bisa masuk.",
+                  true,
+                );
+              } catch (error) {
+                show(error.message || "Akun gagal dibuat.");
+                if (button) button.disabled = false;
+              }
+            });
+          })();
         </script>
       </div>
     </main>
@@ -758,7 +788,7 @@
 
           <div class="mt-auto space-y">
             <button type="button" class="btn w-100" id="reset-changes">
-              <!-- Unduh SVG icon from http://tabler.io/icons/icon/rotate -->
+              <!-- Download SVG icon from http://tabler.io/icons/icon/rotate -->
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -793,35 +823,6 @@
     <!-- BEGIN GLOBAL MANDATORY SCRIPTS -->
     <script src="./dist/js/tabler.js" defer></script>
     <!-- END GLOBAL MANDATORY SCRIPTS -->
-
-    <!-- BEGIN INPUT GROUP PASSWORD TOGGLE -->
-    <script>
-      if (!window.__tablerPasswordToggleInit) {
-        window.__tablerPasswordToggleInit = true;
-        document.addEventListener("click", (e) => {
-          const btn = e.target.closest("[data-password-toggle]");
-          if (!btn) return;
-          const input = document.getElementById(
-            btn.getAttribute("data-password-toggle"),
-          );
-          if (!input) return;
-          const showing = input.type === "password";
-          input.type = showing ? "text" : "password";
-          const label = showing ? "Hide password" : "Show password";
-          btn.setAttribute("aria-pressed", showing ? "true" : "false");
-          btn.setAttribute("aria-label", label);
-          btn.setAttribute("title", label);
-          btn.setAttribute("data-bs-original-title", label);
-          btn
-            .querySelector(".icon-toggle-show")
-            ?.classList.toggle("d-none", showing);
-          btn
-            .querySelector(".icon-toggle-hide")
-            ?.classList.toggle("d-none", !showing);
-        });
-      }
-    </script>
-    <!-- END INPUT GROUP PASSWORD TOGGLE -->
 
     <!-- BEGIN PAGE SCRIPTS -->
     <script>

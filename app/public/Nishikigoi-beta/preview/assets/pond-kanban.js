@@ -223,7 +223,7 @@ function pondKanbanBoot() {
         '<div class="pk-images" data-k-images>' + imagesHtml(item) + '</div>' +
         '<div class="pk-qty">' +
           '<span class="pk-qty-label">Qty Kanban</span>' +
-          '<input type="number" class="form-control form-control-sm pk-qty-input" min="0" step="1" inputmode="numeric" data-k-qty-input data-no-clear data-role-disable-unless="farm-operate" aria-label="Qty Kanban" value="' + qtyText(item.qty) + '" />' +
+          '<input type="text" class="form-control form-control-sm pk-qty-input" inputmode="text" placeholder="0 atau -50" data-k-qty-input data-no-clear data-role-disable-unless="farm-operate" aria-label="Qty Kanban" value="' + qtyText(item.qty) + '" />' +
         '</div>' +
         '<div class="pk-actions">' +
           '<button class="btn btn-sm btn-icon" type="button" data-k-qty-open="-1" data-role-required="farm-operate" title="Kurangi ikan" aria-label="Kurangi ikan">&minus;</button>' +
@@ -497,13 +497,17 @@ function pondKanbanBoot() {
     if (!input) return
     var cardEl = input.closest('[data-kanban-card]')
     var id = cardEl.getAttribute('data-kanban-card')
-    var value = parseInt(input.value, 10)
-    if (input.value.trim() === '' && !Number((cards[id] || {}).qty || 0)) return // still empty: nothing to save
-    if (isNaN(value) || value < 0) {
+    var raw = String(input.value || '').trim()
+    if (raw === '' && !Number((cards[id] || {}).qty || 0)) return // still empty: nothing to save
+    // Accept plain integers ("50", "-50") and parenthesized negatives ("(-50)")
+    var normalized = raw.replace(/^\(\s*([+-]?\d+)\s*\)$/, '$1')
+    if (raw === '') normalized = '0'
+    if (!/^[+-]?\d+$/.test(normalized)) {
       input.value = qtyText((cards[id] || {}).qty)
-      say('Isi jumlah ikan dengan angka 0 atau lebih.', true)
+      say('Isi jumlah ikan dengan angka bulat (contoh: 50 atau -50).', true)
       return
     }
+    var value = parseInt(normalized, 10)
     if (value === Number((cards[id] || {}).qty || 0)) return
     setQty(cardEl, { set: value })
   })

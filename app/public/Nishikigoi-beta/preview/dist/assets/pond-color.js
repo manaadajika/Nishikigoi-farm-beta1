@@ -133,6 +133,103 @@
       if (Date.now() - loadedAt > 20000) load()
     })
   }).observe(document.body, { childList: true, subtree: true })
+  function saveMany(ids, color) {
+    return request('/app-settings').then(function (settings) {
+      var latest = parseColors((settings || {}).pond_colors)
+      ids.forEach(function (id) {
+        if (color) latest[String(id)] = color
+        else delete latest[String(id)]
+      })
+      return request('/app-settings', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pond_colors: JSON.stringify(latest) }) }).then(function () {
+        colors = latest
+        loadedAt = Date.now()
+        applyAll()
+      })
+    })
+  }
+
+  function openBulkColor(ids, onDone) {
+    if (!ids || !ids.length) return
+    var prev = document.querySelector('[data-pond-bulk-color]')
+    if (prev) prev.remove()
+    var swatches = ['#4263eb', '#1098ad', '#37b24d', '#f59f00', '#f76707', '#e03131', '#d6336c', '#ae3ec9', '#7048e8', '#868e96']
+    var picked = colors[String(ids[0])] || '#206bc4'
+    var overlay = document.createElement('div')
+    overlay.setAttribute('data-pond-bulk-color', '')
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:4900;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)'
+    overlay.innerHTML =
+      '<div class="card" style="max-width:26rem;width:100%">' +
+        '<div class="card-header"><h3 class="card-title">Edit Aksen Warna (' + ids.length + ' kolam)</h3><div class="card-actions"><button type="button" class="btn-close" data-bc-cancel aria-label="Tutup"></button></div></div>' +
+        '<div class="card-body">' +
+          '<label class="form-label">Pilih warna aksen untuk kolam terpilih</label>' +
+          '<div class="d-flex flex-wrap gap-2 mb-3">' +
+            swatches.map(function (hex) {
+              return '<button type="button" class="btn btn-icon p-0" data-bc-swatch="' + hex + '" style="width:28px;height:28px;border-radius:6px;background:' + hex + ';border:2px solid rgba(0,0,0,.15)" title="' + hex + '" aria-label="Warna ' + hex + '"></button>'
+            }).join('') +
+          '</div>' +
+          '<div class="d-flex align-items-center gap-2">' +
+            '<input type="color" class="form-control form-control-color" data-bc-input value="' + picked + '" aria-label="Warna aksen khusus" />' +
+            '<code class="small text-secondary" data-bc-hex>' + picked + '</code>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger ms-auto" data-bc-clear>Hapus warna</button>' +
+          '</div>' +
+          '<div class="text-danger small mt-2" data-bc-error></div>' +
+        '</div>' +
+        '<div class="card-footer d-flex justify-content-end gap-2"><button type="button" class="btn" data-bc-cancel>Batal</button><button type="button" class="btn btn-primary" data-bc-save>Terapkan Warna</button></div>' +
+      '</div>'
+    var input = overlay.querySelector('[data-bc-input]')
+    var hexLabel = overlay.querySelector('[data-bc-hex]')
+    var errBox = overlay.querySelector('[data-bc-error]')
+    input.addEventListener('input', function () {
+      picked = input.value
+      hexLabel.textContent = picked
+    })
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay || event.target.closest('[data-bc-cancel]')) {
+        overlay.remove()
+        return
+      }
+      var sw = event.target.closest('[data-bc-swatch]')
+      if (sw) {
+        picked = sw.getAttribute('data-bc-swatch')
+        input.value = picked
+        hexLabel.textContent = picked
+        return
+      }
+      var clearBtn = event.target.closest('[data-bc-clear]')
+      if (clearBtn) {
+        clearBtn.disabled = true
+        saveMany(ids, '').then(function () {
+          overlay.remove()
+          if (typeof onDone === 'function') onDone()
+        }).catch(function (error) {
+          clearBtn.disabled = false
+          errBox.textContent = error.message || 'Warna gagal dihapus.'
+        })
+        return
+      }
+      var saveBtn = event.target.closest('[data-bc-save]')
+      if (saveBtn) {
+        saveBtn.disabled = true
+        saveBtn.textContent = 'Menyimpan...'
+        saveMany(ids, picked).then(function () {
+          overlay.remove()
+          if (typeof onDone === 'function') onDone()
+        }).catch(function (error) {
+          saveBtn.disabled = false
+          saveBtn.textContent = 'Terapkan Warna'
+          errBox.textContent = error.message || 'Warna gagal disimpan.'
+        })
+      }
+    })
+    document.body.appendChild(overlay)
+  }
+
+  window.KoiPondColor = {
+    getColors: function () { return Object.assign({}, colors) },
+    saveMany: saveMany,
+    openBulkColor: openBulkColor,
+  }
+
   setupField()
   load()
 })()

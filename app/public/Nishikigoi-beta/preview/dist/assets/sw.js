@@ -2,9 +2,9 @@
 // saat server tidak terjangkau (komputer/HP server mati, jaringan putus). Tidak menyimpan halaman, data,
 // atau API apa pun, jadi tidak pernah membuat program menampilkan versi lama.
 // Dilayani dari /sw.js supaya cakupannya seluruh situs (lihat astro.config.mjs untuk salinannya ke root).
-var CACHE = 'nishikigoi-offline-v1'
+var CACHE = 'nishikigoi-offline-v2'
 var PAGE = '/assets/error.html'
-var SHELL = [PAGE, '/dist/css/tabler.css', '/dist/css/tabler-themes.css', '/favicon.ico']
+var SHELL = [PAGE, '/dist/css/tabler.css', '/dist/css/tabler-themes.css']
 
 self.addEventListener('install', function (event) {
   event.waitUntil(

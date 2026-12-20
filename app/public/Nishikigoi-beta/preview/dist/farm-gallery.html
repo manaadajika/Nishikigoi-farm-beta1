@@ -12,16 +12,9 @@
 
     <title>Galeri - Nishikigoi</title>
 
-    <link
-      rel="icon"
-      href="/api/favicon?v=2"
-      data-brand-favicon
-    />
-    <link
-      rel="shortcut icon"
-      href="/api/favicon?v=2"
-      data-brand-favicon
-    />
+    <link rel="icon" href="/api/favicon?v=2" data-brand-favicon />
+    <link rel="shortcut icon" href="/api/favicon?v=2" data-brand-favicon />
+    <link rel="manifest" href="/api/manifest" />
     <script>
       (() => {
         try {
@@ -29,7 +22,9 @@
             JSON.parse(
               localStorage.getItem("nishikigoi-app-settings") || "null",
             ) || {};
-          const icon = String(settings.brand_favicon || settings.brand_icon || "").trim();
+          const icon = String(
+            settings.brand_favicon || settings.brand_icon || "",
+          ).trim();
           if (!icon) return;
           document.querySelectorAll("[data-brand-favicon]").forEach((link) => {
             link.href = icon;
@@ -98,25 +93,24 @@
         max-width: 100%;
         max-height: 78vh;
       }
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy],
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy]:hover,
-      .nishikigoi-brand-link[data-astro-cid-flr2tpzy]:focus {
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc],
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc]:hover,
+      .nishikigoi-brand-link[data-astro-cid-jq57ymkc]:focus {
         text-decoration: none;
       }
-      .nishikigoi-brand-custom-icon[data-astro-cid-flr2tpzy] {
+      .nishikigoi-brand-custom-icon[data-astro-cid-jq57ymkc] {
         object-fit: contain;
         border-radius: 8px;
         width: 32px;
         height: 32px;
       }
       @media (width<=767.98px) {
-        .nishikigoi-brand-link[data-astro-cid-flr2tpzy] .navbar-brand-text {
+        .nishikigoi-brand-link[data-astro-cid-jq57ymkc] .navbar-brand-text {
           display: none;
         }
       }
     </style>
-    <link rel="stylesheet" href="/_astro/DefaultLayout.d0930n1.css" />
-      <link rel="manifest" href="/api/manifest" />
+    <link rel="stylesheet" href="/_astro/DefaultLayout.DX-__8ub.css" />
   </head>
 
   <body>
@@ -159,11 +153,11 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261109a"></script>
+    <script src="./assets/auth.js?v=20261102b"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261024a"></script>
-    <script src="./assets/action-dock.js?v=20261102a"></script>
+    <script src="./assets/action-dock.js?v=20261029b"></script>
     <!-- END APP AUTH SCRIPT -->
 
     <div class="page">
@@ -172,11 +166,11 @@
       <!-- BEGIN NAVBAR -->
       <header
         class="navbar navbar-expand-md d-print-none"
-        data-astro-cid-wfnge2tk
+        data-astro-cid-mlan436e
       >
         <div
           class="container-xl nishikigoi-navbar-head"
-          data-astro-cid-wfnge2tk
+          data-astro-cid-mlan436e
         >
           <!-- BEGIN NAVBAR TOGGLER -->
           <button
@@ -187,9 +181,9 @@
             aria-controls="navbar-menu"
             aria-expanded="false"
             aria-label="Toggle primary navigation"
-            data-astro-cid-eqcup72q
+            data-astro-cid-yascj5re
           >
-            <!-- Unduh SVG icon from http://tabler.io/icons/icon/menu-2 -->
+            <!-- Download SVG icon from http://tabler.io/icons/icon/menu-2 -->
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -208,7 +202,7 @@
               <path d="M4 12l16 0" />
               <path d="M4 18l16 0" />
             </svg>
-            <!-- Unduh SVG icon from http://tabler.io/icons/icon/x -->
+            <!-- Download SVG icon from http://tabler.io/icons/icon/x -->
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="24"
@@ -232,19 +226,19 @@
           <!-- BEGIN NAVBAR LOGO -->
           <div
             class="navbar-brand navbar-brand-autodark nishikigoi-brand-link d-none-navbar-horizontal pe-0 pe-md-2 flex-shrink-0"
-            data-astro-cid-flr2tpzy
+            data-astro-cid-jq57ymkc
           >
             <a
               href="./farm.html"
               aria-label="Nishikigoi"
               class="nishikigoi-brand-link"
-              data-astro-cid-flr2tpzy
+              data-astro-cid-jq57ymkc
             >
               <span
                 class="nishikigoi-brand-default-icon"
                 data-brand-default-icon
                 hidden
-                data-astro-cid-flr2tpzy
+                data-astro-cid-jq57ymkc
                 ><svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 68 68"
@@ -269,12 +263,12 @@
                 data-brand-icon
                 hidden
                 alt=""
-                data-astro-cid-flr2tpzy
+                data-astro-cid-jq57ymkc
               />
               <span
                 class="navbar-brand-text fw-bold ms-2"
                 data-brand-name
-                data-astro-cid-flr2tpzy
+                data-astro-cid-jq57ymkc
                 >Nishikigoi</span
               >
             </a>
@@ -284,11 +278,11 @@
           <!-- BEGIN NAVBAR SEARCH -->
           <div
             class="navbar-global-search nishikigoi-navbar-search order-1 order-md-0"
-            data-astro-cid-x2cvvrkm
+            data-astro-cid-jpfipqhg
           >
             <div class="input-icon">
               <span class="input-icon-addon"
-                ><!-- Unduh SVG icon from http://tabler.io/icons/icon/search -->
+                ><!-- Download SVG icon from http://tabler.io/icons/icon/search -->
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="24"
@@ -323,6 +317,7 @@
               data-navbar-search-clear
               aria-label="Hapus pencarian"
               title="Hapus pencarian"
+              data-astro-cid-jpfipqhg
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -335,9 +330,10 @@
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 class="icon"
+                data-astro-cid-jpfipqhg
               >
-                <path d="M18 6l-12 12" />
-                <path d="M6 6l12 12" />
+                <path d="M18 6l-12 12" data-astro-cid-jpfipqhg></path>
+                <path d="M6 6l12 12" data-astro-cid-jpfipqhg></path>
               </svg>
             </button>
           </div>
@@ -457,6 +453,16 @@
                     if (input.dataset.globalSearchReady) return;
                     input.dataset.globalSearchReady = "true";
                     input.addEventListener("input", () => {
+                      syncSearchClear(input);
+                    });
+                    input.addEventListener("keydown", (event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        applyGlobalSearch(input.value);
+                        syncSearchClear(input);
+                      }
+                    });
+                    input.addEventListener("nk-apply-search", () => {
                       applyGlobalSearch(input.value);
                       syncSearchClear(input);
                     });
@@ -505,7 +511,7 @@
                   data-bs-toggle="tooltip"
                   data-bs-placement="bottom"
                 >
-                  <!-- Unduh SVG icon from http://tabler.io/icons/icon/moon -->
+                  <!-- Download SVG icon from http://tabler.io/icons/icon/moon -->
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width="24"
@@ -534,7 +540,7 @@
                   data-bs-toggle="tooltip"
                   data-bs-placement="bottom"
                 >
-                  <!-- Unduh SVG icon from http://tabler.io/icons/icon/sun -->
+                  <!-- Download SVG icon from http://tabler.io/icons/icon/sun -->
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width="24"
@@ -558,7 +564,7 @@
               </div>
               <!-- END THEME TOGGLE -->
               <!-- BEGIN NOTIFICATIONS -->
-              <div class="nav-item dropdown" data-astro-cid-ry6bbqh3>
+              <div class="nav-item dropdown" data-astro-cid-nymfwpxv>
                 <a
                   href="#"
                   id="navbar-notifications-toggle"
@@ -567,9 +573,9 @@
                   aria-label="Show notifications"
                   data-bs-auto-close="outside"
                   aria-expanded="false"
-                  data-astro-cid-ry6bbqh3
+                  data-astro-cid-nymfwpxv
                 >
-                  <!-- Unduh SVG icon from http://tabler.io/icons/icon/bell -->
+                  <!-- Download SVG icon from http://tabler.io/icons/icon/bell -->
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width="24"
@@ -592,49 +598,55 @@
                   <span
                     class="badge bg-red d-none"
                     data-navbar-notifications-badge
-                    data-astro-cid-ry6bbqh3
+                    data-astro-cid-nymfwpxv
                   ></span>
                 </a>
                 <!-- BEGIN NAVBAR NOTIFICATIONS -->
                 <div
                   class="dropdown-menu dropdown-menu-arrow dropdown-menu-end dropdown-menu-card navbar-notifications-menu"
-                  data-astro-cid-ry6bbqh3
+                  data-astro-cid-nymfwpxv
                 >
-                  <div class="card" data-astro-cid-ry6bbqh3>
-                    <div class="card-header d-flex" data-astro-cid-ry6bbqh3>
+                  <div class="card" data-astro-cid-nymfwpxv>
+                    <div class="card-header d-flex" data-astro-cid-nymfwpxv>
                       <h3 class="card-title">Notifications</h3>
                       <button
                         type="button"
                         class="btn-close ms-auto"
                         data-navbar-notifications-close
                         aria-label="Close"
-                        data-astro-cid-ry6bbqh3
+                        data-astro-cid-nymfwpxv
                       ></button>
                     </div>
                     <div
                       class="list-group list-group-flush list-group-hoverable"
                       data-navbar-notifications-list
-                      data-astro-cid-ry6bbqh3
+                      data-astro-cid-nymfwpxv
                     >
-                      <div class="list-group-item" data-astro-cid-ry6bbqh3>
-                        <div class="text-secondary" data-astro-cid-ry6bbqh3>
-                          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Memuat notifikasi...
+                      <div class="list-group-item" data-astro-cid-nymfwpxv>
+                        <div class="text-secondary" data-astro-cid-nymfwpxv>
+                          <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                            data-astro-cid-nymfwpxv
+                          ></span
+                          >Memuat notifikasi...
                         </div>
                       </div>
                     </div>
-                    <div class="card-body" data-astro-cid-ry6bbqh3>
-                      <div class="notification-actions" data-astro-cid-ry6bbqh3>
+                    <div class="card-body" data-astro-cid-nymfwpxv>
+                      <div class="notification-actions" data-astro-cid-nymfwpxv>
                         <a
                           href="farm-log.html"
                           class="btn"
-                          data-astro-cid-ry6bbqh3
+                          data-astro-cid-nymfwpxv
                           >Lihat Log</a
                         >
                         <button
                           type="button"
                           class="btn"
                           data-navbar-notifications-clear
-                          data-astro-cid-ry6bbqh3
+                          data-astro-cid-nymfwpxv
                         >
                           Clear
                         </button>
@@ -642,7 +654,7 @@
                           type="button"
                           class="btn"
                           data-navbar-notifications-read-all
-                          data-astro-cid-ry6bbqh3
+                          data-astro-cid-nymfwpxv
                         >
                           Mark all read
                         </button>
@@ -678,19 +690,114 @@
                   </div>
                 </div>
               </a>
-              <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow navbar-user-menu">
-                <a class="dropdown-item" href="#" data-koi-my-profile><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon dropdown-item-icon"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg> Profile</a>
+              <div
+                class="dropdown-menu dropdown-menu-end dropdown-menu-arrow navbar-user-menu"
+              >
+                <a class="dropdown-item" href="#" data-koi-my-profile
+                  ><!-- Download SVG icon from http://tabler.io/icons/icon/user -->
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                    class="icon dropdown-item-icon"
+                  >
+                    <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
+                    <path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+                  </svg>
+                  Profile</a
+                >
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item d-flex align-items-center" href="#" data-koi-sp-toggle aria-expanded="false">Settings &amp; Privacy</a>
+                <a
+                  class="dropdown-item d-flex align-items-center"
+                  href="#"
+                  data-koi-sp-toggle
+                  aria-expanded="false"
+                  ><!-- Download SVG icon from http://tabler.io/icons/icon/settings -->
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                    class="icon dropdown-item-icon"
+                  >
+                    <path
+                      d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"
+                    />
+                    <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+                  </svg>
+                  Settings &amp; Privacy</a
+                >
                 <div class="koi-sp-list" data-koi-sp-list hidden>
-                  <a class="dropdown-item" href="./settings.html">Pengaturan Akun</a>
-                  <a class="dropdown-item" href="./farm-log.html#changelog" data-koi-changelog>Change Log</a>
-                  <a class="dropdown-item" href="#" data-bs-toggle="offcanvas" data-bs-target="#offcanvas-settings" aria-controls="offcanvas-settings">Theme Settings</a>
-                  <a class="dropdown-item" href="#" data-feedback-open>Give Feedback</a>
-                  <a class="dropdown-item" href="./settings-master-account.html" data-role-required="master-admin">Master Akun</a>
+                  <a class="dropdown-item" href="./settings.html"
+                    >Pengaturan Akun</a
+                  >
+                  <a
+                    class="dropdown-item"
+                    href="./farm-log.html#changelog"
+                    data-koi-changelog
+                    >Change Log</a
+                  >
+                  <a
+                    class="dropdown-item"
+                    href="#"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#offcanvas-settings"
+                    aria-controls="offcanvas-settings"
+                    >Theme Settings</a
+                  >
+                  <a class="dropdown-item" href="#" data-feedback-open
+                    >Give Feedback</a
+                  >
+                  <a
+                    class="dropdown-item"
+                    href="./settings-master-account.html"
+                    data-role-required="master-admin"
+                    >Master Akun</a
+                  >
                 </div>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item" href="./sign-in.html" data-action="logout">Sign out</a>
+                <a
+                  class="dropdown-item"
+                  href="./sign-in.html"
+                  data-action="logout"
+                  ><!-- Download SVG icon from http://tabler.io/icons/icon/logout -->
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                    class="icon dropdown-item-icon"
+                  >
+                    <path
+                      d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"
+                    />
+                    <path d="M9 12h12l-3 -3" />
+                    <path d="M18 15l3 -3" />
+                  </svg>
+                  Sign out</a
+                >
               </div>
             </div>
             <!-- END USER MENU -->
@@ -699,21 +806,21 @@
         </div>
       </header>
 
-      <div class="navbar-expand-md" data-astro-cid-wfnge2tk>
+      <div class="navbar-expand-md" data-astro-cid-mlan436e>
         <div
           class="collapse navbar-collapse"
           id="navbar-menu"
-          data-astro-cid-wfnge2tk
+          data-astro-cid-mlan436e
         >
-          <div class="navbar" data-astro-cid-wfnge2tk>
-            <div class="container-xl" data-astro-cid-wfnge2tk>
+          <div class="navbar" data-astro-cid-mlan436e>
+            <div class="container-xl" data-astro-cid-mlan436e>
               <div
                 class="row flex-column flex-md-row flex-fill align-items-center justify-content-center"
-                data-astro-cid-wfnge2tk
+                data-astro-cid-mlan436e
               >
-                <div class="col-auto" data-astro-cid-wfnge2tk>
+                <div class="col-auto" data-astro-cid-mlan436e>
                   <!-- BEGIN NAVBAR MENU -->
-                  <nav aria-label="Primary" data-astro-cid-wfnge2tk>
+                  <nav aria-label="Primary" data-astro-cid-mlan436e>
                     <!-- BEGIN NAVBAR MENU -->
                     <ul class="navbar-nav">
                       <!-- BEGIN NAVBAR ITEM -->
@@ -721,7 +828,7 @@
                         <a class="nav-link" href="./farm.html">
                           <span
                             class="nav-link-icon d-md-none d-lg-inline-block"
-                            ><!-- Unduh SVG icon from http://tabler.io/icons/icon/dashboard -->
+                            ><!-- Download SVG icon from http://tabler.io/icons/icon/dashboard -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -751,7 +858,7 @@
                         <a class="nav-link" href="./farm-koi.html">
                           <span
                             class="nav-link-icon d-md-none d-lg-inline-block"
-                            ><!-- Unduh SVG icon from http://tabler.io/icons/icon/fish -->
+                            ><!-- Download SVG icon from http://tabler.io/icons/icon/fish -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -786,7 +893,7 @@
                         <a class="nav-link" href="./farm-ponds.html">
                           <span
                             class="nav-link-icon d-md-none d-lg-inline-block"
-                            ><!-- Unduh SVG icon from http://tabler.io/icons/icon/bowl -->
+                            ><!-- Download SVG icon from http://tabler.io/icons/icon/bowl -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -816,7 +923,7 @@
                         <a class="nav-link" href="./farm-breeding.html">
                           <span
                             class="nav-link-icon d-md-none d-lg-inline-block"
-                            ><!-- Unduh SVG icon from http://tabler.io/icons/icon/dna-2 -->
+                            ><!-- Download SVG icon from http://tabler.io/icons/icon/dna-2 -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -853,7 +960,7 @@
                         <a class="nav-link" href="./farm-reports.html">
                           <span
                             class="nav-link-icon d-md-none d-lg-inline-block"
-                            ><!-- Unduh SVG icon from http://tabler.io/icons/icon/report -->
+                            ><!-- Download SVG icon from http://tabler.io/icons/icon/report -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -897,39 +1004,91 @@
                           aria-haspopup="true"
                           aria-expanded="false"
                         >
-                          <span class="nav-link-icon d-md-none d-lg-inline-block"
-                            ><!-- Unduh SVG icon from http://tabler.io/icons/icon/tag -->
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon">
-<path d="M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3" />
-                            </svg></span
-                          >
+                          <span
+                            class="nav-link-icon d-md-none d-lg-inline-block"
+                            ><!-- Download SVG icon from http://tabler.io/icons/icon/tag -->
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="24"
+                              height="24"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                              class="icon"
+                            >
+                              <path d="M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+                              <path
+                                d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3"
+                              /></svg
+                          ></span>
 
                           <span class="nav-link-title">Penjualan</span>
                         </a>
 
                         <div class="dropdown-menu">
-                        <!-- BEGIN NAVBAR ITEM --><a
-                          class="dropdown-item"
-                          href="./farm-sell.html"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon icon-inline me-1">
-<path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M17 17h-11v-14h-2" /><path d="M6 5l14 1l-1 7h-13" />
-                          </svg>
+                          <!-- BEGIN NAVBAR ITEM --><a
+                            class="dropdown-item"
+                            href="./farm-sell.html"
+                          >
+                            <!-- Download SVG icon from http://tabler.io/icons/icon/shopping-cart -->
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="24"
+                              height="24"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                              class="icon icon-inline me-1"
+                            >
+                              <path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+                              <path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+                              <path d="M17 17h-11v-14h-2" />
+                              <path d="M6 5l14 1l-1 7h-13" />
+                            </svg>
 
-                          Katalog
-                        </a>
-                        <!-- END NAVBAR ITEM -->
-                        <!-- BEGIN NAVBAR ITEM --><a
-                          class="dropdown-item"
-                          href="./farm-invoice.html"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon icon-inline me-1">
-<path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M9 7l1 0" /><path d="M9 13l6 0" /><path d="M13 17l2 0" />
-                          </svg>
+                            Katalog
+                          </a>
+                          <!-- END NAVBAR ITEM --><!-- BEGIN NAVBAR ITEM --><a
+                            class="dropdown-item"
+                            href="./farm-invoice.html"
+                          >
+                            <!-- Download SVG icon from http://tabler.io/icons/icon/file-invoice -->
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="24"
+                              height="24"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                              class="icon icon-inline me-1"
+                            >
+                              <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+                              <path
+                                d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"
+                              />
+                              <path d="M9 7l1 0" />
+                              <path d="M9 13l6 0" />
+                              <path d="M13 17l2 0" />
+                            </svg>
 
-                          Invoice
-                        </a>
-                        <!-- END NAVBAR ITEM -->
+                            Invoice
+                          </a>
+                          <!-- END NAVBAR ITEM -->
                         </div>
                       </li>
                       <!-- END NAVBAR ITEM -->
@@ -949,7 +1108,7 @@
                         >
                           <span
                             class="nav-link-icon d-md-none d-lg-inline-block"
-                            ><!-- Unduh SVG icon from http://tabler.io/icons/icon/category -->
+                            ><!-- Download SVG icon from http://tabler.io/icons/icon/category -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -980,7 +1139,7 @@
                             class="dropdown-item"
                             href="./farm-archive.html"
                           >
-                            <!-- Unduh SVG icon from http://tabler.io/icons/icon/archive -->
+                            <!-- Download SVG icon from http://tabler.io/icons/icon/archive -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -996,9 +1155,11 @@
                               class="icon icon-inline me-1"
                             >
                               <path
-                                d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"
+                                d="M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2"
                               />
-                              <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
+                              <path
+                                d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10"
+                              />
                               <path d="M10 12l4 0" />
                             </svg>
 
@@ -1008,8 +1169,29 @@
                             class="dropdown-item"
                             href="./farm-inventory.html"
                           >
-                            <!-- Unduh SVG icon from http://tabler.io/icons/icon/package -->
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon icon-inline me-1"><path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" /><path d="M12 12l8 -4.5" /><path d="M12 12l0 9" /><path d="M12 12l-8 -4.5" /><path d="M16 5.25l-8 4.5" /></svg>
+                            <!-- Download SVG icon from http://tabler.io/icons/icon/package -->
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="24"
+                              height="24"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                              focusable="false"
+                              class="icon icon-inline me-1"
+                            >
+                              <path
+                                d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5"
+                              />
+                              <path d="M12 12l8 -4.5" />
+                              <path d="M12 12l0 9" />
+                              <path d="M12 12l-8 -4.5" />
+                              <path d="M16 5.25l-8 4.5" />
+                            </svg>
 
                             Inventaris
                           </a>
@@ -1017,7 +1199,7 @@
                             class="dropdown-item"
                             href="./farm-queue.html"
                           >
-                            <!-- Unduh SVG icon from http://tabler.io/icons/icon/stack-2 -->
+                            <!-- Download SVG icon from http://tabler.io/icons/icon/stack-2 -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -1044,7 +1226,7 @@
                             href="./farm-gallery.html"
                             aria-current="page"
                           >
-                            <!-- Unduh SVG icon from http://tabler.io/icons/icon/photo -->
+                            <!-- Download SVG icon from http://tabler.io/icons/icon/photo -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -1077,7 +1259,7 @@
                             class="dropdown-item"
                             href="./farm-log.html"
                           >
-                            <!-- Unduh SVG icon from http://tabler.io/icons/icon/clipboard-list -->
+                            <!-- Download SVG icon from http://tabler.io/icons/icon/clipboard-list -->
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               width="24"
@@ -1127,15 +1309,17 @@
       <div class="page-wrapper">
         <!-- BEGIN PAGE HEADER -->
 
-        <div class="page-header d-print-none" data-astro-cid-52ptlyh5>
-          <div class="container-xl" data-astro-cid-52ptlyh5>
-            <div class="row g-0 align-items-center" data-astro-cid-52ptlyh5>
+        <div class="page-header d-print-none" data-astro-cid-64kz5ata>
+          <div class="container-xl" data-astro-cid-64kz5ata>
+            <div class="row g-0 align-items-center" data-astro-cid-64kz5ata>
               <div
                 class="col page-header-compact-title"
-                data-astro-cid-52ptlyh5
+                data-astro-cid-64kz5ata
               >
-                <div class="page-title-line" data-astro-cid-52ptlyh5>
-                  <span class="page-title-line-title" data-astro-cid-52ptlyh5>Manajemen Galeri</span>
+                <div class="page-title-line" data-astro-cid-64kz5ata>
+                  <span class="page-title-line-title" data-astro-cid-64kz5ata
+                    >Manajemen Galeri</span
+                  >
                 </div>
               </div>
             </div>
@@ -1188,7 +1372,8 @@
                         <label class="form-label">Tanggal</label>
                         <input
                           class="form-control"
-                          type="text" data-date-parts
+                          type="text"
+                          data-date-parts
                           name="gallery_date"
                         />
                       </div>
@@ -1291,16 +1476,38 @@
             </div>
 
             <div class="d-flex justify-content-end mb-3">
-              <button class="btn btn-primary" type="button" data-open-create data-role-required="database-write">
+              <button
+                class="btn btn-primary"
+                type="button"
+                data-open-create
+                data-role-required="database-write"
+              >
                 Tambah Galeri
               </button>
             </div>
 
-            <input class="d-none" type="search" data-gallery-search aria-hidden="true" tabindex="-1" autocomplete="off" /><div class="row row-cards" data-gallery-list>
+            <input
+              class="d-none"
+              type="search"
+              data-gallery-search
+              aria-hidden="true"
+              tabindex="-1"
+              autocomplete="off"
+            />
+            <div class="row row-cards" data-gallery-list>
               <div class="col-12">
                 <div class="card">
                   <div class="card-body text-secondary">
-                    <div class="d-flex flex-column align-items-center justify-content-center gap-2 py-5 text-secondary"><span class="spinner-border text-primary" role="status" aria-hidden="true"></span><span>Memuat data gallery...</span></div>
+                    <div
+                      class="d-flex flex-column align-items-center justify-content-center gap-2 py-5 text-secondary"
+                    >
+                      <span
+                        class="spinner-border text-primary"
+                        role="status"
+                        aria-hidden="true"
+                      ></span
+                      ><span>Memuat data gallery...</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1308,9 +1515,9 @@
 
             <script
               type="module"
-              src="/_astro/farm-gallery.astro_astro_type_script_index_0_lang.d1101a.js"
+              src="/_astro/farm-gallery.astro_astro_type_script_index_0_lang.BGvjqTfO.js"
             ></script>
-    <script src="./assets/gallery-extras.js?v=20261029b"></script>
+            <script src="/assets/gallery-extras.js?v=20261029b"></script>
           </div>
         </main>
         <!-- END PAGE BODY -->
@@ -1334,8 +1541,9 @@
               <div class="col-12 col-lg-auto mt-3 mt-lg-0">
                 <ul class="list-inline mb-0">
                   <li class="list-inline-item">
-                    Copyright &copy; 2026 <span data-brand-owner>Nishikigoi Farm</span>. All rights
-                    reserved. <span data-app-version>V2-261102</span>
+                    Copyright &copy; 2026
+                    <span data-brand-owner>Nishikigoi Farm</span>. All rights
+                    reserved. <span data-app-version>V2-261221</span>
                   </li>
                 </ul>
               </div>
@@ -1773,7 +1981,7 @@
 
           <div class="mt-auto space-y">
             <button type="button" class="btn w-100" id="reset-changes">
-              <!-- Unduh SVG icon from http://tabler.io/icons/icon/rotate -->
+              <!-- Download SVG icon from http://tabler.io/icons/icon/rotate -->
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"
@@ -1874,7 +2082,7 @@
             .slice(0, 8)
             .map(
               (item) => `
-          <div class="list-group-item ${item.type === 'feedback' ? 'cursor-pointer' : ''}" ${item.type === 'feedback' ? `data-feedback-notification="${escapeHtml(item.id)}"` : ''}>
+          <div class="list-group-item ${item.type === "feedback" ? "cursor-pointer" : ""}" ${item.type === "feedback" ? `data-feedback-notification="${escapeHtml(item.id)}"` : ""}>
             <div class="row align-items-center">
               <div class="col-auto">
                 <span class="${dotClass(item.type, item.status)}"><span class="visually-hidden">${item.status === "read" ? "Read" : "Unread"}</span></span>

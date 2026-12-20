@@ -240,7 +240,6 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/qty$#', function (array $m) {
     $delta = (int)($body['delta'] ?? 0);
     $setTo = array_key_exists('set', $body) && $body['set'] !== '' && $body['set'] !== null ? (int)$body['set'] : null;
     if ($setTo !== null) {
-        if ($setTo < 0) send_error(422, 'Jumlah tidak boleh kurang dari 0.');
         $delta = $setTo - (int)$card['qty'];
         if ($delta === 0) send_json(200, ['kanban' => $card, 'pond_qty' => pond_kanban_total_qty((int)$card['pond_id'])]);
     }
@@ -252,10 +251,6 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/qty$#', function (array $m) {
     try {
         $fresh = query_one('SELECT qty FROM pond_kanban WHERE id = ? FOR UPDATE', [$card['id']]);
         $after = (int)$fresh['qty'] + $delta;
-        if ($after < 0) {
-            $pdo->rollBack();
-            send_error(422, 'Jumlah tidak boleh kurang dari 0 (sekarang ' . (int)$fresh['qty'] . ').');
-        }
         execute('UPDATE pond_kanban SET qty = ? WHERE id = ?', [$after, $card['id']]);
         execute(
             'INSERT INTO pond_kanban_qty_log (kanban_id, delta, qty_after, log_date, notes, actor) VALUES (?, ?, ?, ?, ?, ?)',

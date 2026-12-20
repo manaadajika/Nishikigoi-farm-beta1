@@ -363,12 +363,22 @@
       lastQuery = ''
       if (controller) try { controller.abort() } catch (e) {}
       if (document.activeElement === input) renderIdle()
-      return
     }
-    timer = setTimeout(function () { search(query) }, 220)
   }
 
   function onKey(event) {
+    if (event.key === 'Enter') {
+      var query = input.value.trim()
+      if (panel && !panel.hidden && active >= 0) {
+        var activeList = items()
+        if (activeList[active]) { event.preventDefault(); activate(activeList[active]); return }
+      }
+      if (query.length >= 2 && query !== lastQuery) {
+        event.preventDefault()
+        search(query)
+        return
+      }
+    }
     if (!panel || panel.hidden) {
       if (event.key === 'ArrowDown') { if (input.value.trim().length >= 2) search(input.value.trim()); else renderIdle() }
       return

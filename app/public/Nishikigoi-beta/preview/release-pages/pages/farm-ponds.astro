@@ -531,7 +531,7 @@ const clipboardIcon = iconSvg('clipboard')
               <div class="row g-3">
                 <div class="col-md-4" hidden>
                   <label hidden class="form-label" for="pond-detail-unphotographed">Qty Kanban</label>
-                  <input hidden class="form-control" id="pond-detail-unphotographed" name="unphotographed_fish_qty" type="number" min="0" step="1" readonly title="Otomatis: total Qty Kanban" />
+                  <input hidden class="form-control" id="pond-detail-unphotographed" name="unphotographed_fish_qty" type="number" step="1" readonly title="Otomatis: total Qty Kanban" />
                   <div hidden class="form-hint">Total Qty semua kartu kanban.</div>
 
                 </div>
@@ -2722,6 +2722,7 @@ const clipboardIcon = iconSvg('clipboard')
       actions: [
         { key: 'edit', icon: 'edit', title: 'Edit kolam terpilih', role: 'farm-operate', show: (count) => count === 1, onClick: (ids) => openPondForm(ids[0]) },
         { key: 'bulk-status', icon: 'arrows-exchange', title: 'Ubah status kolam terpilih', role: 'farm-operate', onClick: (ids) => openPondBulkStatus(ids) },
+        { key: 'bulk-color', icon: 'palette', title: 'Edit masal aksen warna kolam terpilih', role: 'farm-operate', show: (count) => count > 1, onClick: (ids) => window.KoiPondColor?.openBulkColor(ids, () => { dock.clear(); keepScroll(loadPonds) }) },
         { key: 'bulk-note', icon: 'note', title: 'Catatan masal kolam terpilih', role: 'farm-operate', onClick: (ids) => openPondBulkNote(ids) },
         {
           key: 'print-one',

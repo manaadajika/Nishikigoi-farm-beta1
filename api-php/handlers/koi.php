@@ -676,3 +676,83 @@ route_pattern('DELETE', '#^/koi/(\d+)/photo-history/(\d+)$#', function (array $m
     $deletedFiles = delete_upload_files_if_unused([$deleted['image_url'] ?? null]);
     send_json(200, ['ok' => true, 'deleted_files' => $deletedFiles]);
 });
+
+// Move a single progress photo from one koi to another (or to a brand-new empty koi if target_koi_id is omitted/empty).
+route_pattern('POST', '#^/koi/(\d+)/photo-history/(\d+)/move$#', function (array $m) {
+    require_account();
+    $sourceKoiId = (int)$m[1];
+    $historyId = (int)$m[2];
+    $body = read_json_body();
+    $targetRaw = trim((string)($body['target_koi_id'] ?? ''));
+    $targetKoiId = $targetRaw !== '' && ctype_digit($targetRaw) ? (int)$targetRaw : 0;
+
+    $history = query_one('SELECT * FROM koi_growth_logs WHERE koi_id = ? AND id = ? LIMIT 1', [$sourceKoiId, $historyId]);
+    if (!$history) send_error(404, 'Foto progress tidak ditemukan');
+
+    if ($targetKoiId > 0 && $targetKoiId === $sourceKoiId) {
+        send_error(422, 'Ikan tujuan sama dengan ikan asal');
+    }
+
+    $createdNew = false;
+    $existingCodes = [];
+    db()->beginTransaction();
+    try {
+        if ($targetKoiId <= 0) {
+            $newCode = create_koi_code('', $existingCodes);
+            execute(
+                "INSERT INTO koi (pond_id, code, name, variety, farm_name, breeder, bloodline, gender, parent_type, parent_info, status, current_length_cm, current_weight_g, image_url, notes)
+                 VALUES (NULL, ?, NULL, NULL, NULL, NULL, NULL, 'unknown', 'non_indukan', NULL, 'active', ?, ?, ?, NULL)",
+                [$newCode, $history['length_cm'], $history['weight_g'], $history['image_url']]
+            );
+            $targetKoiId = (int)db()->lastInsertId();
+            $createdNew = true;
+        } else {
+            $targetKoi = query_one('SELECT id, image_url, current_length_cm, current_weight_g FROM koi WHERE id = ? LIMIT 1', [$targetKoiId]);
+            if (!$targetKoi) {
+                db()->rollBack();
+                send_error(404, 'Ikan tujuan tidak ditemukan');
+            }
+        }
+
+        $maxOrder = (int)(query_one('SELECT COALESCE(MAX(sort_order), 0) AS m FROM koi_growth_logs WHERE koi_id = ?', [$targetKoiId])['m'] ?? 0);
+        execute(
+            'UPDATE koi_growth_logs SET koi_id = ?, sort_order = ? WHERE id = ?',
+            [$targetKoiId, $maxOrder + 1, $historyId]
+        );
+
+        // If target fish had no main photo yet, promote the moved photo.
+        if (!$createdNew && !empty($history['image_url'])) {
+            $targetFresh = query_one('SELECT image_url FROM koi WHERE id = ? LIMIT 1', [$targetKoiId]);
+            if (empty($targetFresh['image_url'])) {
+                execute(
+                    'UPDATE koi SET image_url = ?, current_length_cm = COALESCE(?, current_length_cm), current_weight_g = COALESCE(?, current_weight_g), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+                    [$history['image_url'], $history['length_cm'], $history['weight_g'], $targetKoiId]
+                );
+            }
+        }
+
+        // Update source fish main photo if the moved photo was its main photo.
+        $sourceKoi = query_one('SELECT image_url FROM koi WHERE id = ? LIMIT 1', [$sourceKoiId]);
+        if (!empty($history['image_url']) && ($sourceKoi['image_url'] ?? null) === $history['image_url']) {
+            $latest = query_one(
+                'SELECT image_url, length_cm, weight_g FROM koi_growth_logs
+                 WHERE koi_id = ? AND image_url IS NOT NULL
+                 ORDER BY sort_order DESC, measured_at DESC, created_at DESC, id DESC
+                 LIMIT 1',
+                [$sourceKoiId]
+            );
+            execute(
+                'UPDATE koi SET image_url = ?, current_length_cm = COALESCE(?, current_length_cm), current_weight_g = COALESCE(?, current_weight_g), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+                [$latest['image_url'] ?? null, $latest['length_cm'] ?? null, $latest['weight_g'] ?? null, $sourceKoiId]
+            );
+        }
+
+        db()->commit();
+    } catch (Throwable $e) {
+        if (db()->inTransaction()) db()->rollBack();
+        throw $e;
+    }
+
+    $targetRow = query_one('SELECT id, code, name FROM koi WHERE id = ? LIMIT 1', [$targetKoiId]);
+    send_json(200, ['ok' => true, 'created_new' => $createdNew, 'target' => $targetRow]);
+});
