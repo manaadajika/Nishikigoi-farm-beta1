@@ -1793,6 +1793,8 @@
       '.koi-select-label{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.koi-select-detail{font-size:.8rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.koi-native-select-empty{padding:.6rem .5rem;color:var(--tblr-secondary,#9ca3af);font-size:.875rem}',
+      '.koi-native-select-optgroup{padding:.45rem .5rem .2rem;font-size:.75rem;font-weight:700;letter-spacing:.02em;color:var(--tblr-secondary,#94a3b8);border-top:1px solid var(--tblr-border-color,rgba(148,163,184,.18));margin-top:.25rem;user-select:none}',
+      '.koi-native-select-option.is-in-optgroup{padding-left:1.15rem}',
       '@media print{.koi-native-select-button{display:none!important}.koi-native-select .koi-native-select-source{position:static!important;width:100%!important;height:auto!important;opacity:1!important}}',
     ].join('')
     document.head.appendChild(style)
@@ -1945,14 +1947,27 @@
         fragment.appendChild(pickAll)
       }
     }
+    var lastOptgroup = null
     options.forEach(function (option) {
       var label = option.textContent.trim()
-      if (query && label.toLowerCase().indexOf(query) === -1 && String(option.value).toLowerCase().indexOf(query) === -1 && String(option.dataset.search || '').toLowerCase().indexOf(query) === -1) return
+      var optgroup = option.parentElement && option.parentElement.tagName === 'OPTGROUP' ? option.parentElement : null
+      var groupLabel = optgroup ? (optgroup.getAttribute('label') || '').trim() : ''
+      if (query && label.toLowerCase().indexOf(query) === -1 && String(option.value).toLowerCase().indexOf(query) === -1 && String(option.dataset.search || '').toLowerCase().indexOf(query) === -1 && groupLabel.toLowerCase().indexOf(query) === -1) return
+      if (optgroup && optgroup !== lastOptgroup) {
+        var groupHeader = document.createElement('div')
+        groupHeader.className = 'koi-native-select-optgroup'
+        groupHeader.textContent = groupLabel
+        fragment.appendChild(groupHeader)
+        lastOptgroup = optgroup
+      } else if (!optgroup) {
+        lastOptgroup = null
+      }
       visibleCount += 1
       var button = document.createElement('button')
       button.type = 'button'
       button.className = 'koi-native-select-option'
       button.dataset.koiSelectValue = option.value
+      if (optgroup) button.classList.add('is-in-optgroup')
       if (option.hasAttribute('data-group-head')) button.classList.add('is-group-head')
       if (option.hasAttribute('data-group-item')) button.classList.add('is-group-item')
       if (option.dataset.image !== undefined || option.dataset.detail !== undefined) {
