@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Rapikan checkbox target Edit Masal | Teks "Pilih" di bawah foto kartu Edit Masal dihilangkan. Checkbox dibuat kotak 20×20 piksel dengan sudut tema dan jarak 8 piksel dari foto agar tidak mepet. | done | V2-261221 |
 | 2026-12-21 | Aktifkan opsi Kode Koi di Edit Masal | Opsi "Kode Koi" pada dropdown Edit Masal terlanjur dinonaktifkan oleh logika `setServerBulkMode`; kini opsi selalu aktif dan memilihnya menjalankan aksi buat ulang kode otomatis untuk target checkbox yang dipilih. | done | V2-261221 |
 | 2026-12-21 | Tengah filter desktop Data Ikan | Baris filter Data Ikan pada desktop sekarang memakai lebar penuh dan meletakkan grup filter tepat di tengah halaman; tampilan mobile tetap memakai rata tengah responsifnya. | done | V2-261221 |
 | 2026-12-21 | Rapikan modal dan dropdown Edit Masal | Formulir Edit Masal desktop kini menggunakan lebar hampir layar penuh, tinggi mengikuti viewport, dan scroll internal; aksi chip lama diganti kembali ke dropdown "Kolom yang diubah" agar pilihan tetap jelas dan ringkas. | done | V2-261221 |
