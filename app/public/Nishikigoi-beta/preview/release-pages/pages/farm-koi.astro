@@ -1650,6 +1650,7 @@ const calendarIcon = iconSvg('calendar')
         display: grid;
         grid-template-columns: minmax(11rem, .8fr) minmax(16rem, 2fr) auto;
         align-items: end;
+        column-gap: .75rem;
       }
     }
 
@@ -1988,7 +1989,10 @@ const calendarIcon = iconSvg('calendar')
           <datalist id="koi-parent-options" data-parent-options></datalist>
           <div class="koi-bulk-toolbar mb-3">
             <section class="koi-bulk-card" aria-label="Aksi masal">
-              <div class="koi-bulk-card-title">Aksi masal</div>
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="koi-bulk-card-title mb-0">Aksi masal</div>
+                <div class="form-hint text-center flex-grow-1" data-bulk-disclaimer>Berlaku untuk ikan terpilih.</div>
+              </div>
               <div class="koi-bulk-row koi-bulk-row-apply">
                 <div>
                   <label class="form-label">Kolom yang diubah</label>
@@ -2019,7 +2023,6 @@ const calendarIcon = iconSvg('calendar')
                   <button class="btn btn-outline-primary" type="button" data-apply-bulk-value>Terapkan</button>
                 </div>
               </div>
-              <div class="form-hint">Berlaku untuk ikan yang kotak "Aksi masal"-nya dicentang.</div>
             </section>
             <section class="koi-bulk-card" aria-label="Tarik data ikan">
               <div class="koi-bulk-card-title">Tarik data ikan</div>
@@ -4763,7 +4766,7 @@ const calendarIcon = iconSvg('calendar')
 
     let serverBulkIds = []
     let serverBulkHintText = ''
-    const bulkHintElement = () => bulkValueContainer.closest('.koi-bulk-card')?.querySelector('.form-hint')
+    const bulkHintElement = () => bulkValueContainer.closest('.koi-bulk-card')?.querySelector('[data-bulk-disclaimer], .form-hint')
     let serverBulkCodeMode = false
     const syncBulkChips = (on) => {
       const card = bulkValueContainer.closest('.koi-bulk-card')

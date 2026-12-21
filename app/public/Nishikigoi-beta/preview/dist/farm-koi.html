@@ -2270,7 +2270,10 @@
                     ></datalist>
                     <div class="koi-bulk-toolbar mb-3">
                       <section class="koi-bulk-card" aria-label="Aksi masal">
-                        <div class="koi-bulk-card-title">Aksi masal</div>
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                          <div class="koi-bulk-card-title mb-0">Aksi masal</div>
+                          <div class="form-hint text-center flex-grow-1" data-bulk-disclaimer>Berlaku untuk ikan terpilih.</div>
+                        </div>
                         <div class="koi-bulk-row koi-bulk-row-apply">
                           <div>
                             <label class="form-label">Kolom yang diubah</label>
@@ -2319,10 +2322,6 @@
                               Terapkan
                             </button>
                           </div>
-                        </div>
-                        <div class="form-hint">
-                          Berlaku untuk ikan yang kotak "Aksi masal"-nya
-                          dicentang.
                         </div>
                       </section>
                       <section
@@ -7083,7 +7082,7 @@
                 const bulkHintElement = () =>
                   bulkValueContainer
                     .closest(".koi-bulk-card")
-                    ?.querySelector(".form-hint");
+                    ?.querySelector("[data-bulk-disclaimer], .form-hint");
                 let serverBulkCodeMode = false;
                 const syncBulkChips = (on) => {
                   const card = bulkValueContainer.closest(".koi-bulk-card");
