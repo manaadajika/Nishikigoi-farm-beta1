@@ -8706,22 +8706,27 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                         .map((entry) => {
                           const sessionName = String(entry.session_name || "").trim();
                           const koi = lookupKoi(item, entry.koi_id);
-                          const code = String(koi?.code || entry.code || parentLabel(entry))
-                            .split(/\s+[-–—]\s+/u)[0]
-                            .trim();
-                          return sessionName && code ? { sessionName, code } : null;
+                          const label = String(koi?.code || entry.code || entry.label || "").trim();
+                          const code = label.split(/\s+[-–—]\s+/u)[0].trim();
+                          const maleName = String(koi?.name || "").trim();
+                          return code ? {
+                            sessionName: sessionName || defaultName || "Level utama",
+                            code,
+                            maleName,
+                            isSpecial: Boolean(sessionName),
+                          } : null;
                         })
                         .filter(Boolean);
                       const options = [
                         {
                           value: JSON.stringify({ type: "default", batch_id: batchId, special_male_codes: [...new Set(males.map((male) => male.code))] }),
-                          label: `Mix / sesi utama${defaultName ? ` — ${defaultName}` : ""}`,
+                          label: `Level utama — ${defaultName || "Mix / sesi breeding"}`,
                         },
                       ];
-                      males.forEach(({ sessionName, code }) => {
+                      males.filter((male) => male.isSpecial).forEach(({ sessionName, code, maleName }) => {
                         options.push({
                           value: JSON.stringify({ type: "male", batch_id: batchId, male_code: code, session_name: sessionName }),
-                          label: `${code} — ${sessionName}`,
+                          label: `Male — ${sessionName} — ${code}${maleName ? ` — ${maleName}` : ""}`,
                         });
                       });
                       return `<optgroup label="${escapeHtml(groupLabel)}">${options.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join("")}</optgroup>`;
