@@ -45,7 +45,7 @@ const calendarIcon = iconSvg('calendar')
     .koi-card-preview img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
 
 
@@ -645,6 +645,37 @@ const calendarIcon = iconSvg('calendar')
     }
 
     .koi-parent-search-item:last-child,
+    .koi-pond-search-menu {
+      min-width: 260px;
+    }
+
+    .koi-pond-search-item.is-area-head {
+      background: color-mix(in srgb, var(--tblr-bg-surface-secondary) 85%, transparent);
+      border-top: 1px solid var(--tblr-border-color);
+      padding: .55rem .75rem;
+    }
+
+    .koi-pond-search-item.is-area-head .koi-pond-area-meta {
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-left: .5rem;
+    }
+
+    .koi-pond-search-item.is-pond-child {
+      position: relative;
+      padding: .5rem .75rem .5rem 2.25rem;
+    }
+
+    .koi-pond-search-item.is-pond-child::before {
+      content: '';
+      position: absolute;
+      left: 1.1rem;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--tblr-border-color);
+    }
+
     .koi-pond-search-item:last-child,
     .koi-variety-search-item:last-child {
       border-bottom: 0;
@@ -1777,7 +1808,7 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-hide-selected-koi aria-label="Sembunyikan yang dipilih" aria-pressed="false" title="Sembunyikan yang dipilih">
           <Icon name="eye-off" />
         </button>
-        <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-edit-selected-koi data-role-required="database-write" aria-label="Edit masal ikan terpilih" title="Edit masal ikan terpilih">
+        <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-edit-selected-koi data-role-required="database-write" aria-label="Edit/Aksi masal ikan terpilih" title="Edit/Aksi masal ikan terpilih">
           <Icon name="edit" />
         </button>
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-copy-selected-koi-ids aria-label="Salin ID ikan terpilih" title="Salin ID ikan terpilih">
@@ -1788,9 +1819,6 @@ const calendarIcon = iconSvg('calendar')
         </button>
         <button class="btn btn-outline-danger btn-icon d-none" type="button" data-delete-selected-koi data-dock-group data-role-required="database-write" aria-label="Hapus terpilih" title="Hapus terpilih">
           <Icon name="trash" />
-        </button>
-        <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-bulk-pond-change data-role-required="database-write" aria-label="Aksi masal" title="Aksi masal">
-          <Icon name="adjustments-horizontal" />
         </button>
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-bulk-note-append data-dock-group data-role-required="database-write" aria-label="Catatan masal" title="Catatan masal">
           <Icon name="note" />
@@ -1856,6 +1884,7 @@ const calendarIcon = iconSvg('calendar')
         </div>
         
         <div class="col-12 col-lg-auto koi-icon-filter-row">
+          <div class="koi-status-icon"><select data-select-text="Breeding" data-select-title="Sesi Breeding" class="form-select" id="koi-filter-breeding" name="koi_filter_breeding" data-filter="breeding_session" multiple><option value="">Semua</option></select></div>
           <div class="koi-status-icon"><select data-select-text="Status" data-select-title="Status" class="form-select" id="koi-filter-status" name="koi_filter_status" data-filter="status" multiple><option value="">Semua</option></select></div>
           <div class="koi-status-icon"><select data-select-text="Sex" data-select-title="Sex" multiple class="form-select" id="koi-filter-gender" name="koi_filter_gender" data-gender-select><option value="">Semua</option><option value="unknown">Unknown</option><option value="male">Male</option><option value="female">Female</option></select></div>
           <div class="koi-status-icon"><select data-select-text="Typ" data-select-title="Typ" class="form-select" id="koi-filter-type" name="koi_filter_type" data-parent-type-select><option value="">Semua</option><option value="indukan">Indukan</option><option value="non_indukan">Bukan Indukan</option></select></div>
@@ -1999,7 +2028,7 @@ const calendarIcon = iconSvg('calendar')
               <button type="button" class="btn btn-outline-primary" data-empty-action="pull">Tarik data ikan</button>
             </div>
             <div class="koi-empty-links">
-              Format rename gambar: <code>+ size: 40 • jenis: Showa</code> (data baru) atau <code>=KODE • size: 43 • catatan: sehat</code> (update &amp; tambah progress). Pemisah field: <code>•</code>.
+              Format rename gambar: <code>+ size - 40 • jenis - Showa</code> (data baru) atau <code>=KODE • size - 43 • catatan - sehat</code> (update &amp; tambah progress). Pemisah field: <code>•</code>.
               Belum punya Excel? Unduh
               <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-empty-action="template-excel">template Excel</button>.
             </div>
@@ -2613,6 +2642,7 @@ const calendarIcon = iconSvg('calendar')
 
     let koiSequenceById = new Map()
     let breedingItems = []
+    let breedingFilterReady = false
     const selectedKoiIds = new KoiSelectionSet()
     let bulkEditKoiIds = []
     let showSelectedOnly = false
@@ -2726,7 +2756,7 @@ const calendarIcon = iconSvg('calendar')
       purchase_date: () => `<input class="form-control" type="text" data-date-parts data-bulk-value />`,
       purchase_price: () => '<input class="form-control" type="text" inputmode="numeric" data-bulk-value data-money-input placeholder="0" />',
       sale_price: () => '<input class="form-control" type="text" inputmode="numeric" data-bulk-value data-money-input placeholder="0" />',
-      current_length_cm: () => '<input class="form-control" type="number" min="0" step="0.1" data-bulk-value placeholder="0" />',
+      current_length_cm: () => '<input class="form-control" type="number" min="0" step="1" data-bulk-value placeholder="0" />',
       notes: () => '<input class="form-control" data-bulk-value placeholder="Catatan" /><label class="form-check mt-2 mb-0"><input class="form-check-input" type="checkbox" data-bulk-notes-replace /><span class="form-check-label">Ganti catatan (hapus catatan yang sudah ada)</span></label>',
     }
 
@@ -2835,9 +2865,10 @@ const calendarIcon = iconSvg('calendar')
         minute: '2-digit',
       })
     }
-    const breedingLabel = (item) => {
+    const breedingLabel = (item, sessionNameOverride) => {
       const code = item.batch_code || `#${item.id}`
-      const sessionName = item.session_name || 'Tanpa nama sesi'
+      const rawSessionName = sessionNameOverride === undefined ? item.session_name : sessionNameOverride
+      const sessionName = String(rawSessionName || '').trim() || 'Tanpa nama sesi'
 
       return `${code} - ${sessionName}`
     }
@@ -2878,13 +2909,23 @@ const calendarIcon = iconSvg('calendar')
         detail: [koi?.variety, koi?.bloodline].filter(Boolean).join(' - ') || fallbackDetail || '',
       }
     }
-    const breedingSearchValues = (item) => [
-      breedingLabel(item),
-      item.batch_code,
-      item.session_name,
-      item.male_koi_name,
-      item.female_koi_name,
-    ].filter(Boolean)
+    const breedingSearchValues = (item) => {
+      const maleSpecialNames = [...new Set(
+        parseParentEntries(item.male_parent_entries, item.male_koi_id, '')
+          .map((entry) => String(entry.session_name || '').trim())
+          .filter(Boolean),
+      )]
+
+      return [
+        breedingLabel(item),
+        item.batch_code,
+        item.session_name,
+        ...maleSpecialNames,
+        ...maleSpecialNames.map((name) => breedingLabel(item, name)),
+        item.male_koi_name,
+        item.female_koi_name,
+      ].filter(Boolean)
+    }
     const findBreedingByValue = (value) => {
       const normalized = parseParentInfoParts(value).parent.trim().toLowerCase()
 
@@ -2915,7 +2956,7 @@ const calendarIcon = iconSvg('calendar')
       return [
         breedingLabel(item),
         ...breedingSearchValues(item),
-        ...parseParentEntries(item.male_parent_entries, item.male_koi_id, maleFallback).flatMap((entry) => [entry.koi_id, parentLabel(entry)]),
+        ...parseParentEntries(item.male_parent_entries, item.male_koi_id, maleFallback).flatMap((entry) => [entry.koi_id, parentLabel(entry), entry.session_name]),
         ...parseParentEntries(item.female_parent_entries, item.female_koi_id, femaleFallback).flatMap((entry) => [entry.koi_id, parentLabel(entry)]),
       ].filter(Boolean).join(' ').toLowerCase()
     }
@@ -2960,6 +3001,12 @@ const calendarIcon = iconSvg('calendar')
             ? `<img class="koi-parent-search-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(breedingLabel(item))}" loading="lazy" decoding="async" fetchpriority="low" />`
             : '<span class="koi-parent-search-thumb koi-parent-search-placeholder">BR</span>'
 
+          const maleSpecialNames = [...new Set(
+            parseParentEntries(item.male_parent_entries, item.male_koi_id, maleFallback)
+              .map((entry) => String(entry.session_name || '').trim())
+              .filter(Boolean),
+          )]
+
           return `
             <button class="koi-parent-search-item" type="button" data-parent-search-pick="${escapeHtml(item.id)}">
               <span class="koi-parent-search-main">
@@ -2967,6 +3014,7 @@ const calendarIcon = iconSvg('calendar')
                 <span class="koi-parent-search-copy">
                   <span class="d-block fw-medium text-truncate">${escapeHtml(breedingLabel(item))}</span>
                   <span class="d-block text-secondary small text-truncate">Female: ${escapeHtml(parentEntryText(item, 'female') || femaleFallback || '-')} | Male: ${escapeHtml(parentEntryText(item, 'male') || maleFallback || 'Mix')} | ${escapeHtml(method)}</span>
+                  ${maleSpecialNames.length ? `<span class="d-block text-secondary small text-truncate">Sesi khusus male: ${escapeHtml(maleSpecialNames.join(', '))}</span>` : ''}
                 </span>
               </span>
             </button>
@@ -3098,21 +3146,48 @@ const calendarIcon = iconSvg('calendar')
 
       return parseParentEntries(source, fallbackId, fallbackLabel)
     }
-    const renderParentOptionList = (entries, includeMix = false) => [
-      ...(includeMix ? [{ value: 'mix', label: 'Mix' }] : []),
-      ...entries.map((entry) => ({ value: parentLabel(entry), label: parentLabel(entry) })),
-    ]
+    const renderParentOptionList = (entries, includeMix = false, breeding = null) => {
+      const fallbackName = String(breeding?.session_name || '').trim()
+      return [
+        ...(includeMix ? [{ value: 'mix', label: fallbackName ? `Mix — ${fallbackName}` : 'Mix' }] : []),
+        ...entries.map((entry) => {
+          const groupName = String(entry?.session_name || '').trim() || fallbackName
+          return { value: parentLabel(entry), label: groupName ? `${parentLabel(entry)} — ${groupName}` : parentLabel(entry) }
+        }),
+      ]
+    }
     const entryCodeTokens = (entry) => [
       entry.koi_id,
       entry.code,
       entry.label,
       parentLabel(entry),
+      entry.session_name,
     ].filter(Boolean).map((item) => String(item).trim().toLowerCase())
     const findParentEntryByToken = (entries, token) => {
       const normalized = String(token || '').trim().toLowerCase()
       if (!normalized) return null
 
       return entries.find((entry) => entryCodeTokens(entry).some((candidate) => candidate === normalized || candidate.includes(normalized)))
+    }
+    const selectedMaleEntryFor = (breeding, maleValue) => {
+      if (!breeding || maleValue === null || maleValue === undefined) return null
+      const token = typeof maleValue === 'object' ? parentLabel(maleValue) : String(maleValue).trim()
+      if (!token || /^mix$/i.test(token) || token === '-') return null
+      return findParentEntryByToken(parentEntriesForBreeding(breeding, 'male'), token)
+    }
+    const effectiveSessionNameFor = (breeding, maleValue = 'mix') => {
+      if (!breeding) return ''
+      const fallback = String(breeding.session_name || '').trim()
+      if (maleValue && typeof maleValue === 'object') return String(maleValue.session_name || '').trim() || fallback
+      const entry = selectedMaleEntryFor(breeding, maleValue)
+      return String(entry?.session_name || '').trim() || fallback
+    }
+    const savedMaleValueFromParentInfo = (text = '', fallback = 'mix') => {
+      const parsed = parseParentInfoParts(text).male
+      if (parsed) return /^mix$/i.test(parsed) ? 'mix' : parsed
+      const shortcut = parseBulkParentShortcut(text)
+      if (shortcut.breeding && shortcut.male) return shortcut.male
+      return fallback || 'mix'
     }
     const parseBulkParentShortcut = (rawValue = '') => {
       const raw = String(rawValue || '').trim()
@@ -3134,12 +3209,18 @@ const calendarIcon = iconSvg('calendar')
       const maleEntries = parentEntriesForBreeding(breeding, 'male')
       const female = femaleEntries.map(parentLabel).join(', ') || femaleFallback || '-'
 
+      const cleanSessionText = (value) => String(value || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()
+      const sessionNames = [...new Set([
+        cleanSessionText(breeding.session_name),
+        ...maleEntries.map((entry) => cleanSessionText(entry.session_name)),
+      ].filter(Boolean))].sort((first, second) => second.length - first.length)
+
       // standard: "BR250601 - nama sesi (boleh dikosongkan) - id female - id male"; no male given = mix
-      let rest = exactBatch ? raw.replace(new RegExp(`^${escapeRegex(String(exactBatch.batch_code).trim())}\\s*-?\\s*`, 'i'), '') : ''
-      rest = rest.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()
-      const sessionName = String(breeding.session_name || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()
-      if (sessionName && rest.toLowerCase().startsWith(sessionName.toLowerCase())) {
-        rest = rest.slice(sessionName.length).replace(/^\s*-\s*/, '').trim()
+      let rest = exactBatch ? raw.replace(new RegExp(`^${escapeRegex(String(exactBatch.batch_code).trim())}\\s*-?\\s*`, 'i'), '') : cleanSessionText(raw)
+      rest = cleanSessionText(rest)
+      const matchedSessionName = sessionNames.find((name) => rest.toLowerCase().startsWith(name.toLowerCase()))
+      if (matchedSessionName) {
+        rest = rest.slice(matchedSessionName.length).replace(/^\s*-\s*/, '').trim()
       }
       const tokens = rest.split(/\s+-\s+/).map((token) => token.trim()).filter(Boolean)
       let maleToken = ''
@@ -3148,14 +3229,27 @@ const calendarIcon = iconSvg('calendar')
       } else if (tokens.length === 1 && !findParentEntryByToken(femaleEntries, tokens[0])) {
         maleToken = tokens[0]
       }
+      if (!maleToken) {
+        const normalizedRaw = cleanSessionText(raw).toLowerCase()
+        const matchedSpecial = maleEntries.find((entry) => {
+          const name = cleanSessionText(entry.session_name).toLowerCase()
+          if (!name) return false
+          return normalizedRaw === name
+            || normalizedRaw === `${cleanSessionText(breeding.session_name).toLowerCase()} - ${name}`
+            || normalizedRaw === `${cleanSessionText(breeding.batch_code).toLowerCase()} - ${name}`
+        })
+        if (matchedSpecial) maleToken = parentLabel(matchedSpecial)
+      }
       const isMix = !maleToken || /^mix$/i.test(maleToken)
       const selectedMale = isMix ? null : findParentEntryByToken(maleEntries, maleToken)
+      const selectedMaleValue = selectedMale || { label: maleToken }
+      const effectiveName = isMix ? effectiveSessionNameFor(breeding, 'mix') : effectiveSessionNameFor(breeding, selectedMale || maleToken)
 
       return {
         breeding,
         female,
-        male: isMix ? 'mix' : parentLabel(selectedMale || { label: maleToken }),
-        parent: breedingLabel(breeding),
+        male: isMix ? 'mix' : parentLabel(selectedMaleValue),
+        parent: breedingLabel(breeding, effectiveName),
       }
     }
     const updateBulkParentSelectors = () => {
@@ -3178,7 +3272,7 @@ const calendarIcon = iconSvg('calendar')
       }
 
       const femaleOptions = renderParentOptionList(parentEntriesForBreeding(breeding, 'female'))
-      const maleOptions = renderParentOptionList(parentEntriesForBreeding(breeding, 'male'), true)
+      const maleOptions = renderParentOptionList(parentEntriesForBreeding(breeding, 'male'), true, breeding)
       const previousFemale = femaleSelect.value
       const previousMale = maleSelect.value
 
@@ -3302,9 +3396,10 @@ const calendarIcon = iconSvg('calendar')
       const femaleIds = parentEntriesForBreeding(item, 'female').map(entryKoiId).filter(Boolean).join(', ')
       const femaleText = femaleIds || String(femaleName || '').replace(/[()]/g, ' ').split(/\s+-\s+/)[0].trim()
       const maleEntry = !maleValue || /^mix$/i.test(maleValue) ? null : findParentEntryByToken(parentEntriesForBreeding(item, 'male'), maleValue)
-      const maleText = !maleValue || /^mix$/i.test(maleValue) ? 'Mix' : (maleEntry ? entryKoiId(maleEntry) : String(maleValue).replace(/[()]/g, ' ').trim())
+      const maleText = !maleValue || /^mix$/i.test(String(maleValue).trim()) ? 'Mix' : (maleEntry ? entryKoiId(maleEntry) : String(maleValue).replace(/[()]/g, ' ').trim())
+      const effectiveName = effectiveSessionNameFor(item, maleValue)
 
-      return `${breedingLabel(item)} | Female: ${femaleText || '-'} | Male: ${maleText || '-'}`
+      return `${breedingLabel(item, effectiveName)} | Female: ${femaleText || '-'} | Male: ${maleText || '-'}`
     }
     const parseParentInfoParts = (value = '') => {
       const text = String(value || '').trim()
@@ -3353,17 +3448,19 @@ const calendarIcon = iconSvg('calendar')
     const maleParentOptions = (breeding) => {
       const maleFallback = [breeding.male_koi_code, breeding.male_koi_name].filter(Boolean).join(' - ')
       const maleEntries = parseParentEntries(breeding.male_parent_entries, breeding.male_koi_id, maleFallback)
+      const defaultSessionName = String(breeding.session_name || '').trim()
 
       return [
-        { value: 'mix', label: 'Mix', image: '', detail: 'Semua male dalam sesi' },
+        { value: 'mix', label: defaultSessionName ? `Mix — ${defaultSessionName}` : 'Mix', image: '', detail: 'Semua male dalam sesi' },
         ...maleEntries.map((entry) => {
-        const preview = parentEntryPreview(
-          entry,
-          maleEntries.length === 1 ? breeding.male_koi_image_url : '',
-          maleEntries.length === 1 ? [breeding.male_koi_variety, breeding.male_koi_bloodline].filter(Boolean).join(' - ') : '',
-        )
-        return { value: parentLabel(entry), label: parentLabel(entry), image: preview.image, detail: preview.detail }
-      }),
+          const preview = parentEntryPreview(
+            entry,
+            maleEntries.length === 1 ? breeding.male_koi_image_url : '',
+            maleEntries.length === 1 ? [breeding.male_koi_variety, breeding.male_koi_bloodline].filter(Boolean).join(' - ') : '',
+          )
+          const groupName = String(entry.session_name || '').trim() || defaultSessionName
+          return { value: parentLabel(entry), label: groupName ? `${parentLabel(entry)} — ${groupName}` : parentLabel(entry), image: preview.image, detail: preview.detail }
+        }),
       ]
     }
     const renderParentPreview = (panel, femalePreview, malePreview, maleSelect, breeding) => {
@@ -3387,19 +3484,14 @@ const calendarIcon = iconSvg('calendar')
       const femalePrimary = parentEntryPreview(femaleEntries[0], breeding.female_koi_image_url, [breeding.female_koi_variety, breeding.female_koi_bloodline].filter(Boolean).join(' - '))
       const maleOptions = maleParentOptions(breeding)
       const savedParentText = maleSelect?.closest('[data-koi-entry], form')?.querySelector('[name="parent_info"]')?.value
-      const typedShortcut = parseBulkParentShortcut(savedParentText)
-      const savedMale = parseParentInfoParts(savedParentText).male || (typedShortcut.breeding && !/^mix$/i.test(typedShortcut.male) ? typedShortcut.male : '')
-      const selectedMaleRaw = maleSelect?.value || savedMale || 'mix'
+      const selectedMaleRaw = savedMaleValueFromParentInfo(savedParentText, maleSelect?.value || 'mix') || 'mix'
       const maleEntriesAll = parseParentEntries(breeding.male_parent_entries, breeding.male_koi_id, [breeding.male_koi_code, breeding.male_koi_name].filter(Boolean).join(' - '))
       const resolvedMaleEntry = /^mix$/i.test(selectedMaleRaw) ? null : findParentEntryByToken(maleEntriesAll, selectedMaleRaw)
       const selectedMale = /^mix$/i.test(selectedMaleRaw) ? 'mix' : resolvedMaleEntry ? parentLabel(resolvedMaleEntry) : selectedMaleRaw
       const maleName = selectedMale === 'mix' ? 'Mix' : selectedMale
-      const selectedMaleEntry = parseParentEntries(
-        breeding.male_parent_entries,
-        breeding.male_koi_id,
-        [breeding.male_koi_code, breeding.male_koi_name].filter(Boolean).join(' - '),
-      ).find((entry) => parentLabel(entry) === selectedMale)
+      const selectedMaleEntry = resolvedMaleEntry
       const malePrimary = selectedMaleEntry ? parentEntryPreview(selectedMaleEntry, breeding.male_koi_image_url, [breeding.male_koi_variety, breeding.male_koi_bloodline].filter(Boolean).join(' - ')) : null
+      const effectiveSessionName = effectiveSessionNameFor(breeding, selectedMaleEntry || selectedMaleRaw) || 'Tanpa nama sesi'
 
       const femaleIdField = panel?.querySelector('[data-entry-breeder-female]')
       if (femaleIdField) femaleIdField.value = femaleName
@@ -3408,7 +3500,10 @@ const calendarIcon = iconSvg('calendar')
         femalePreview.innerHTML = parentPreviewCard(femaleName, femalePrimary.image, femalePrimary.detail)
       }
       if (malePreview) {
-        malePreview.innerHTML = parentPreviewCard(maleName, selectedMale === 'mix' ? '' : malePrimary?.image || breeding.male_koi_image_url, selectedMale === 'mix' ? 'Semua male dalam sesi' : malePrimary?.detail || [breeding.male_koi_variety, breeding.male_koi_bloodline].filter(Boolean).join(' - '))
+        const maleDetail = selectedMale === 'mix'
+          ? `Semua male dalam sesi · Sesi: ${effectiveSessionName}`
+          : [`Sesi: ${effectiveSessionName}`, malePrimary?.detail || [breeding.male_koi_variety, breeding.male_koi_bloodline].filter(Boolean).join(' - ')].filter(Boolean).join(' · ')
+        malePreview.innerHTML = parentPreviewCard(maleName, selectedMale === 'mix' ? '' : malePrimary?.image || breeding.male_koi_image_url, maleDetail)
       }
       if (maleSelect) {
         maleSelect.innerHTML = maleOptions
@@ -3423,8 +3518,9 @@ const calendarIcon = iconSvg('calendar')
     const updateEditBreederParents = () => {
       const parentField = editForm.querySelector('[name="parent_info"]')
       const breeding = findBreedingByValue(parentField.value)
+      const maleValue = savedMaleValueFromParentInfo(parentField.value, editBreederMale?.value || 'mix')
 
-      lockSessionFields(editForm, breeding)
+      lockSessionFields(editForm, breeding, maleValue)
 
       if (!breeding) {
         editBreederFemale.value = ''
@@ -3509,6 +3605,7 @@ const calendarIcon = iconSvg('calendar')
       }
 
       const isLocationInput = input.matches('[data-edit-pond-location], [data-bulk-area]')
+      const isBulkPondInput = input.matches('[data-bulk-area], [data-bulk-value][data-pond-search-input]')
       // All Lokasi (pond) fields are grouped like Data Kolam: Area headers are selectable (sets Area, clears Kolam) and ponds stand under their area.
       const grouped = !isLocationInput
       const matches = input.matches('[data-bulk-area]')
@@ -3524,16 +3621,16 @@ const calendarIcon = iconSvg('calendar')
           <span class="koi-pond-search-main">
             <span class="koi-pond-search-copy">
               <span class="d-block fw-medium text-truncate">${isLocationInput ? 'Tanpa area' : 'Tanpa lokasi'}</span>
-              <span class="d-block text-secondary small text-truncate">${isLocationInput ? 'Kosongkan lokasi dan area ikan' : 'Kosongkan lokasi ikan'}</span>
+              ${isBulkPondInput ? '' : `<span class="d-block text-secondary small text-truncate">${isLocationInput ? 'Kosongkan lokasi dan area ikan' : 'Kosongkan lokasi ikan'}</span>`}
             </span>
           </span>
         </button>`
       const pondRow = (pond, indent) => `
-            <button class="koi-pond-search-item${indent ? ' ps-4' : ''}" type="button" data-pond-search-pick="${escapeHtml(pond.id)}" data-pond-search-name="${escapeHtml(pond.name)}" data-pond-search-location="${escapeHtml(pond.location || '')}">
+            <button class="koi-pond-search-item${indent ? ' is-pond-child' : ''}" type="button" data-pond-search-pick="${escapeHtml(pond.id)}" data-pond-search-name="${escapeHtml(pond.name)}" data-pond-search-location="${escapeHtml(pond.location || '')}">
               <span class="koi-pond-search-main">
                 <span class="koi-pond-search-copy">
                   <span class="d-block fw-medium text-truncate">${escapeHtml(isLocationInput ? pond.location || 'Tanpa area' : pond.name || '-')}</span>
-                  <span class="d-block text-secondary small text-truncate">${escapeHtml((grouped ? [labels[pond.status] || pond.status] : [pond.location, labels[pond.status] || pond.status]).filter(Boolean).join(' | ') || (grouped ? '-' : 'Tanpa area'))}</span>
+                  <span class="d-block text-secondary small text-truncate">${escapeHtml(isBulkPondInput ? '' : (grouped ? [labels[pond.status] || pond.status] : [pond.location, labels[pond.status] || pond.status]).filter(Boolean).join(' | ') || (grouped ? '-' : 'Tanpa area'))}</span>
                 </span>
               </span>
             </button>`
@@ -3552,8 +3649,8 @@ const calendarIcon = iconSvg('calendar')
         const names = [...groups.keys()].sort((first, second) => (first === 'Tanpa Area') - (second === 'Tanpa Area') || rank(first) - rank(second) || first.localeCompare(second))
         body = names.map((area) => {
           const head = area === 'Tanpa Area'
-            ? '<div class="px-2 pt-2 text-secondary small fw-bold">Tanpa Area</div>'
-            : `<button class="koi-pond-search-item fw-bold" type="button" data-pond-search-pick="" data-pond-search-area="${escapeHtml(area)}" title="Pilih seluruh area ini"><span class="d-flex justify-content-between align-items-center w-100"><span>${escapeHtml(area)}</span><small class="text-secondary fw-normal">Area &middot; ${pondsList.filter((pond) => String(pond.location || '').trim() === area).length} kolam</small></span></button>`
+            ? '<div class="px-3 py-2 text-secondary small fw-bold border-top bg-body-tertiary">Tanpa Area</div>'
+            : `<button class="koi-pond-search-item is-area-head fw-bold" type="button" data-pond-search-pick="" data-pond-search-area="${escapeHtml(area)}" title="Pilih seluruh area ini"><span class="d-flex justify-content-between align-items-center w-100"><span class="text-truncate">${escapeHtml(area)}</span><small class="text-secondary fw-normal koi-pond-area-meta">Area &middot; ${pondsList.filter((pond) => String(pond.location || '').trim() === area).length} kolam</small></span></button>`
           return head + groups.get(area).map((pond) => pondRow(pond, area !== 'Tanpa Area')).join('')
         }).join('')
       } else if (matches.length) {
@@ -3781,8 +3878,8 @@ const calendarIcon = iconSvg('calendar')
         return ''
       }
     }
-    const lockSessionFields = (form, breeding) => {
-      const targets = [['bloodline', breeding ? String(breeding.session_name || '').trim() : ''], ['farm_name', breeding ? ownFarmName() : '']]
+    const lockSessionFields = (form, breeding, maleValue = 'mix') => {
+      const targets = [['bloodline', breeding ? effectiveSessionNameFor(breeding, maleValue) : ''], ['farm_name', breeding ? ownFarmName() : '']]
 
       targets.forEach(([name, value]) => {
         const field = form?.querySelector(`[name="${name}"]`)
@@ -3811,12 +3908,13 @@ const calendarIcon = iconSvg('calendar')
       const malePreview = entry.querySelector('[data-entry-parent-male-preview]')
       const maleSelect = entry.querySelector('[data-entry-parent-male]')
       const breeding = findBreedingByValue(parentField?.value)
+      const maleValue = savedMaleValueFromParentInfo(parentField?.value || '', maleSelect?.value || 'mix')
 
       if (breeding?.breeding_date && birthDateField && !birthDateField.value) {
         birthDateField.value = String(breeding.breeding_date).slice(0, 10)
       }
 
-      lockSessionFields(entry, breeding)
+      lockSessionFields(entry, breeding, maleValue)
 
       renderParentPreview(panel, femalePreview, malePreview, maleSelect, breeding)
     }
@@ -4427,17 +4525,19 @@ const calendarIcon = iconSvg('calendar')
       let code = ''
 
       parts.forEach((part, index) => {
-        const colonIdx = part.indexOf(':')
-        if (colonIdx > 0) {
-          const rawKey = part.slice(0, colonIdx).trim().toLowerCase().replace(/\s+/g, '_')
-          const rawValue = part.slice(colonIdx + 1).trim()
+        const separatorIdx = part.indexOf(' - ')
+        const colonIdx = separatorIdx < 0 ? part.indexOf(':') : -1
+        const fieldSeparatorIdx = separatorIdx >= 0 ? separatorIdx : colonIdx
+        if (fieldSeparatorIdx > 0) {
+          const rawKey = part.slice(0, fieldSeparatorIdx).trim().toLowerCase().replace(/\s+/g, '_')
+          const rawValue = part.slice(fieldSeparatorIdx + (separatorIdx >= 0 ? 3 : 1)).trim()
           const field = renameFieldAliases[rawKey]
           if (field && rawValue !== '') {
             fields[field] = field === 'notes' && fields.notes ? `${fields.notes}\n${rawValue}` : rawValue
           }
           return
         }
-        // First segment after "=" with no colon is the target koi code (e.g., =26E2H4 • size: 43)
+        // Segmen pertama setelah "=" adalah kode ikan tujuan.
         if (isUpdate && index === 0 && !code) {
           code = part.trim().toUpperCase()
           return
@@ -4463,7 +4563,8 @@ const calendarIcon = iconSvg('calendar')
 
         if (field === 'current_length_cm') {
           const cleaned = value.replace(/cm$/i, '').replace(',', '.').trim()
-          setEntryValue(entry, 'current_length_cm', cleaned)
+          const numeric = Number(cleaned)
+          setEntryValue(entry, 'current_length_cm', Number.isFinite(numeric) ? String(Math.round(numeric)) : cleaned)
           return
         }
         if (field === 'gender') {
@@ -4791,7 +4892,7 @@ const calendarIcon = iconSvg('calendar')
         const shortcut = parseBulkParentShortcut(raw)
         const female = bulkValueContainer.querySelector('[data-bulk-parent-female]')?.value || ''
         const male = bulkValueContainer.querySelector('[data-bulk-parent-male]')?.value || 'mix'
-        return { parent_info: shortcut?.breeding ? selectedBreederLabel(shortcut.breeding, shortcut.male || male, shortcut.female || female) : value }
+        return { parent_info: shortcut?.breeding ? selectedBreederLabel(shortcut.breeding, male, shortcut.female || female) : value }
       }
       return { [fieldName]: value }
     }
@@ -4925,7 +5026,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       const bulkParentFemale = bulkValueContainer.querySelector('[data-bulk-parent-female]')?.value || ''
       const bulkParentMale = bulkValueContainer.querySelector('[data-bulk-parent-male]')?.value || 'mix'
       const bulkParentValue = bulkParentShortcut?.breeding
-        ? selectedBreederLabel(bulkParentShortcut.breeding, bulkParentShortcut.male || bulkParentMale, bulkParentShortcut.female || bulkParentFemale)
+        ? selectedBreederLabel(bulkParentShortcut.breeding, bulkParentMale, bulkParentShortcut.female || bulkParentFemale)
         : bulkValue
 
       const selectedEntries = [...entriesContainer.querySelectorAll('[data-koi-entry]')]
@@ -5006,7 +5107,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
         if (fieldName === 'parent_info') {
           const maleSelect = entry.querySelector('[data-entry-parent-male]')
           if (maleSelect) {
-            maleSelect.value = bulkParentShortcut?.male || bulkParentMale
+            maleSelect.value = bulkParentMale
           }
           updateEntryParentPreview(entry)
         }
@@ -5788,24 +5889,54 @@ items.forEach((item) => {
       openModal(editModalElement)
     }
 
+    const breedingFilterGroups = () => breedingItems.map((item) => {
+      const batchId = Number(item.id)
+      if (!Number.isInteger(batchId) || batchId < 1) return ''
+      const batchCode = String(item.batch_code || `#${batchId}`)
+      const defaultName = String(item.session_name || '').trim()
+      const groupLabel = `${batchCode} - ${defaultName || 'Tanpa nama sesi'}`
+      const males = parseParentEntries(item.male_parent_entries, item.male_koi_id, '')
+        .map((entry) => {
+          const sessionName = String(entry.session_name || '').trim()
+          const koi = lookupKoi(item, entry.koi_id)
+          const code = String(koi?.code || entry.code || parentLabel(entry)).split(/\s+[-–—]\s+/u)[0].trim()
+          return sessionName && code ? { sessionName, code } : null
+        })
+        .filter(Boolean)
+      const options = [{
+        value: JSON.stringify({ type: 'default', batch_id: batchId, special_male_codes: [...new Set(males.map((male) => male.code))] }),
+        label: `Mix / sesi utama${defaultName ? ` — ${defaultName}` : ''}`,
+      }]
+      males.forEach(({ sessionName, code }) => {
+        options.push({
+          value: JSON.stringify({ type: 'male', batch_id: batchId, male_code: code, session_name: sessionName }),
+          label: `${code} — ${sessionName}`,
+        })
+      })
+      return `<optgroup label="${escapeHtml(groupLabel)}">${options.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join('')}</optgroup>`
+    }).join('')
+
     const buildFilterOptions = () => {
       filters.forEach((filter) => {
         const key = filter.dataset.filter
-        const currentValues = Array.isArray(pendingViewFilters?.[key])
-          ? pendingViewFilters[key]
-          : Array.from(filter.selectedOptions).map((option) => option.value).filter(Boolean)
-        const values = uniqueKoiValues(key)
-        // Varietas, Lokasi, Bloodline, and Ternakan also offer "(Kosong)": the fish whose field is not filled in (the server knows it as __kosong__)
-        const emptyOption = ['variety', 'pond_name', 'bloodline', 'farm_name'].includes(key) ? '<option value="__kosong__">(Kosong)</option>' : ''
-        filter.innerHTML = '<option value="">Semua</option>' + emptyOption + values.map((value) => `
-          <option value="${escapeHtml(value)}">${escapeHtml(labels[value] || value)}</option>
-        `).join('')
+        const pendingValues = Array.isArray(pendingViewFilters?.[key]) ? pendingViewFilters[key] : null
+        const currentValues = pendingValues || Array.from(filter.selectedOptions).map((option) => option.value).filter(Boolean)
+        if (key === 'breeding_session') {
+          filter.innerHTML = '<option value="">Semua</option>' + breedingFilterGroups()
+        } else {
+          const values = uniqueKoiValues(key)
+          // Varietas, Lokasi, Bloodline, and Ternakan also offer "(Kosong)": the fish whose field is not filled in (the server knows it as __kosong__)
+          const emptyOption = ['variety', 'pond_name', 'bloodline', 'farm_name'].includes(key) ? '<option value="__kosong__">(Kosong)</option>' : ''
+          filter.innerHTML = '<option value="">Semua</option>' + emptyOption + values.map((value) => `
+            <option value="${escapeHtml(value)}">${escapeHtml(labels[value] || value)}</option>
+          `).join('')
+        }
         Array.from(filter.options).forEach((option) => {
           option.selected = currentValues.includes(option.value)
         })
       })
 
-      if (koiItems.length > 0) pendingViewFilters = null
+      if (koiItems.length > 0 && breedingFilterReady) pendingViewFilters = null
 
       varietyOptions.innerHTML = uniqueKoiValues('variety').map((value) => `
         <option value="${escapeHtml(value)}"></option>
@@ -8307,10 +8438,17 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
       fetch(`${apiUrl}/breeding`)
         .then((response) => response.json())
         .then((items) => {
+          const hadBreedingFilter = Array.from(document.querySelector('[data-filter="breeding_session"]')?.selectedOptions || []).some((option) => option.value)
+            || Boolean(pendingViewFilters?.breeding_session?.length)
           breedingItems = items
-          buildBreederOptions()
+          breedingFilterReady = true
+          buildFilterOptions()
           entriesContainer.querySelectorAll('[data-koi-entry]').forEach(updateEntryParentPreview)
           updateEditBreederParents()
+          if (hadBreedingFilter) {
+            currentPage = 1
+            requestKoiPage({ force: true })
+          }
           // the parents named by the sessions are fetched by id (only those) for the photos and details shown
           const parentIds = [...new Set(items.flatMap((item) => [...parseParentEntries(item.male_parent_entries, item.male_koi_id, ''), ...parseParentEntries(item.female_parent_entries, item.female_koi_id, '')].map((entry) => entry.koi_id)).filter(Boolean).map(String))]
           if (parentIds.length) {
@@ -8322,7 +8460,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         })
         .catch(() => {
           breedingItems = []
-          buildBreederOptions()
+          buildFilterOptions()
           entriesContainer.querySelectorAll('[data-koi-entry]').forEach(updateEntryParentPreview)
           updateEditBreederParents()
         })
@@ -8528,7 +8666,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
       if (firstGroupButton) firstGroupButton.parentElement.insertBefore(extraAddButton, firstGroupButton)
       extraAddButton.addEventListener('click', resetAddFormMode)
     }
-    bulkPondButton.addEventListener("click", openMassActionPopup)
+    bulkPondButton?.addEventListener("click", openMassActionPopup)
     bulkPondSearch.addEventListener('input', renderBulkPondList)
     bulkPondList.addEventListener('click', (event) => {
       const button = event.target.closest('[data-apply-selected-pond]')

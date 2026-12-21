@@ -737,6 +737,47 @@ function koi_filter_sql(array $in): array {
         $conds[] = '(' . implode(' OR ', $parts) . ')';
     }
 
+    // A breeding filter value is JSON: {type:default|male,batch_id,male_code?,session_name?}.
+    // Fish links carry the batch code in parent_info and the effective session title in Bloodline.
+    $sessionValues = array_values(array_filter(array_map('strval', is_array($filters['breeding_session'] ?? null) ? $filters['breeding_session'] : []), fn($v) => $v !== ''));
+    $sessionParts = [];
+    $sessionParams = [];
+    foreach ($sessionValues as $value) {
+        $selection = json_decode($value, true);
+        if (!is_array($selection)) continue;
+        $batchId = (int)($selection['batch_id'] ?? 0);
+        if ($batchId < 1) continue;
+        if (($selection['type'] ?? '') === 'default') {
+            $excludeSpecialMales = '';
+            $specialCodes = array_values(array_unique(array_filter(array_map('trim', array_map('strval', is_array($selection['special_male_codes'] ?? null) ? $selection['special_male_codes'] : [])), fn($code) => $code !== '')));
+            $sessionParams[] = $batchId;
+            foreach ($specialCodes as $code) {
+                $maleValue = "TRIM(SUBSTRING_INDEX(COALESCE(koi.parent_info, ''), '| Male:', -1))";
+                $excludeSpecialMales .= " AND NOT ($maleValue = ? OR LEFT($maleValue, CHAR_LENGTH(?) + 3) = CONCAT(?, ' - '))";
+                array_push($sessionParams, $code, $code, $code);
+            }
+            $sessionParts[] = "EXISTS (SELECT 1 FROM breeding_batches b WHERE b.id = ?
+                AND LEFT(COALESCE(koi.parent_info, ''), CHAR_LENGTH(b.batch_code)) = b.batch_code
+                AND (TRIM(COALESCE(b.session_name, '')) = '' OR TRIM(COALESCE(koi.bloodline, '')) = TRIM(b.session_name))$excludeSpecialMales)";
+            continue;
+        }
+        if (($selection['type'] ?? '') === 'male') {
+            $maleCode = trim((string)($selection['male_code'] ?? ''));
+            $sessionName = trim((string)($selection['session_name'] ?? ''));
+            if ($maleCode === '' || $sessionName === '') continue;
+            $sessionParts[] = "EXISTS (SELECT 1 FROM breeding_batches b WHERE b.id = ?
+                AND LEFT(COALESCE(koi.parent_info, ''), CHAR_LENGTH(b.batch_code)) = b.batch_code
+                AND TRIM(COALESCE(koi.bloodline, '')) = ?
+                AND (TRIM(SUBSTRING_INDEX(COALESCE(koi.parent_info, ''), '| Male:', -1)) = ?
+                    OR LEFT(TRIM(SUBSTRING_INDEX(COALESCE(koi.parent_info, ''), '| Male:', -1)), CHAR_LENGTH(?) + 3) = CONCAT(?, ' - ')))";
+            array_push($sessionParams, $batchId, $sessionName, $maleCode, $maleCode, $maleCode);
+        }
+    }
+    if ($sessionParts) {
+        $conds[] = '(' . implode(' OR ', $sessionParts) . ')';
+        array_push($params, ...$sessionParams);
+    }
+
     // one gender or a comma list (the Gender dropdown is a multiple choice)
     $genders = array_values(array_filter(array_map('trim', explode(',', (string)($in['gender'] ?? ''))), fn($g) => $g !== ''));
     if ($genders) {

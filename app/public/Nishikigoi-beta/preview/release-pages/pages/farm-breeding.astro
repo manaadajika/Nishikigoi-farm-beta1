@@ -871,7 +871,7 @@ const saveIcon = iconSvg('device-floppy')
     const breedingParentText = (item, entries) => entries
       .map((entry) => {
         const koi = lookupKoi(item, entry.koi_id)
-        return [entry.koi_id, entry.label, koi?.id, koi?.code, koi?.name, koi?.variety, koi?.bloodline, koi?.breeder, koi?.farm_name].filter(Boolean).join(' ')
+        return [entry.koi_id, entry.label, entry.notes, entry.session_name, koi?.id, koi?.code, koi?.name, koi?.variety, koi?.bloodline, koi?.breeder, koi?.farm_name].filter(Boolean).join(' ')
       })
       .join(' ')
     const breedingSearchParts = (item) => {
@@ -900,6 +900,13 @@ const saveIcon = iconSvg('device-floppy')
 
       const choices = value.split(',').map((part) => part.trim()).filter(Boolean)
       return choices.some((choice) => {
+        if (field === 'session_name') {
+          const names = [
+            item.session_name,
+            ...parseEntries(item.male_parent_entries, item.male_koi_id, '').map((entry) => entry.session_name),
+          ]
+          return names.some((name) => normalizeSearch(name).includes(choice))
+        }
         if (field === 'status') {
           return String(item.status || '').toLowerCase() === choice || normalizeSearch(labels[item.status]?.label).includes(choice)
         }
@@ -1007,12 +1014,13 @@ const saveIcon = iconSvg('device-floppy')
         return {
           code: koi?.code || (isPrimary ? item.male_koi_code : '') || entry.label || '-',
           image_url: koi?.image_url || (isPrimary ? item.male_koi_image_url : '') || '',
+          session_name: String(entry.session_name || '').trim(),
         }
       })
     }
 
     const maleThumbHtml = (male, extraClass = '') => {
-      const titleText = [male.code, male.koi_id ? `ID #${male.koi_id}` : ''].filter(Boolean).join(' · ')
+      const titleText = [male.code, male.session_name, male.koi_id ? `ID #${male.koi_id}` : ''].filter(Boolean).join(' · ')
       return `
       <button class="breeding-male-thumb ${extraClass}" type="button" data-zoom-image="${escapeHtml(male.image_url)}" title="${escapeHtml(titleText)}" aria-label="Preview ${escapeHtml(titleText)}">
         ${male.image_url ? `<img src="${escapeHtml(pickThumb(male.image_url))}" alt="${escapeHtml(male.code)}" loading="lazy" decoding="async" />` : `<span class="breeding-male-code">${escapeHtml(male.code)}</span>`}
@@ -1048,7 +1056,7 @@ const saveIcon = iconSvg('device-floppy')
           </div>
           <div class="card-body" style="overflow:auto">
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(5.5rem,1fr));gap:.75rem">
-              ${males.map((male) => `<div class="text-center">${maleThumbHtml(male, 'breeding-male-thumb-wide')}<div class="small text-secondary mt-1">${escapeHtml(male.code)}</div></div>`).join('')}
+              ${males.map((male) => `<div class="text-center">${maleThumbHtml(male, 'breeding-male-thumb-wide')}<div class="small text-secondary mt-1">${escapeHtml(male.code)}</div>${male.session_name ? `<div class="small text-secondary text-truncate" title="${escapeHtml(male.session_name)}">${escapeHtml(male.session_name)}</div>` : ''}</div>`).join('')}
             </div>
           </div>
         </div>`
@@ -1084,7 +1092,7 @@ const saveIcon = iconSvg('device-floppy')
             const pondText = pondEntries.map((pond) => text(pond.label)).join(', ') || '-'
             const femaleIdLabel = female.id ? `(#${female.id})` : ''
             const femaleText = entry ? [text(female.code), femaleIdLabel, entry.length_cm ? `${formatSizeCm(entry.length_cm)} cm` : ''].filter(Boolean).join(' · ') : '-'
-            const maleIdList = maleParents(item).map((male) => [male.code, male.koi_id ? `#${male.koi_id}` : ''].filter(Boolean).join(' ')).filter(Boolean).join(', ')
+            const maleIdList = maleParents(item).map((male) => [male.code, male.koi_id ? `#${male.koi_id}` : '', male.session_name ? `(${male.session_name})` : ''].filter(Boolean).join(' ')).filter(Boolean).join(', ')
 
             return `
         <div class="col-sm-6 col-lg-4 col-xl-3">
@@ -1725,6 +1733,11 @@ const saveIcon = iconSvg('device-floppy')
                 <input class="form-control" name="breeding_parent_notes" data-parent-notes placeholder="Catatan ikan ini" autocomplete="off" value="${escapeHtml(entry.notes || '')}" />
               </div>
             </div>
+            ${type === 'male' ? `
+            <div class="mt-2">
+              <label class="form-label mb-1">Nama Sesi Breeding khusus male ini</label>
+              <input class="form-control" name="breeding_parent_session_name" data-parent-session-name placeholder="Kosongkan untuk memakai Nama Sesi Breeding" autocomplete="off" value="${escapeHtml(entry.session_name || '')}" />
+            </div>` : ''}
           </div>
           <div class="col-auto">
             <button class="btn btn-outline-danger btn-icon" type="button" data-remove-parent aria-label="Hapus indukan" title="Hapus indukan">${trashIcon}</button>
@@ -1935,12 +1948,18 @@ const saveIcon = iconSvg('device-floppy')
           const koiId = row.querySelector('[data-parent-koi]').value
           const item = koiById.get(String(koiId))
 
-          return {
+          const entry = {
             koi_id: koiId,
             label: item ? koiLabel(item) : row.querySelector('[data-parent-search]').value.trim(),
             length_cm: row.querySelector('[data-parent-length]').value,
             notes: row.querySelector('[data-parent-notes]').value.trim(),
           }
+
+          if (type === 'male') {
+            entry.session_name = row.querySelector('[data-parent-session-name]')?.value.trim() || ''
+          }
+
+          return entry
         })
         .filter((entry) => entry.koi_id)
     }

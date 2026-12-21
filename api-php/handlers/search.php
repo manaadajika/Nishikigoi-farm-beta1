@@ -100,7 +100,7 @@ route('GET', '/search', function () {
     ], $rows));
 
     // Breeding
-    [$where, $params] = search_condition($terms, ['batch_code', 'session_name', 'notes', 'status', 'spawning_method']);
+    [$where, $params] = search_condition($terms, ['batch_code', 'session_name', 'male_parent_entries', 'notes', 'status', 'spawning_method']);
     $rows = query("SELECT id, batch_code, session_name, breeding_date, status FROM breeding_batches WHERE $where ORDER BY breeding_date DESC, id DESC LIMIT $fetch", $params);
     $add('breeding', 'Breeding', 'dna-2', array_map(fn($r) => [
         'id' => (int)$r['id'], 'title' => trim(($r['session_name'] ?: 'Breeding') . ' ' . $r['batch_code']),

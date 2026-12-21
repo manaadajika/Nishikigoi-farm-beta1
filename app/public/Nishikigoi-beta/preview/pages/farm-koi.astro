@@ -40,7 +40,7 @@ const femaleGenderIcon = iconSvg('gender-female')
     .koi-card-preview img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
 
 
@@ -1310,6 +1310,10 @@ const femaleGenderIcon = iconSvg('gender-female')
         <div class="col-sm-6 col-lg koi-filter-field">
           <label class="form-label">Status</label>
           <select class="form-select" id="koi-filter-status" name="koi_filter_status" data-filter="status"><option value="">Semua</option></select>
+        </div>
+        <div class="col-sm-6 col-lg koi-filter-field">
+          <label class="form-label">Sesi Breeding</label>
+          <select class="form-select" id="koi-filter-breeding" name="koi_filter_breeding" data-filter="breeding_session"><option value="">Semua</option></select>
         </div>
         <div class="col-12 col-lg-auto koi-icon-filter-row">
           <div class="form-selectgroup koi-icon-filter" data-koi-gender-filter>
@@ -4029,15 +4033,38 @@ const femaleGenderIcon = iconSvg('gender-female')
       openModal(editModalElement)
     }
 
+    const breedingFilterGroups = () => breedingItems.map((item) => {
+      const batchId = Number(item.id)
+      if (!Number.isInteger(batchId) || batchId < 1) return ''
+      const batchCode = String(item.batch_code || `#${batchId}`)
+      const defaultName = String(item.session_name || '').trim()
+      const males = parseParentEntries(item.male_parent_entries, item.male_koi_id, '')
+        .map((entry) => {
+          const sessionName = String(entry.session_name || '').trim()
+          const code = String(koiById(entry.koi_id)?.code || entry.code || parentLabel(entry)).split(/\s+[-–—]\s+/u)[0].trim()
+          return sessionName && code ? { sessionName, code } : null
+        })
+        .filter(Boolean)
+      const options = [{ value: JSON.stringify({ type: 'default', batch_id: batchId, special_male_codes: [...new Set(males.map((male) => male.code))] }), label: `Mix / sesi utama${defaultName ? ` — ${defaultName}` : ''}` }]
+      males.forEach(({ sessionName, code }) => {
+        options.push({ value: JSON.stringify({ type: 'male', batch_id: batchId, male_code: code, session_name: sessionName }), label: `${code} — ${sessionName}` })
+      })
+      return `<optgroup label="${escapeHtml(`${batchCode} - ${defaultName || 'Tanpa nama sesi'}`)}">${options.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join('')}</optgroup>`
+    }).join('')
+
     const buildFilterOptions = () => {
       filters.forEach((filter) => {
         const key = filter.dataset.filter
         const currentValue = filter.value
-        const values = uniqueKoiValues(key)
-        filter.innerHTML = '<option value="">Semua</option>' + values.map((value) => `
-          <option value="${escapeHtml(value)}">${escapeHtml(labels[value] || value)}</option>
-        `).join('')
-        filter.value = values.includes(currentValue) ? currentValue : ''
+        if (key === 'breeding_session') {
+          filter.innerHTML = '<option value="">Semua</option>' + breedingFilterGroups()
+        } else {
+          const values = uniqueKoiValues(key)
+          filter.innerHTML = '<option value="">Semua</option>' + values.map((value) => `
+            <option value="${escapeHtml(value)}">${escapeHtml(labels[value] || value)}</option>
+          `).join('')
+        }
+        filter.value = Array.from(filter.options).some((option) => option.value === currentValue) ? currentValue : ''
       })
 
       varietyOptions.innerHTML = uniqueKoiValues('variety').map((value) => `
@@ -4160,6 +4187,28 @@ const femaleGenderIcon = iconSvg('gender-female')
       updateClearFiltersButton()
       renderCards()
     }
+    const matchesBreedingFilter = (item, value) => {
+      let selection
+      try { selection = JSON.parse(value) } catch { return false }
+      const session = breedingItems.find((entry) => String(entry.id) === String(selection?.batch_id))
+      if (!session) return false
+      const parent = parseParentInfoParts(item.parent_info)
+      const batchCode = String(session.batch_code || '').trim()
+      if (!batchCode || (parent.parent !== batchCode && !parent.parent.startsWith(`${batchCode} -`))) return false
+      if (selection.type === 'default') {
+        const defaultName = String(session.session_name || '').trim()
+        const maleValue = normalizeSearchText(parent.male)
+        const specialMales = (Array.isArray(selection.special_male_codes) ? selection.special_male_codes : []).map((code) => normalizeSearchText(code))
+        const isSpecialMale = specialMales.some((code) => code && (maleValue === code || maleValue.startsWith(`${code} -`)))
+        return !isSpecialMale && (!defaultName || normalizeSearchText(item.bloodline) === normalizeSearchText(defaultName))
+      }
+      if (selection.type !== 'male') return false
+      const maleValue = String(parent.male || '').trim()
+      const maleCode = String(selection.male_code || '').trim()
+      return normalizeSearchText(item.bloodline) === normalizeSearchText(selection.session_name)
+        && (maleValue === maleCode || maleValue.startsWith(`${maleCode} -`))
+    }
+
     const getFilteredKoi = () => {
       const direction = sequenceSortDirection === 'desc' ? -1 : 1
       const filteredItems = koiItems.filter((item) => {
@@ -4177,7 +4226,9 @@ const femaleGenderIcon = iconSvg('gender-female')
 
         const matchDropdownFilters = filters.every((filter) => {
           const value = filter.value
-          return !value || filterValue(item, filter.dataset.filter) === value
+          if (!value) return true
+          if (filter.dataset.filter === 'breeding_session') return matchesBreedingFilter(item, value)
+          return filterValue(item, filter.dataset.filter) === value
         })
 
         if (!matchDropdownFilters) {
@@ -5709,15 +5760,19 @@ const femaleGenderIcon = iconSvg('gender-female')
         .then((response) => response.json())
         .then((items) => {
           breedingItems = items
-          buildBreederOptions()
+          buildFilterOptions()
           entriesContainer.querySelectorAll('[data-koi-entry]').forEach(updateEntryParentPreview)
           updateEditBreederParents()
+          currentPage = 1
+          renderCards()
         })
         .catch(() => {
           breedingItems = []
-          buildBreederOptions()
+          buildFilterOptions()
           entriesContainer.querySelectorAll('[data-koi-entry]').forEach(updateEntryParentPreview)
           updateEditBreederParents()
+          currentPage = 1
+          renderCards()
         })
     }
 

@@ -722,15 +722,13 @@ route_pattern('POST', '#^/koi/(\d+)/photo-history/(\d+)/move$#', function (array
             [$targetKoiId, $maxOrder + 1, $historyId]
         );
 
-        // If target fish had no main photo yet, promote the moved photo.
+        // A moved photo is the newest progress photo and becomes the target fish's main photo,
+        // together with the size/weight recorded on that progress.
         if (!$createdNew && !empty($history['image_url'])) {
-            $targetFresh = query_one('SELECT image_url FROM koi WHERE id = ? LIMIT 1', [$targetKoiId]);
-            if (empty($targetFresh['image_url'])) {
-                execute(
-                    'UPDATE koi SET image_url = ?, current_length_cm = COALESCE(?, current_length_cm), current_weight_g = COALESCE(?, current_weight_g), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-                    [$history['image_url'], $history['length_cm'], $history['weight_g'], $targetKoiId]
-                );
-            }
+            execute(
+                'UPDATE koi SET image_url = ?, current_length_cm = COALESCE(?, current_length_cm), current_weight_g = COALESCE(?, current_weight_g), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+                [$history['image_url'], $history['length_cm'], $history['weight_g'], $targetKoiId]
+            );
         }
 
         // Update source fish main photo if the moved photo was its main photo.
