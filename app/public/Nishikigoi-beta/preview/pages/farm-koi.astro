@@ -1142,13 +1142,18 @@ const femaleGenderIcon = iconSvg('gender-female')
     }
 
     @media (min-width: 992px) {
-      .koi-filter-row {
+      [data-koi-filters].koi-filter-row {
         width: 100%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr);
+        place-items: center;
+        margin-left: 0;
+        margin-right: 0;
       }
-      .koi-filter-row > .koi-icon-filter-row {
+      [data-koi-filters] > .koi-icon-filter-row {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: center;
         margin-left: auto;
         margin-right: auto;
       }
