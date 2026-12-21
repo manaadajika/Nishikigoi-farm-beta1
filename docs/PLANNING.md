@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Hapus teks sisa toolbar Aksi Masal | Toolbar floating Data Ikan menampilkan teks `tton>` akibat penghapusan tombol Aksi Masal lama meninggalkan fragmen penutup markup di `dist/farm-koi.html`; fragmen orphan tersebut dihapus agar toolbar kembali bersih. | done | V2-261221 |
 | 2026-12-21 | Perbaikan level filter Sesi Breeding | Filter Breeding pada Data Ikan kini menampilkan struktur jelas "Level utama — nama sesi" dan "Male — nama sesi male — kode — nama male" berdasarkan data indukan male pada setiap sesi breeding, bukan daftar sesi generik. | done | V2-261221 |
 | 2026-12-21 | Penyelesaian aksi ikan dan progress foto | ID otomatis baru sudah melarang huruf yang mudah tertukar; format rename mendukung `+ size - 40 • jenis - Showa` dan `=KODE • size - 43 • catatan - sehat`, ukuran rename dibulatkan menjadi bilangan bulat, pemindahan foto progress selalu menjadikan foto ukuran terbaru sebagai foto utama tujuan, tombol edit/aksi masal dipersatukan, foto kartu memakai rasio 2:3 tanpa pemotongan, dan dropdown aksi masal mengurangi keterangan status/kosong; filter breeding tetap dikelompokkan per sesi serta level male. | done | V2-261221 |
 | 2026-09-01 | Floating toolbar Data Ikan | Frame popup floating tidak shrink-wrap ke cluster tombol; `width: min(1120px)` paksa bar penuh | done | 2026.09.01-toolbar-frame |
