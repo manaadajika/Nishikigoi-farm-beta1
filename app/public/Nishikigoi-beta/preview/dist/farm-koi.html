@@ -6885,9 +6885,41 @@
                   if (folderBtn) folderBtn.disabled = true;
 
                   try {
+                    const parsedFiles = imageFiles.map((file) => ({
+                      file,
+                      parsed: parseRenameFilename(file.name),
+                    }));
+                    const updateCodes = [
+                      ...new Set(
+                        parsedFiles
+                          .filter(
+                            ({ parsed }) =>
+                              parsed.mode === "update" && parsed.code,
+                          )
+                          .map(({ parsed }) => parsed.code),
+                      ),
+                    ];
+                    const existingByCode = new Map();
+                    const rememberExisting = (rows) =>
+                      (rows || []).forEach((item) => {
+                        const code = String(item.code || "")
+                          .trim()
+                          .toUpperCase();
+                        if (code) existingByCode.set(code, item);
+                      });
+                    if (updateCodes.length) {
+                      if (window.KoiPicker?.byCodes) {
+                        rememberExisting(
+                          await window.KoiPicker.byCodes(updateCodes, {
+                            scope: archiveMode ? "archived" : "active",
+                          }),
+                        );
+                      } else {
+                        rememberExisting(koiItems);
+                      }
+                    }
                     const pairs = [];
-                    imageFiles.forEach((file) => {
-                      const parsed = parseRenameFilename(file.name);
+                    parsedFiles.forEach(({ file, parsed }) => {
                       if (parsed.mode === "update") {
                         if (!parsed.code) {
                           missingCodes.push(
@@ -6895,12 +6927,7 @@
                           );
                           return;
                         }
-                        const existing = koiList.find(
-                          (item) =>
-                            String(item.code || "")
-                              .trim()
-                              .toUpperCase() === parsed.code,
-                        );
+                        const existing = existingByCode.get(parsed.code);
                         if (!existing) {
                           missingCodes.push(
                             `${parsed.code} (dari "${file.name}")`,
@@ -6962,6 +6989,11 @@
                     if (summary.length && pullKoiIdsStatus) {
                       pullKoiIdsStatus.textContent = `Diunggah berdasarkan rename gambar: ${summary.join(", ")}.`;
                     }
+                  } catch (error) {
+                    showKoiError(
+                      error.message ||
+                        "Gagal memproses unggah berdasarkan nama gambar.",
+                    );
                   } finally {
                     bulkUploadButton.disabled = false;
                     bulkUploadButton.innerHTML = uploadIcon;
@@ -7161,9 +7193,16 @@
                       toggleBtn.addEventListener("click", () => {
                         const willShow = listEl.classList.contains("d-none");
                         if (willShow && !listEl.dataset.rendered) {
-                          const items = koiList.filter((item) =>
-                            serverBulkIds.includes(String(item.id)),
+                          const byId = new Map(
+                            koiItems.map((item) => [String(item.id), item]),
                           );
+                          const items = serverBulkIds
+                            .map(
+                              (id) =>
+                                byId.get(String(id)) ||
+                                koiSelectedCache.get(String(id)),
+                            )
+                            .filter(Boolean);
                           listEl.innerHTML = `<div class="row g-2" style="max-height:340px;overflow:auto">${items
                             .map((item) => {
                               const loc =
@@ -14319,7 +14358,10 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   const koiId = editForm.querySelector('[name="id"]').value;
                   if (!koiId || !historyId) return;
                   document.querySelector("[data-move-photo-modal]")?.remove();
-                  let chosenTargetId = "";
+                  let chosenTarget = null;
+                  let searchTimer = null;
+                  let searchSeq = 0;
+                  let submitting = false;
                   const overlay = document.createElement("div");
                   overlay.setAttribute("data-move-photo-modal", "");
                   overlay.style.cssText =
@@ -14331,9 +14373,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
             <div class="card-actions"><button type="button" class="btn-close" data-mp-cancel aria-label="Tutup"></button></div>
           </div>
           <div class="card-body">
-            <label class="form-label">Cari ikan tujuan (ID, kode, nama, atau varietas)</label>
-            <input type="text" class="form-control" data-mp-search placeholder="Kosongkan untuk membuat data ikan baru..." autocomplete="off" />
-            <div class="form-hint mt-1">Tekan <strong>Enter</strong> untuk mencari, atau kosongkan bila ingin dipindahkan ke <strong>data ikan baru</strong>.</div>
+            <label class="form-label" for="mp-search-input">ID / kode ikan tujuan</label>
+            <input id="mp-search-input" type="text" class="form-control" data-mp-search placeholder="Contoh: 26E05B atau ID #12 — kosongkan untuk ikan baru" autocomplete="off" />
+            <div class="form-hint mt-1">Ketik ID, kode, nama, atau varietas lalu pilih dari daftar. Kosongkan bila ingin dipindahkan ke <strong>data ikan baru</strong>.</div>
             <div class="mt-2 small text-primary d-none" data-mp-picked></div>
             <div class="list-group list-group-flush border rounded mt-2" style="max-height:220px;overflow:auto" data-mp-results></div>
             <div class="text-danger small mt-2" data-mp-error></div>
@@ -14350,31 +14392,40 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   const submitBtn = overlay.querySelector("[data-mp-submit]");
                   const errorEl = overlay.querySelector("[data-mp-error]");
 
-                  const renderMatches = () => {
-                    const q = searchEl.value.trim().toLowerCase();
-                    const matches = koiList
-                      .filter((item) => String(item.id) !== String(koiId))
-                      .filter(
-                        (item) =>
-                          !q ||
-                          [
-                            item.id,
-                            item.code,
-                            item.name,
-                            item.variety,
-                            item.pond_name,
-                          ]
-                            .filter(Boolean)
-                            .join(" ")
-                            .toLowerCase()
-                            .includes(q),
-                      )
-                      .slice(0, 30);
+                  const targetLabel = (item) =>
+                    `${item.code || `#${item.id}`}${item.name ? ` — ${item.name}` : ""}`;
+                  const updateSubmitLabel = () => {
+                    if (submitting) return;
+                    if (chosenTarget)
+                      submitBtn.textContent = "Pindahkan ke Ikan Terpilih";
+                    else if (searchEl.value.trim())
+                      submitBtn.textContent = "Pindahkan ke Ikan Tujuan";
+                    else submitBtn.textContent = "Pindahkan ke Ikan Baru";
+                  };
+                  const setChosenTarget = (target) => {
+                    chosenTarget =
+                      target && target.id
+                        ? {
+                            id: String(target.id),
+                            label: target.label || `#${target.id}`,
+                          }
+                        : null;
+                    if (chosenTarget) {
+                      pickedEl.textContent = `Tujuan: ${chosenTarget.label} (ID #${chosenTarget.id})`;
+                      pickedEl.classList.remove("d-none");
+                    } else {
+                      pickedEl.classList.add("d-none");
+                      pickedEl.textContent = "";
+                    }
+                    errorEl.textContent = "";
+                    updateSubmitLabel();
+                  };
+                  const renderMatches = (items, message) => {
                     resultsEl.innerHTML =
-                      matches
+                      items
                         .map(
                           (item) => `
-          <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2" data-mp-pick="${escapeHtml(item.id)}" data-mp-label="${escapeHtml(`${item.code || `#${item.id}`}${item.name ? ` — ${item.name}` : ""}`)}">
+          <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2" data-mp-pick="${escapeHtml(item.id)}" data-mp-label="${escapeHtml(targetLabel(item))}">
             ${item.image_url ? `<img src="${escapeHtml(photoThumb(item.image_url, 120))}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;flex:0 0 auto" loading="lazy" />` : `<span class="badge bg-secondary-lt" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:0 0 auto">KOI</span>`}
             <div class="min-w-0">
               <div class="fw-medium small text-truncate">${escapeHtml(item.code || `#${item.id}`)} <span class="text-secondary">(#${escapeHtml(item.id)})</span></div>
@@ -14384,22 +14435,131 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
         `,
                         )
                         .join("") ||
-                      '<div class="list-group-item text-secondary small">Ikan tidak ditemukan.</div>';
+                      `<div class="list-group-item text-secondary small">${escapeHtml(message || "Ikan tidak ditemukan.")}</div>`;
                   };
-                  renderMatches();
+                  const searchKoi = async () => {
+                    const q = searchEl.value.trim();
+                    const seq = ++searchSeq;
+                    errorEl.textContent = "";
+                    resultsEl.innerHTML =
+                      '<div class="list-group-item text-secondary small">Mencari ikan...</div>';
+                    try {
+                      let items = [];
+                      let extra = "";
+                      if (window.KoiPicker?.lookup) {
+                        if (/^\d+$/.test(q)) {
+                          const [byId, found] = await Promise.all([
+                            window.KoiPicker.byIds([q], { scope: "active" }),
+                            window.KoiPicker.lookup(q, {
+                              scope: "active",
+                              limit: 30,
+                              exclude: [koiId],
+                            }),
+                          ]);
+                          const merged = new Map();
+                          byId
+                            .filter(
+                              (item) => String(item.id) !== String(koiId),
+                            )
+                            .forEach((item) =>
+                              merged.set(String(item.id), item),
+                            );
+                          (found.items || []).forEach((item) =>
+                            merged.set(String(item.id), item),
+                          );
+                          items = [...merged.values()];
+                          if (!byId.some((item) => String(item.id) === q))
+                            extra = `ID #${q} tidak ditemukan; menampilkan hasil pencarian kode/kata kunci.`;
+                        } else {
+                          const found = await window.KoiPicker.lookup(q, {
+                            scope: "active",
+                            limit: 30,
+                            exclude: [koiId],
+                          });
+                          items = found.items || [];
+                          if (found.missing?.length)
+                            extra = `Kode tidak ditemukan: ${found.missing.join(", ").toUpperCase()}.`;
+                        }
+                      } else {
+                        const needle = q.toLowerCase();
+                        items = koiItems
+                          .filter((item) => String(item.id) !== String(koiId))
+                          .filter(
+                            (item) =>
+                              !needle ||
+                              [
+                                item.id,
+                                item.code,
+                                item.name,
+                                item.variety,
+                                item.pond_name,
+                              ]
+                                .filter(Boolean)
+                                .join(" ")
+                                .toLowerCase()
+                                .includes(needle),
+                          )
+                          .slice(0, 30);
+                      }
+                      if (seq !== searchSeq) return;
+                      renderMatches(
+                        items,
+                        q
+                          ? `Ikan dengan kata kunci "${q}" tidak ditemukan.`
+                          : "Belum ada ikan lain.",
+                      );
+                      if (extra) errorEl.textContent = extra;
+                    } catch (error) {
+                      if (seq !== searchSeq) return;
+                      resultsEl.innerHTML = `<div class="list-group-item text-danger small">${escapeHtml(error.message || "Gagal mencari ikan.")}</div>`;
+                    }
+                  };
+                  const resolveTypedTarget = async () => {
+                    const q = searchEl.value.trim();
+                    if (/^\d+$/.test(q)) {
+                      if (String(Number(q)) === String(koiId))
+                        throw new Error("Ikan tujuan sama dengan ikan asal.");
+                      const rows = await window.KoiPicker.byIds([q], {
+                        scope: "active",
+                      });
+                      const match = rows.find(
+                        (item) => String(item.id) === String(Number(q)),
+                      );
+                      if (match)
+                        return { id: String(match.id), label: targetLabel(match) };
+                      throw new Error(
+                        `Ikan tujuan dengan ID #${q} tidak ditemukan.`,
+                      );
+                    }
+                    const rows = await window.KoiPicker.byCodes([q], {
+                      scope: "active",
+                    });
+                    if (rows.length === 1) {
+                      if (String(rows[0].id) === String(koiId))
+                        throw new Error("Ikan tujuan sama dengan ikan asal.");
+                      return { id: String(rows[0].id), label: targetLabel(rows[0]) };
+                    }
+                    if (rows.length > 1)
+                      throw new Error(
+                        `Lebih dari satu ikan memakai kode "${q}". Pilih dari daftar.`,
+                      );
+                    throw new Error(
+                      `Ikan tujuan "${q}" tidak ditemukan. Pilih dari daftar, atau kosongkan untuk membuat ikan baru.`,
+                    );
+                  };
 
+                  searchKoi();
+                  searchEl.addEventListener("input", () => {
+                    if (chosenTarget) setChosenTarget(null);
+                    updateSubmitLabel();
+                    window.clearTimeout(searchTimer);
+                    searchTimer = window.setTimeout(searchKoi, 250);
+                  });
                   searchEl.addEventListener("keydown", (event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      renderMatches();
-                    }
-                  });
-                  searchEl.addEventListener("input", () => {
-                    if (!searchEl.value.trim()) {
-                      chosenTargetId = "";
-                      pickedEl.classList.add("d-none");
-                      submitBtn.textContent = "Pindahkan ke Ikan Baru";
-                      renderMatches();
+                      window.clearTimeout(searchTimer);
+                      searchKoi();
                     }
                   });
                   overlay.addEventListener("click", async (event) => {
@@ -14407,29 +14567,41 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                       event.target === overlay ||
                       event.target.closest("[data-mp-cancel]")
                     ) {
+                      window.clearTimeout(searchTimer);
                       overlay.remove();
                       return;
                     }
                     const pickBtn = event.target.closest("[data-mp-pick]");
                     if (pickBtn) {
-                      chosenTargetId = pickBtn.dataset.mpPick || "";
-                      pickedEl.textContent = `Tujuan: ${pickBtn.dataset.mpLabel} (ID #${chosenTargetId})`;
-                      pickedEl.classList.remove("d-none");
-                      submitBtn.textContent = "Pindahkan ke Ikan Terpilih";
+                      setChosenTarget({
+                        id: pickBtn.dataset.mpPick,
+                        label: pickBtn.dataset.mpLabel,
+                      });
                       return;
                     }
-                    if (event.target.closest("[data-mp-submit]")) {
+                    if (
+                      event.target.closest("[data-mp-submit]") &&
+                      !submitting
+                    ) {
+                      submitting = true;
                       submitBtn.disabled = true;
                       submitBtn.textContent = "Memindahkan...";
                       errorEl.textContent = "";
                       try {
+                        let target = chosenTarget;
+                        if (
+                          !target &&
+                          searchEl.value.trim() &&
+                          window.KoiPicker
+                        )
+                          target = await resolveTypedTarget();
                         const response = await fetch(
                           `${apiUrl}/koi/${koiId}/photo-history/${historyId}/move`,
                           {
                             method: "POST",
                             headers: { "content-type": "application/json" },
                             body: JSON.stringify({
-                              target_koi_id: chosenTargetId || null,
+                              target_koi_id: target ? target.id : null,
                             }),
                           },
                         );
@@ -14438,6 +14610,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                           throw new Error(
                             data.error || "Foto progress gagal dipindahkan",
                           );
+                        window.clearTimeout(searchTimer);
                         overlay.remove();
                         await Promise.all([
                           loadPhotoHistory(koiId),
@@ -14454,10 +14627,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                           );
                         }
                       } catch (error) {
+                        submitting = false;
                         submitBtn.disabled = false;
-                        submitBtn.textContent = chosenTargetId
-                          ? "Pindahkan ke Ikan Terpilih"
-                          : "Pindahkan ke Ikan Baru";
+                        updateSubmitLabel();
                         errorEl.textContent =
                           error.message || "Foto progress gagal dipindahkan";
                       }
