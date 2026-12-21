@@ -4836,18 +4836,37 @@ const calendarIcon = iconSvg('calendar')
               const items = serverBulkIds.map((id) => byId.get(String(id)) || koiSelectedCache.get(String(id))).filter(Boolean)
               listEl.innerHTML = `<div class="row g-2" style="max-height:340px;overflow:auto">${items.map((item) => {
                 const loc = [item.pond_location || item.location_name, item.pond_name].filter(Boolean).join(' — ') || 'Tanpa lokasi'
+                const size = item.current_length_cm === null || item.current_length_cm === undefined || item.current_length_cm === ''
+                  ? ''
+                  : `${Math.round(Number(item.current_length_cm))} cm`
+                const detailRows = [
+                  item.variety ? ['Varietas', item.variety] : null,
+                  item.bloodline ? ['Bloodline', item.bloodline] : null,
+                  item.farm_name ? ['Ternakan', item.farm_name] : null,
+                  item.breeder ? ['Owner', item.breeder] : null,
+                  item.parent_info ? ['Indukan/Breeding', item.parent_info] : null,
+                  size ? ['Size', size] : null,
+                ].filter(Boolean)
                 return `<div class="col-6 col-md-4 col-lg-3">
-                  <div class="border rounded p-2 h-100 d-flex gap-2 align-items-center bg-body-tertiary">
-                    ${item.image_url ? `<img src="${escapeHtml(photoThumb(item.image_url, 120))}" alt="${escapeHtml(item.code || '')}" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:0 0 auto" loading="lazy" />` : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold small" style="width:44px;height:44px;border-radius:6px;flex:0 0 auto">KOI</div>`}
-                    <div class="min-w-0">
+                  <div class="border rounded p-2 h-100 bg-body-tertiary">
+                    ${item.image_url
+                      ? `<button type="button" class="d-block w-100 p-0 border-0 bg-transparent" data-bulk-photo-zoom="${escapeHtml(item.image_url)}" data-bulk-photo-title="${escapeHtml(item.code || `#${item.id}`)}" title="Perbesar foto"><img src="${escapeHtml(photoThumb(item.image_url, 240))}" alt="${escapeHtml(item.code || '')}" style="display:block;width:100%;aspect-ratio:2/3;object-fit:contain;background:var(--tblr-bg-surface-secondary);border-radius:6px" loading="lazy" /></button>`
+                      : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold" style="width:100%;aspect-ratio:2/3;border-radius:6px">KOI</div>`}
+                    <div class="mt-2 min-w-0">
                       <div class="fw-semibold small text-truncate">${escapeHtml(item.code || `#${item.id}`)}</div>
-                      <div class="text-secondary small text-truncate">${escapeHtml([item.variety, item.current_length_cm ? `${item.current_length_cm}cm` : ''].filter(Boolean).join(' · ') || '-')}</div>
+                      ${item.name ? `<div class="text-secondary small text-truncate">${escapeHtml(item.name)}</div>` : ''}
                       <div class="text-secondary small text-truncate">${escapeHtml(loc)}</div>
+                      ${detailRows.map(([label, value]) => `<div class="text-secondary small text-truncate"><span class="fw-medium">${escapeHtml(label)}:</span> ${escapeHtml(value)}</div>`).join('')}
                     </div>
                   </div>
                 </div>`
               }).join('')}</div>`
               listEl.dataset.rendered = '1'
+              listEl.onclick = (event) => {
+                const photoButton = event.target.closest('[data-bulk-photo-zoom]')
+                if (!photoButton) return
+                openPhotoHistoryZoom(photoButton.dataset.bulkPhotoZoom, photoButton.dataset.bulkPhotoTitle)
+              }
             }
             listEl.classList.toggle('d-none', !willShow)
             toggleBtn.textContent = willShow ? `Sembunyikan Ikan Terpilih (${count})` : `Tampilkan Ikan Terpilih (${count})`
