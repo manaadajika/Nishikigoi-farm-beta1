@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Pencarian filter Sesi Breeding | Filter Breeding pada Data Ikan kini selalu memiliki kotak pencarian, seperti filter Varietas, Lokasi, Bloodline, dan Ternakan; pilihan tetap dikelompokkan per sesi dan level Male. Versi aset auth diperbarui agar browser memuat perubahan. | done | V2-261221 |
 | 2026-12-21 | Pemulihan daftar Sesi Breeding | Dropdown filter dan pencarian Indukan/Breeding pada Data Ikan bisa kosong saat respons `/breeding` gagal atau terlambat. Pemuatannya kini memeriksa status HTTP, menerima bentuk respons array/items/data, dan mencoba ulang sampai tiga kali tanpa mengosongkan sesi permanen. | done | V2-261221 |
 | 2026-12-21 | Hapus teks sisa toolbar Aksi Masal | Toolbar floating Data Ikan menampilkan teks `tton>` akibat penghapusan tombol Aksi Masal lama meninggalkan fragmen penutup markup di `dist/farm-koi.html`; fragmen orphan tersebut dihapus agar toolbar kembali bersih. | done | V2-261221 |
 | 2026-12-21 | Perbaikan level filter Sesi Breeding | Filter Breeding pada Data Ikan kini menampilkan struktur jelas "Level utama — nama sesi" dan "Male — nama sesi male — kode — nama male" berdasarkan data indukan male pada setiap sesi breeding, bukan daftar sesi generik. | done | V2-261221 |

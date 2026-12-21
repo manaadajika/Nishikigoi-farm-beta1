@@ -1891,7 +1891,7 @@
     }
     var visibleCount = 0
     var fragment = document.createDocumentFragment()
-    if (options.length > 7) {
+    if (select.hasAttribute('data-searchable') || options.length > 7) {
       if (!state.search) {
         state.search = document.createElement('input')
         state.search.className = 'koi-native-select-search'
