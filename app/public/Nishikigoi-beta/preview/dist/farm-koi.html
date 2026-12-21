@@ -7117,7 +7117,7 @@
                     bulkToolbar.style.gridTemplateColumns = on ? "1fr" : "";
                   // room under the fields so the suggestion lists (kolam, variety...) are not cut off by the popup's own scroll
                   const popupBody = bulkValueContainer.closest(".modal-body");
-                  if (popupBody) popupBody.style.minHeight = on ? "420px" : "";
+                  if (popupBody) popupBody.style.minHeight = on ? "180px" : "";
                   const pullCard = pullKoiIdsInput?.closest(".koi-bulk-card");
                   if (pullCard) pullCard.style.display = display;
                   entriesContainer.style.display = display;
@@ -7212,7 +7212,7 @@
                             )
                             .filter(Boolean);
                           previewItems = items;
-                          listEl.innerHTML = `<div class="row g-2" style="max-height:440px;overflow:auto">${items
+                          listEl.innerHTML = `<div class="row g-2" style="max-height:240px;overflow:auto">${items
                             .map((item) => {
                               const loc =
                                 [
