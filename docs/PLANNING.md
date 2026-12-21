@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Rapikan layout preview Edit Masal | Pratinjau ikan terpilih dirapikan menjadi kartu mendatar dengan foto 72×108 dan detail ringkas, area preview dibatasi tinggi, serta tinggi minimum formulir aksi masal dikurangi agar modal tidak membesar tanpa kebutuhan. | done | V2-261221 |
 | 2026-12-21 | Perbaikan preview ikan Edit Masal | Ikan terpilih pada Edit Masal kini memakai kartu foto rasio 2:3 tanpa pemotongan, ukuran dibulatkan menjadi bilangan bulat, detail kosong disembunyikan, dan informasi Bloodline/Ternakan/Owner/Indukan-Breeding ditampilkan bila tersedia. Klik foto membuka zoom ikan. | done | V2-261221 |
 | 2026-12-21 | Rapikan kepala filter Data Ikan | Kepala filter Varietas, Lokasi, Bloodline, dan Ternakan disamakan dengan tipe filter Breeding/Status/Sex/Typ: memakai tombol kata ringkas dalam satu baris, bukan baris label + dropdown panjang. | done | V2-261221 |
 | 2026-12-21 | Rapikan level filter Sesi Breeding | Tulisan "Level utama" dihapus dari opsi utama; nama sesi breeding tampil sebagai baris utama, sedangkan pilihan Male khusus ditampilkan satu indentasi di bawahnya seperti filter Lokasi. | done | V2-261221 |

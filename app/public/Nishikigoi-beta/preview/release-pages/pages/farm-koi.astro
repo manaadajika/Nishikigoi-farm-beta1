@@ -4790,7 +4790,7 @@ const calendarIcon = iconSvg('calendar')
       if (bulkToolbar) bulkToolbar.style.gridTemplateColumns = on ? '1fr' : ''
       // room under the fields so the suggestion lists (kolam, variety...) are not cut off by the popup's own scroll
       const popupBody = bulkValueContainer.closest('.modal-body')
-      if (popupBody) popupBody.style.minHeight = on ? '460px' : ''
+      if (popupBody) popupBody.style.minHeight = on ? '320px' : ''
       const pullCard = pullKoiIdsInput?.closest('.koi-bulk-card')
       if (pullCard) pullCard.style.display = display
       entriesContainer.style.display = display
@@ -4834,7 +4834,7 @@ const calendarIcon = iconSvg('calendar')
             if (willShow && !listEl.dataset.rendered) {
               const byId = new Map(koiItems.map((item) => [String(item.id), item]))
               const items = serverBulkIds.map((id) => byId.get(String(id)) || koiSelectedCache.get(String(id))).filter(Boolean)
-              listEl.innerHTML = `<div class="row g-2" style="max-height:340px;overflow:auto">${items.map((item) => {
+              listEl.innerHTML = `<div class="row g-2" style="max-height:280px;overflow:auto">${items.map((item) => {
                 const loc = [item.pond_location || item.location_name, item.pond_name].filter(Boolean).join(' — ') || 'Tanpa lokasi'
                 const size = item.current_length_cm === null || item.current_length_cm === undefined || item.current_length_cm === ''
                   ? ''
@@ -4847,12 +4847,12 @@ const calendarIcon = iconSvg('calendar')
                   item.parent_info ? ['Indukan/Breeding', item.parent_info] : null,
                   size ? ['Size', size] : null,
                 ].filter(Boolean)
-                return `<div class="col-6 col-md-4 col-lg-3">
-                  <div class="border rounded p-2 h-100 bg-body-tertiary">
+                return `<div class="col-12 col-md-6 col-xl-4">
+                  <div class="border rounded p-2 h-100 d-flex align-items-start gap-2 bg-body-tertiary" style="min-height:128px">
                     ${item.image_url
-                      ? `<button type="button" class="d-block w-100 p-0 border-0 bg-transparent" data-bulk-photo-zoom="${escapeHtml(item.image_url)}" data-bulk-photo-title="${escapeHtml(item.code || `#${item.id}`)}" title="Perbesar foto"><img src="${escapeHtml(photoThumb(item.image_url, 240))}" alt="${escapeHtml(item.code || '')}" style="display:block;width:100%;aspect-ratio:2/3;object-fit:contain;background:var(--tblr-bg-surface-secondary);border-radius:6px" loading="lazy" /></button>`
-                      : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold" style="width:100%;aspect-ratio:2/3;border-radius:6px">KOI</div>`}
-                    <div class="mt-2 min-w-0">
+                      ? `<button type="button" class="d-block p-0 border-0 bg-transparent flex-shrink-0" data-bulk-photo-zoom="${escapeHtml(item.image_url)}" data-bulk-photo-title="${escapeHtml(item.code || `#${item.id}`)}" title="Perbesar foto"><img src="${escapeHtml(photoThumb(item.image_url, 160))}" alt="${escapeHtml(item.code || '')}" style="display:block;width:72px;height:108px;object-fit:contain;background:var(--tblr-bg-surface-secondary);border-radius:6px" loading="lazy" /></button>`
+                      : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold flex-shrink-0" style="width:72px;height:108px;border-radius:6px">KOI</div>`}
+                    <div class="min-w-0 flex-grow-1">
                       <div class="fw-semibold small text-truncate">${escapeHtml(item.code || `#${item.id}`)}</div>
                       ${item.name ? `<div class="text-secondary small text-truncate">${escapeHtml(item.name)}</div>` : ''}
                       <div class="text-secondary small text-truncate">${escapeHtml(loc)}</div>
