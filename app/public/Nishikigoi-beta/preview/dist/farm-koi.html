@@ -7214,6 +7214,10 @@
                                 item.parent_info ? ["Indukan/Breeding", item.parent_info] : null,
                                 size ? ["Size", size] : null,
                               ].filter(Boolean);
+                              const notes = String(item.notes || "")
+                                .replace(/\r?\n/g, " ")
+                                .replace(/\s+/g, " ")
+                                .trim();
                               return `<div class="col-12 col-md-6 col-xl-4">
                   <div class="border rounded p-2 h-100 d-flex align-items-start gap-2 bg-body-tertiary" style="min-height:128px">
                     ${item.image_url
@@ -7230,7 +7234,35 @@
                             })
                             .join("")}</div>`;
                           listEl.dataset.rendered = "1";
+                          listEl.querySelectorAll("img[data-fallback]").forEach((img) => {
+                            img.addEventListener("error", () => {
+                              if (!img.dataset.fallbackTried && img.dataset.fallback) {
+                                img.dataset.fallbackTried = "1";
+                                img.src = img.dataset.fallback;
+                              } else {
+                                img.classList.add("d-none");
+                                img.nextElementSibling?.classList.remove("d-none");
+                              }
+                            });
+                          });
+                          listEl.querySelectorAll("[data-bulk-note-text]").forEach((note) => {
+                            if (note.scrollHeight <= note.clientHeight + 1) return;
+                            const toggle = note.parentElement.querySelector("[data-bulk-note-toggle]");
+                            if (toggle) toggle.classList.remove("d-none");
+                          });
                           listEl.onclick = (event) => {
+                            const noteToggle = event.target.closest("[data-bulk-note-toggle]");
+                            if (noteToggle) {
+                              const note = noteToggle.parentElement.querySelector("[data-bulk-note-text]");
+                              if (!note) return;
+                              const expanded = noteToggle.dataset.expanded === "1";
+                              noteToggle.dataset.expanded = expanded ? "0" : "1";
+                              noteToggle.textContent = expanded ? "Selengkapnya" : "Ringkas";
+                              note.style.webkitLineClamp = expanded ? "3" : "unset";
+                              note.style.maxHeight = expanded ? "" : "none";
+                              note.style.display = expanded ? "-webkit-box" : "block";
+                              return;
+                            }
                             const photoButton = event.target.closest("[data-bulk-photo-zoom]");
                             if (!photoButton) return;
                             openPhotoHistoryZoom(
