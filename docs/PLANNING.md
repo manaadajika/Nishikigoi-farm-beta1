@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Finalisasi posisi tengah filter Data Ikan | Tombol filter dipaksa tepat di tengah card lewat inline 50%/translateX(-50%) pada grup `.koi-icon-filter-row` serta CSS override pada wrapper, untuk menutup semua gutter atau margin lama yang menyebabkannya tetap rata kiri. | done | V2-261221 |
 | 2026-12-21 | Paksa CSS layout terbaru pada Data Ikan | Browser/terminal masih memuat CSS `_astro` lama sehingga layout modal/filter tampak belum berubah meski HTML sudah diperbarui. Bundle CSS diganti nama menjadi `farm-koi.d1221.css`, `farm-koi.html` diarahkan ke bundle baru, dan override modal/filter full-width ditambahkan supaya cache versi lama tidak dipakai. | done | V2-261221 |
 | 2026-12-21 | Hapus offset Bootstrap pada filter Data Ikan | Filter Data Ikan tetap rata kiri karena wrapper masih memakai `.row/.col-lg-auto` Bootstrap. Wrapper itu diganti menjadi `.koi-filter-row` + `.koi-icon-filter-row` penuh lebar tanpa gutter, dengan `justify-content:center` pada semua salinan. | done | V2-261221 |
 | 2026-12-21 | Stabilkan layout dan disclaimer Edit Masal | Dropdown kolom yang diubah, nilai baru, dan tombol Terapkan diberi posisi grid tetap; disclaimer jumlah ikan dipindah ke header card rata tengah agar tidak bergeser saat jenis field berubah. | done | V2-261221 |
