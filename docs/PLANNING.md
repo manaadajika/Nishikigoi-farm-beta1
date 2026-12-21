@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Tengah baris filter Data Ikan | Deretan tombol filter Data Ikan diratakan ke tengah baris pada tampilan desktop dan tetap responsif pada layar kecil. | done | V2-261221 |
 | 2026-12-21 | Pilihan target checkbox Edit Masal | Pratinjau Edit Masal menambahkan checkbox pada setiap kartu; semua ikan terpilih default, dan tersedia tombol Unselect, Select All, serta Invert Selection di samping tombol tampil/sembunyi. Perubahan checkbox langsung mengubah jumlah dan daftar ikan yang akan diterapkan aksi. | done | V2-261221 |
 | 2026-12-21 | Warna hijau tombol Aksi Masal | Tombol Edit/Aksi Masal pada toolbar Data Ikan diubah khusus menjadi warna hijau (`btn-outline-success`) pada tampilan biasa maupun floating, sedangkan tombol aksi lainnya tetap warna sebelumnya. | done | V2-261221 |
 | 2026-12-21 | Perbaiki aksi masal Indukan/Breeding | Kolom Aksi Masal Indukan/Breeding kini menampilkan Indukan Female dan Indukan Male setelah sesi dipilih. Male dapat dipilih sebagai Mix atau salah satu Male beserta sesi khususnya, dan data parent-info dibangun memakai pilihan tersebut. | done | V2-261221 |
