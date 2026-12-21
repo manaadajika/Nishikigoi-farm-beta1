@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Hapus offset Bootstrap pada filter Data Ikan | Filter Data Ikan tetap rata kiri karena wrapper masih memakai `.row/.col-lg-auto` Bootstrap. Wrapper itu diganti menjadi `.koi-filter-row` + `.koi-icon-filter-row` penuh lebar tanpa gutter, dengan `justify-content:center` pada semua salinan. | done | V2-261221 |
 | 2026-12-21 | Stabilkan layout dan disclaimer Edit Masal | Dropdown kolom yang diubah, nilai baru, dan tombol Terapkan diberi posisi grid tetap; disclaimer jumlah ikan dipindah ke header card rata tengah agar tidak bergeser saat jenis field berubah. | done | V2-261221 |
 | 2026-12-21 | Paksa filter Data Ikan rata tengah desktop | Filter desktop sebelumnya tetap ikut gutter Bootstrap sehingga tampak rata kiri. Baris filter kini memakai grid satu kolom penuh dan elemen filter diposisikan dengan `justify-self: center` di semua salinan Astro/dist. | done | V2-261221 |
 | 2026-12-21 | Rapikan checkbox target Edit Masal | Teks "Pilih" di bawah foto kartu Edit Masal dihilangkan. Checkbox dibuat kotak 20×20 piksel dengan sudut tema dan jarak 8 piksel dari foto agar tidak mepet. | done | V2-261221 |

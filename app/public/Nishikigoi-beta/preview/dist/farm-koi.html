@@ -82,6 +82,8 @@
           display: none;
         }
         .koi-filter-row {
+          width: 100%;
+          display: flex;
           justify-content: center;
           text-align: center;
         }
@@ -1914,7 +1916,7 @@
                 </svg>
               </button>
               <div class="card-body border-bottom">
-                <div class="row g-2 koi-filter-row" data-koi-filters>
+                <div class="koi-filter-row" data-koi-filters>
                   <div class="col-12 d-none">
                     <label class="form-label">Search</label>
                     <div class="input-icon">
@@ -1948,7 +1950,7 @@
                       />
                     </div>
                   </div>
-                  <div class="col-12 col-lg-auto koi-icon-filter-row">
+                  <div class="koi-icon-filter-row">
                     <div class="koi-status-icon">
                       <select data-select-text="Varietas" data-select-title="Varietas" data-searchable class="form-select" id="koi-filter-variety" name="koi_filter_variety" data-filter="variety" multiple>
                         <option value="">Semua</option>

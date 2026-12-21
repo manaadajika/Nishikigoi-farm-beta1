@@ -1367,6 +1367,8 @@ const calendarIcon = iconSvg('calendar')
     }
 
     .koi-filter-row {
+      width: 100%;
+      display: flex;
       justify-content: center;
       text-align: center;
     }
@@ -1896,7 +1898,7 @@ const calendarIcon = iconSvg('calendar')
       <Icon name="dots" />
     </button>
     <div class="card-body border-bottom">
-      <div class="row g-2 koi-filter-row" data-koi-filters>
+      <div class="koi-filter-row" data-koi-filters>
         <div class="col-12 d-none">
           <label class="form-label">Search</label>
           <div class="input-icon">
@@ -1904,7 +1906,7 @@ const calendarIcon = iconSvg('calendar')
             <input class="form-control" id="koi-search" name="koi_search" type="search" data-koi-search placeholder="Nomor urut, kode, nama, bloodline, ternakan, size 49-70cm, catatan:kata" autocomplete="off" />
           </div>
         </div>
-        <div class="col-12 col-lg-auto koi-icon-filter-row">
+        <div class="koi-icon-filter-row">
           <div class="koi-status-icon"><select data-select-text="Varietas" data-select-title="Varietas" data-searchable class="form-select" id="koi-filter-variety" name="koi_filter_variety" data-filter="variety" multiple><option value="">Semua</option></select></div>
           <div class="koi-status-icon"><select data-select-text="Lokasi" data-select-title="Lokasi" data-searchable class="form-select" id="koi-filter-location" name="koi_filter_location" data-filter="pond_name" multiple><option value="">Semua</option></select></div>
           <div class="koi-status-icon"><select data-select-text="Bloodline" data-select-title="Bloodline" data-searchable class="form-select" id="koi-filter-bloodline" name="koi_filter_bloodline" data-filter="bloodline" multiple><option value="">Semua</option></select></div>
