@@ -4800,7 +4800,7 @@ const calendarIcon = iconSvg('calendar')
       if (bulkToolbar) bulkToolbar.style.gridTemplateColumns = on ? '1fr' : ''
       // room under the fields so the suggestion lists (kolam, variety...) are not cut off by the popup's own scroll
       const popupBody = bulkValueContainer.closest('.modal-body')
-      if (popupBody) popupBody.style.minHeight = on ? '400px' : ''
+      if (popupBody) popupBody.style.minHeight = on ? '420px' : ''
       const pullCard = pullKoiIdsInput?.closest('.koi-bulk-card')
       if (pullCard) pullCard.style.display = display
       entriesContainer.style.display = display
@@ -4833,18 +4833,45 @@ const calendarIcon = iconSvg('calendar')
           previewWrap.innerHTML = `
             <div class="d-flex align-items-center justify-content-between gap-2">
               <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle-selected-preview>Tampilkan Ikan Terpilih (${count})</button>
-              <span class="text-secondary small">Default disembunyikan</span>
+              <div class="d-flex flex-wrap justify-content-end gap-1">
+                <button type="button" class="btn btn-sm btn-outline-danger" data-bulk-preview-unselect>Unselect</button>
+                <button type="button" class="btn btn-sm btn-outline-success" data-bulk-preview-select-all>Select All</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bulk-preview-invert>Invert Selection</button>
+              </div>
             </div>
             <div class="d-none mt-2" data-selected-preview-list></div>
           `
           const toggleBtn = previewWrap.querySelector('[data-toggle-selected-preview]')
           const listEl = previewWrap.querySelector('[data-selected-preview-list]')
+          const unselectBtn = previewWrap.querySelector('[data-bulk-preview-unselect]')
+          const selectAllBtn = previewWrap.querySelector('[data-bulk-preview-select-all]')
+          const invertBtn = previewWrap.querySelector('[data-bulk-preview-invert]')
+          let previewSelection = new Set(serverBulkIds.map(String))
+          let previewItems = []
+          const syncPreviewSelection = (nextIds) => {
+            previewSelection = new Set((nextIds || []).map(String))
+            serverBulkIds = [...previewSelection]
+            listEl.querySelectorAll('[data-bulk-preview-select]').forEach((checkbox) => {
+              checkbox.checked = previewSelection.has(String(checkbox.dataset.bulkPreviewSelect))
+            })
+            const selectedCount = previewSelection.size
+            toggleBtn.textContent = listEl.classList.contains('d-none')
+              ? `Tampilkan Ikan Terpilih (${selectedCount})`
+              : `Sembunyikan Ikan Terpilih (${selectedCount})`
+            if (hint) hint.textContent = `Berlaku untuk ${selectedCount} ikan terpilih. Perubahan langsung disimpan ke server per 200 ikan.`
+            const applyButton = bulkValueContainer.closest('.koi-bulk-card')?.querySelector('[data-apply-bulk-value]')
+            if (applyButton) applyButton.disabled = selectedCount === 0
+          }
+          unselectBtn.addEventListener('click', () => syncPreviewSelection([]))
+          selectAllBtn.addEventListener('click', () => syncPreviewSelection(previewItems.map((item) => String(item.id))))
+          invertBtn.addEventListener('click', () => syncPreviewSelection(previewItems.map((item) => String(item.id)).filter((id) => !previewSelection.has(id))))
           toggleBtn.addEventListener('click', () => {
             const willShow = listEl.classList.contains('d-none')
             if (willShow && !listEl.dataset.rendered) {
               const byId = new Map(koiItems.map((item) => [String(item.id), item]))
               const items = serverBulkIds.map((id) => byId.get(String(id)) || koiSelectedCache.get(String(id))).filter(Boolean)
-              listEl.innerHTML = `<div class="row g-2" style="max-height:420px;overflow:auto">${items.map((item) => {
+              previewItems = items
+              listEl.innerHTML = `<div class="row g-2" style="max-height:440px;overflow:auto">${items.map((item) => {
                 const loc = [item.pond_location || item.location_name, item.pond_name].filter(Boolean).join(' — ') || 'Tanpa lokasi'
                 const size = item.current_length_cm === null || item.current_length_cm === undefined || item.current_length_cm === ''
                   ? ''
@@ -4859,10 +4886,16 @@ const calendarIcon = iconSvg('calendar')
                 ].filter(Boolean)
                 const notes = String(item.notes || '').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim()
                 return `<div class="col-12 col-md-6 col-xl-4">
-                  <div class="border rounded p-2 h-100 d-flex align-items-start gap-2 bg-body-tertiary" style="min-height:188px;max-height:188px;overflow:hidden">
-                    ${item.image_url
-                      ? `<button type="button" class="d-block p-0 border-0 bg-transparent flex-shrink-0" data-bulk-photo-zoom="${escapeHtml(item.image_url)}" data-bulk-photo-title="${escapeHtml(item.code || `#${item.id}`)}" title="Perbesar foto"><img src="${escapeHtml(photoThumb(item.image_url, 160))}" data-fallback="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.code || '')}" style="display:block;width:72px;height:108px;object-fit:contain;background:var(--tblr-bg-surface-secondary);border-radius:6px" loading="lazy" /><span class="d-none d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold" style="width:72px;height:108px;border-radius:6px">KOI</span></button>`
-                      : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold flex-shrink-0" style="width:72px;height:108px;border-radius:6px">KOI</div>`}
+                  <div class="border rounded p-2 h-100 d-flex align-items-start gap-2 bg-body-tertiary" style="min-height:206px;max-height:206px;overflow:hidden">
+                    <div class="d-flex flex-column align-items-center flex-shrink-0">
+                      ${item.image_url
+                        ? `<button type="button" class="d-block p-0 border-0 bg-transparent" data-bulk-photo-zoom="${escapeHtml(item.image_url)}" data-bulk-photo-title="${escapeHtml(item.code || `#${item.id}`)}" title="Perbesar foto"><img src="${escapeHtml(photoThumb(item.image_url, 160))}" data-fallback="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.code || '')}" style="display:block;width:72px;height:108px;object-fit:contain;background:var(--tblr-bg-surface-secondary);border-radius:6px" loading="lazy" /><span class="d-none d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold" style="width:72px;height:108px;border-radius:6px">KOI</span></button>`
+                        : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold" style="width:72px;height:108px;border-radius:6px">KOI</div>`}
+                      <label class="form-check d-flex align-items-center gap-1 mt-1 mb-0 small" title="Pilih ikan untuk diedit">
+                        <input class="form-check-input m-0" type="checkbox" data-bulk-preview-select="${escapeHtml(item.id)}" checked />
+                        <span>Pilih</span>
+                      </label>
+                    </div>
                     <div class="min-w-0 flex-grow-1">
                       <div class="fw-semibold small text-truncate" title="${escapeHtml(item.code || `#${item.id}`)}">${escapeHtml(item.code || `#${item.id}`)}</div>
                       ${item.name ? `<div class="text-secondary small text-truncate" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>` : ''}
@@ -4890,6 +4923,20 @@ const calendarIcon = iconSvg('calendar')
                 const toggle = note.parentElement.querySelector('[data-bulk-note-toggle]')
                 if (toggle) toggle.classList.remove('d-none')
               })
+              listEl.querySelectorAll('[data-bulk-preview-select]').forEach((checkbox) => {
+                checkbox.addEventListener('change', () => {
+                  const id = String(checkbox.dataset.bulkPreviewSelect)
+                  const nextIds = [...previewSelection]
+                  if (checkbox.checked) {
+                    if (!nextIds.includes(id)) nextIds.push(id)
+                  } else {
+                    const index = nextIds.indexOf(id)
+                    if (index >= 0) nextIds.splice(index, 1)
+                  }
+                  syncPreviewSelection(nextIds)
+                })
+              })
+              syncPreviewSelection(previewSelection)
               listEl.onclick = (event) => {
                 const noteToggle = event.target.closest('[data-bulk-note-toggle]')
                 if (noteToggle) {
@@ -4909,7 +4956,7 @@ const calendarIcon = iconSvg('calendar')
               }
             }
             listEl.classList.toggle('d-none', !willShow)
-            toggleBtn.textContent = willShow ? `Sembunyikan Ikan Terpilih (${count})` : `Tampilkan Ikan Terpilih (${count})`
+            syncPreviewSelection(previewSelection)
           })
           card.appendChild(previewWrap)
         }
