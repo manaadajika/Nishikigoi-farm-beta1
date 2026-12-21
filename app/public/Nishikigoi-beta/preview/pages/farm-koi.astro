@@ -1295,27 +1295,13 @@ const femaleGenderIcon = iconSvg('gender-female')
             <input class="form-control" id="koi-search" name="koi_search" type="search" data-koi-search placeholder="Nomor urut, ID/kode, nama, bloodline, ternakan, size 1-50" autocomplete="off" />
           </div>
         </div>
-        <div class="col-sm-6 col-lg koi-filter-field">
-          <label class="form-label">Variety</label>
-          <select class="form-select" id="koi-filter-variety" name="koi_filter_variety" data-filter="variety"><option value="">Semua</option></select>
-        </div>
-        <div class="col-sm-6 col-lg koi-filter-field">
-          <label class="form-label">Bloodline</label>
-          <select class="form-select" id="koi-filter-bloodline" name="koi_filter_bloodline" data-filter="bloodline"><option value="">Semua</option></select>
-        </div>
-        <div class="col-sm-6 col-lg koi-filter-field">
-          <label class="form-label">Lokasi</label>
-          <select class="form-select" id="koi-filter-location" name="koi_filter_location" data-filter="pond_name"><option value="">Semua</option></select>
-        </div>
-        <div class="col-sm-6 col-lg koi-filter-field">
-          <label class="form-label">Status</label>
-          <select class="form-select" id="koi-filter-status" name="koi_filter_status" data-filter="status"><option value="">Semua</option></select>
-        </div>
-        <div class="col-sm-6 col-lg koi-filter-field">
-          <label class="form-label">Sesi Breeding</label>
-          <select class="form-select" id="koi-filter-breeding" name="koi_filter_breeding" data-filter="breeding_session" data-searchable multiple><option value="">Semua</option></select>
-        </div>
         <div class="col-12 col-lg-auto koi-icon-filter-row">
+          <div class="koi-status-icon"><select data-select-text="Varietas" data-select-title="Varietas" data-searchable class="form-select" id="koi-filter-variety" name="koi_filter_variety" data-filter="variety" multiple><option value="">Semua</option></select></div>
+          <div class="koi-status-icon"><select data-select-text="Lokasi" data-select-title="Lokasi" data-searchable class="form-select" id="koi-filter-location" name="koi_filter_location" data-filter="pond_name" multiple><option value="">Semua</option></select></div>
+          <div class="koi-status-icon"><select data-select-text="Bloodline" data-select-title="Bloodline" data-searchable class="form-select" id="koi-filter-bloodline" name="koi_filter_bloodline" data-filter="bloodline" multiple><option value="">Semua</option></select></div>
+          <div class="koi-status-icon"><select data-select-text="Ternakan" data-select-title="Ternakan" data-searchable class="form-select" id="koi-filter-farm" name="koi_filter_farm" data-filter="farm_name" multiple><option value="">Semua</option></select></div>
+          <div class="koi-status-icon"><select data-select-text="Breeding" data-select-title="Sesi Breeding" data-searchable class="form-select" id="koi-filter-breeding" name="koi_filter_breeding" data-filter="breeding_session" multiple><option value="">Semua</option></select></div>
+          <div class="koi-status-icon"><select data-select-text="Status" data-select-title="Status" data-searchable class="form-select" id="koi-filter-status" name="koi_filter_status" data-filter="status" multiple><option value="">Semua</option></select></div>
           <div class="form-selectgroup koi-icon-filter" data-koi-gender-filter>
             <label class="form-selectgroup-item mb-0">
               <input class="form-selectgroup-input" type="radio" name="koi_gender_filter" value="unknown" data-gender-filter />

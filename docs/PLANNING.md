@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Rapikan kepala filter Data Ikan | Kepala filter Varietas, Lokasi, Bloodline, dan Ternakan disamakan dengan tipe filter Breeding/Status/Sex/Typ: memakai tombol kata ringkas dalam satu baris, bukan baris label + dropdown panjang. | done | V2-261221 |
 | 2026-12-21 | Rapikan level filter Sesi Breeding | Tulisan "Level utama" dihapus dari opsi utama; nama sesi breeding tampil sebagai baris utama, sedangkan pilihan Male khusus ditampilkan satu indentasi di bawahnya seperti filter Lokasi. | done | V2-261221 |
 | 2026-12-21 | Perbaikan acuan filter Sesi Breeding | Filter Breeding sekarang memakai data indukan langsung dari sesi: fungsi filter menambahkan ID Male pada setiap pilihan level Male, dan pencarian dropdown tidak lagi memanggil fungsi `lookupKoi` yang tidak ada. Server mencocokkan sesi berdasarkan batch, nama sesi, ID/kode Male, serta Bloodline efektif. | done | V2-261221 |
 | 2026-12-21 | Pencarian filter Sesi Breeding | Filter Breeding pada Data Ikan kini selalu memiliki kotak pencarian, seperti filter Varietas, Lokasi, Bloodline, dan Ternakan; pilihan tetap dikelompokkan per sesi dan level Male. Versi aset auth diperbarui agar browser memuat perubahan. | done | V2-261221 |
