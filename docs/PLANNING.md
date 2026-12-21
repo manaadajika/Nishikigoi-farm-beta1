@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Betulkan dropdown terpotong Edit Masal | Menu Varietas, Lokasi, dan Indukan/Breeding pada Edit Masal berubah jadi layer fixed berbasis posisi field, dengan z-index tinggi dan batas tinggi viewport sehingga tidak terpotong modal atau tertutup preview. | done | V2-261221 |
 | 2026-12-21 | Rapikan kontrol pratinjau HP pada Edit Masal | Pada layar HP, modal Edit Masal memakai viewport hampir penuh, tombol Tampilkan/Sembunyikan dibuat lebar penuh, tombol seleksi dibungkus rapi, dan kartu pratinjau dipaksa satu kolom tanpa overflow. | done | V2-261221 |
 | 2026-12-21 | Koreksi akhir filter rata tengah | Metode `left:50% + translateX(-50%)` ternyata membuat grup filter bergeser ke kanan pada lebar tertentu. Metode tersebut diganti menjadi flex wrapper 100% dengan grup `margin-inline:auto`, pada HTML, CSS, dan bundle dist. | done | V2-261221 |
 | 2026-12-21 | Pertahankan layout ringkas Edit Masal | Modal Edit Masal dikembalikan ke ukuran ringkas terbatas, tinggi minimal preview 180px, daftar preview dibatasi 240px, dan grid aksi desktop dikunci 280px / nilai baru / 110px supaya kolom tidak loncat saat ganti field atau memilih Breeding. | done | V2-261221 |

@@ -4565,6 +4565,37 @@
                     .map(parentLabel)
                     .filter((label) => !/^ID /.test(label))
                     .join(", ");
+                const positionFloatingSearchMenu = (input, menu) => {
+                  const rect = input.getBoundingClientRect();
+                  const gap = 6;
+                  const viewportWidth = window.innerWidth;
+                  const viewportHeight = window.innerHeight;
+                  const width = Math.max(rect.width, 260);
+                  const left = Math.min(
+                    Math.max(gap, rect.left),
+                    Math.max(gap, viewportWidth - width - gap),
+                  );
+                  const roomBelow = viewportHeight - rect.bottom - gap;
+                  const roomAbove = rect.top - gap;
+                  const openAbove = roomBelow < 180 && roomAbove > roomBelow;
+                  const maxHeight = Math.max(
+                    120,
+                    Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap),
+                  );
+                  menu.style.position = "fixed";
+                  menu.style.left = `${left}px`;
+                  menu.style.right = "auto";
+                  menu.style.width = `${width}px`;
+                  menu.style.maxHeight = `${maxHeight}px`;
+                  menu.style.zIndex = "5200";
+                  if (openAbove) {
+                    menu.style.top = "auto";
+                    menu.style.bottom = `${Math.max(gap, viewportHeight - rect.top + gap)}px`;
+                  } else {
+                    menu.style.top = `${rect.bottom + gap}px`;
+                    menu.style.bottom = "auto";
+                  }
+                };
                 const renderParentSearchMenu = (input) => {
                   const menu = input
                     .closest(".koi-parent-search")
@@ -4613,6 +4644,7 @@
                         .join("")
                     : '<div class="koi-parent-search-empty">Tidak ada sesi breeding yang cocok</div>';
                   menu.classList.remove("d-none");
+                  positionFloatingSearchMenu(input, menu);
                 };
                 const closeParentSearchMenus = (exceptInput = null) => {
                   document
@@ -5709,6 +5741,7 @@
                   }
                   menu.innerHTML = noneRow + body;
                   menu.classList.remove("d-none");
+                  positionFloatingSearchMenu(input, menu);
                 };
                 const syncPondSearchContext = (input) => {
                   if (input.matches("[data-pond-select]")) {
@@ -5925,6 +5958,7 @@
                         .join("")
                     : '<div class="koi-variety-search-empty">Tidak ada variety yang cocok</div>';
                   menu.classList.remove("d-none");
+                  positionFloatingSearchMenu(input, menu);
                 };
                 const pickVarietySearchItem = (button) => {
                   const input = button
