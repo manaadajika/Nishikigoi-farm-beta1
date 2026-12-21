@@ -1332,7 +1332,10 @@ const calendarIcon = iconSvg('calendar')
     }
 
     #add-koi-modal .modal-dialog {
-      height: calc(100vh - 3.5rem);
+      height: calc(100vh - 1.5rem);
+      max-width: calc(100vw - 1.5rem);
+      width: calc(100vw - 1.5rem);
+      margin: .75rem auto;
     }
 
     #add-koi-modal .modal-content {
@@ -1341,6 +1344,7 @@ const calendarIcon = iconSvg('calendar')
 
     #add-koi-modal .modal-body {
       overflow-y: auto;
+      max-height: calc(100vh - 8.5rem);
     }
 
     #add-koi-modal .modal-footer {
@@ -1619,6 +1623,16 @@ const calendarIcon = iconSvg('calendar')
 
     @media (max-width: 991.98px) {
       .koi-bulk-toolbar { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (min-width: 992px) {
+      #add-koi-modal .koi-bulk-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #add-koi-modal .koi-bulk-row-apply {
+        display: grid;
+        grid-template-columns: minmax(11rem, .8fr) minmax(16rem, 2fr) auto;
+        align-items: end;
+      }
     }
 
 
@@ -4740,62 +4754,12 @@ const calendarIcon = iconSvg('calendar')
       card?.querySelector('[data-bulk-chips]')?.remove()
 
       if (!card || !row) return
-      if (fieldCell) fieldCell.style.display = on ? 'none' : ''
-      row.style.gridTemplateColumns = on ? 'minmax(0, 1fr) auto' : ''
-      if (!on) return
-
-      if (bulkField.value === 'code') {
+      if (fieldCell) fieldCell.style.display = ''
+      row.style.gridTemplateColumns = ''
+      if (on && bulkField.value === 'code') {
         bulkField.value = 'pond_id'
         renderBulkInput()
       }
-      // one click per thing to change, like Status Hasil Breeding; the field to fill appears under the buttons
-      const box = document.createElement('div')
-      box.setAttribute('data-bulk-chips', '')
-      box.className = 'form-selectgroup mb-3'
-      box.style.cssText = 'display:flex;flex-wrap:wrap;gap:.35rem;width:100%'
-      
-      const addChip = (value, text, onPick) => {
-        const label = document.createElement('label')
-        label.className = 'form-selectgroup-item'
-        const input = document.createElement('input')
-        input.type = 'radio'
-        input.name = 'bulk_chip'
-        input.value = value
-        input.className = 'form-selectgroup-input'
-        input.addEventListener('change', onPick)
-        const span = document.createElement('span')
-        span.className = 'form-selectgroup-label'
-        span.textContent = text
-        label.append(input, span)
-        box.append(label)
-        return input
-      }
-      serverBulkCodeMode = false
-      addChip('code_auto', 'Kode Koi', () => {
-        serverBulkCodeMode = true
-        bulkValueContainer.innerHTML = '<div class="text-secondary small">Buat ulang Kode Koi otomatis (tahun + 4 karakter acak) untuk semua ikan terpilih. Kode lama diganti dan dicatat di Catatan ikan.</div>'
-      })
-;[...bulkField.options].filter((option) => !option.disabled && option.value !== 'code').forEach((option) => {
-        const label = document.createElement('label')
-        label.className = 'form-selectgroup-item'
-        const input = document.createElement('input')
-        input.type = 'radio'
-        input.name = 'bulk_chip'
-        input.value = option.value
-        input.className = 'form-selectgroup-input'
-        input.checked = bulkField.value === option.value
-        input.addEventListener('change', () => {
-          serverBulkCodeMode = false
-          bulkField.value = option.value
-          bulkField.dispatchEvent(new Event('change', { bubbles: true }))
-        })
-        const text = document.createElement('span')
-        text.className = 'form-selectgroup-label'
-        text.textContent = option.textContent.trim()
-        label.append(input, text)
-        box.append(label)
-      })
-      row.before(box)
     }
     const setServerBulkMode = (on, count = 0) => {
       const display = on ? 'none' : ''
