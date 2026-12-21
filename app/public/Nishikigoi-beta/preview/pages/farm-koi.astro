@@ -5759,9 +5759,13 @@ const femaleGenderIcon = iconSvg('gender-female')
     }
 
     const loadBreeding = () => {
-      fetch(`${apiUrl}/breeding`)
-        .then((response) => response.json())
-        .then((items) => {
+      const requestBreeding = (attempt = 1) => fetch(`${apiUrl}/breeding`, { cache: 'no-store' })
+        .then((response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          return response.json()
+        })
+        .then((payload) => {
+          const items = Array.isArray(payload) ? payload : (Array.isArray(payload?.items) ? payload.items : (Array.isArray(payload?.data) ? payload.data : []))
           breedingItems = items
           buildFilterOptions()
           entriesContainer.querySelectorAll('[data-koi-entry]').forEach(updateEntryParentPreview)
@@ -5770,6 +5774,10 @@ const femaleGenderIcon = iconSvg('gender-female')
           renderCards()
         })
         .catch(() => {
+          if (attempt < 3) {
+            window.setTimeout(() => requestBreeding(attempt + 1), attempt * 1200)
+            return
+          }
           breedingItems = []
           buildFilterOptions()
           entriesContainer.querySelectorAll('[data-koi-entry]').forEach(updateEntryParentPreview)
@@ -5777,6 +5785,7 @@ const femaleGenderIcon = iconSvg('gender-female')
           currentPage = 1
           renderCards()
         })
+      requestBreeding()
     }
 
     const loadPonds = () => {
