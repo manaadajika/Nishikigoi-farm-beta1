@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Tengah filter desktop Data Ikan | Baris filter Data Ikan pada desktop sekarang memakai lebar penuh dan meletakkan grup filter tepat di tengah halaman; tampilan mobile tetap memakai rata tengah responsifnya. | done | V2-261221 |
 | 2026-12-21 | Rapikan modal dan dropdown Edit Masal | Formulir Edit Masal desktop kini menggunakan lebar hampir layar penuh, tinggi mengikuti viewport, dan scroll internal; aksi chip lama diganti kembali ke dropdown "Kolom yang diubah" agar pilihan tetap jelas dan ringkas. | done | V2-261221 |
 | 2026-12-21 | Tengah baris filter Data Ikan | Deretan tombol filter Data Ikan diratakan ke tengah baris pada tampilan desktop dan tetap responsif pada layar kecil. | done | V2-261221 |
 | 2026-12-21 | Pilihan target checkbox Edit Masal | Pratinjau Edit Masal menambahkan checkbox pada setiap kartu; semua ikan terpilih default, dan tersedia tombol Unselect, Select All, serta Invert Selection di samping tombol tampil/sembunyi. Perubahan checkbox langsung mengubah jumlah dan daftar ikan yang akan diterapkan aksi. | done | V2-261221 |

@@ -1373,6 +1373,19 @@ const calendarIcon = iconSvg('calendar')
 
     @media (min-width: 992px) {
       .koi-filter-row {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      .koi-filter-row > .koi-icon-filter-row {
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+
+    @media (min-width: 992px) {
+      .koi-filter-row {
         display: flex;
         flex-wrap: nowrap;
         align-items: end;
