@@ -4045,14 +4045,14 @@ const femaleGenderIcon = iconSvg('gender-female')
           const label = String(koi?.code || entry.code || entry.label || '').trim()
           const code = label.split(/\s+[-–—]\s+/u)[0].trim()
           const maleName = String(koi?.name || '').trim()
-          return code ? { sessionName: sessionName || defaultName || 'Level utama', code, maleId: String(entry.koi_id || ''), maleName, isSpecial: Boolean(sessionName) } : null
+          return code ? { sessionName: sessionName || defaultName || 'Sesi utama', code, maleId: String(entry.koi_id || ''), maleName, isSpecial: Boolean(sessionName) } : null
         })
         .filter(Boolean)
-      const options = [{ value: JSON.stringify({ type: 'default', batch_id: batchId, special_male_codes: [...new Set(males.map((male) => male.code))] }), label: `Level utama — ${defaultName || 'Mix / sesi breeding'}` }]
+      const options = [{ value: JSON.stringify({ type: 'default', batch_id: batchId, special_male_codes: [...new Set(males.map((male) => male.code))] }), label: defaultName || 'Mix / sesi breeding', level: 'main' }]
       males.filter((male) => male.isSpecial).forEach(({ sessionName, code, maleId, maleName }) => {
-        options.push({ value: JSON.stringify({ type: 'male', batch_id: batchId, male_id: maleId, male_code: code, session_name: sessionName }), label: `Male — ${sessionName} — ${code}${maleName ? ` — ${maleName}` : ''}` })
+        options.push({ value: JSON.stringify({ type: 'male', batch_id: batchId, male_id: maleId, male_code: code, session_name: sessionName }), label: `${sessionName} — ${code}${maleName ? ` — ${maleName}` : ''}`, level: 'male' })
       })
-      return `<optgroup label="${escapeHtml(`${batchCode} - ${defaultName || 'Tanpa nama sesi'}`)}">${options.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join('')}</optgroup>`
+      return `<optgroup label="${escapeHtml(`${batchCode} - ${defaultName || 'Tanpa nama sesi'}`)}">${options.map((option) => `<option value="${escapeHtml(option.value)}"${option.level === 'male' ? ' data-group-item' : ' data-group-head'}>${escapeHtml(option.label)}</option>`).join('')}</optgroup>`
     }).join('')
 
     const buildFilterOptions = () => {
