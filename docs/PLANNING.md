@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Koreksi akhir filter rata tengah | Metode `left:50% + translateX(-50%)` ternyata membuat grup filter bergeser ke kanan pada lebar tertentu. Metode tersebut diganti menjadi flex wrapper 100% dengan grup `margin-inline:auto`, pada HTML, CSS, dan bundle dist. | done | V2-261221 |
 | 2026-12-21 | Pertahankan layout ringkas Edit Masal | Modal Edit Masal dikembalikan ke ukuran ringkas terbatas, tinggi minimal preview 180px, daftar preview dibatasi 240px, dan grid aksi desktop dikunci 280px / nilai baru / 110px supaya kolom tidak loncat saat ganti field atau memilih Breeding. | done | V2-261221 |
 | 2026-12-21 | Finalisasi posisi tengah filter Data Ikan | Tombol filter dipaksa tepat di tengah card lewat inline 50%/translateX(-50%) pada grup `.koi-icon-filter-row` serta CSS override pada wrapper, untuk menutup semua gutter atau margin lama yang menyebabkannya tetap rata kiri. | done | V2-261221 |
 | 2026-12-21 | Paksa CSS layout terbaru pada Data Ikan | Browser/terminal masih memuat CSS `_astro` lama sehingga layout modal/filter tampak belum berubah meski HTML sudah diperbarui. Bundle CSS diganti nama menjadi `farm-koi.d1221.css`, `farm-koi.html` diarahkan ke bundle baru, dan override modal/filter full-width ditambahkan supaya cache versi lama tidak dipakai. | done | V2-261221 |
