@@ -763,14 +763,16 @@ function koi_filter_sql(array $in): array {
         }
         if (($selection['type'] ?? '') === 'male') {
             $maleCode = trim((string)($selection['male_code'] ?? ''));
+            $maleId = trim((string)($selection['male_id'] ?? ''));
             $sessionName = trim((string)($selection['session_name'] ?? ''));
             if ($maleCode === '' || $sessionName === '') continue;
             $sessionParts[] = "EXISTS (SELECT 1 FROM breeding_batches b WHERE b.id = ?
                 AND LEFT(COALESCE(koi.parent_info, ''), CHAR_LENGTH(b.batch_code)) = b.batch_code
                 AND TRIM(COALESCE(koi.bloodline, '')) = ?
                 AND (TRIM(SUBSTRING_INDEX(COALESCE(koi.parent_info, ''), '| Male:', -1)) = ?
-                    OR LEFT(TRIM(SUBSTRING_INDEX(COALESCE(koi.parent_info, ''), '| Male:', -1)), CHAR_LENGTH(?) + 3) = CONCAT(?, ' - ')))";
-            array_push($sessionParams, $batchId, $sessionName, $maleCode, $maleCode, $maleCode);
+                    OR LEFT(TRIM(SUBSTRING_INDEX(COALESCE(koi.parent_info, ''), '| Male:', -1)), CHAR_LENGTH(?) + 3) = CONCAT(?, ' - ')
+                    OR (? <> '' AND TRIM(SUBSTRING_INDEX(COALESCE(koi.parent_info, ''), '| Male:', -1)) LIKE CONCAT('%', ?, '%'))))";
+            array_push($sessionParams, $batchId, $sessionName, $maleCode, $maleCode, $maleCode, $maleId, $maleId);
         }
     }
     if ($sessionParts) {

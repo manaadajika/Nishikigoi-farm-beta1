@@ -8705,13 +8705,14 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                       const males = parseParentEntries(item.male_parent_entries, item.male_koi_id, "")
                         .map((entry) => {
                           const sessionName = String(entry.session_name || "").trim();
-                          const koi = lookupKoi(item, entry.koi_id);
+                          const koi = koiById(entry.koi_id) || item.parent_koi?.[String(entry.koi_id)];
                           const label = String(koi?.code || entry.code || entry.label || "").trim();
                           const code = label.split(/\s+[-–—]\s+/u)[0].trim();
                           const maleName = String(koi?.name || "").trim();
                           return code ? {
                             sessionName: sessionName || defaultName || "Level utama",
                             code,
+                            maleId: String(entry.koi_id || ""),
                             maleName,
                             isSpecial: Boolean(sessionName),
                           } : null;
@@ -8723,9 +8724,9 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                           label: `Level utama — ${defaultName || "Mix / sesi breeding"}`,
                         },
                       ];
-                      males.filter((male) => male.isSpecial).forEach(({ sessionName, code, maleName }) => {
+                      males.filter((male) => male.isSpecial).forEach(({ sessionName, code, maleId, maleName }) => {
                         options.push({
-                          value: JSON.stringify({ type: "male", batch_id: batchId, male_code: code, session_name: sessionName }),
+                          value: JSON.stringify({ type: "male", batch_id: batchId, male_id: maleId, male_code: code, session_name: sessionName }),
                           label: `Male — ${sessionName} — ${code}${maleName ? ` — ${maleName}` : ""}`,
                         });
                       });
