@@ -6,6 +6,7 @@
 ## Log Perubahan Versi (catat semua sebelum eksekusi)
 | Tanggal | Topik | Ringkasan | Status | Version |
 |---------|-------|-----------|--------|--------|
+| 2026-12-21 | Tambah area informasi preview Edit Masal | Tinggi kartu pratinjau diperbesar dari 128 menjadi 188 piksel dan daftar scroll diperbesar dari 280 menjadi 420 piksel, memberi ruang cukup untuk informasi dan Catatan tiga baris tanpa meluber. | done | V2-261221 |
 | 2026-12-21 | Sinkronkan blok Catatan preview Edit Masal | Screenshot menampilkan Catatan belum ada karena skrip kartu lama masih tersisa di `dist/farm-koi.html`; blok halaman sajian sekarang disamakan dengan release source: Catatan tiga baris, ellipsis, fallback foto thumbnail-asli-placeholder, dan ukuran kartu dibatasi. | done | V2-261221 |
 | 2026-12-21 | Catatan dan fallback preview Edit Masal | Kartu ikan terpilih menambahkan Catatan dengan batas tiga baris dan tombol Selengkapnya/Ringkas, semua teks memakai ellipsis, serta thumbnail foto mencoba URL thumbnail lalu URL asli dan akhirnya menampilkan placeholder KOI bila foto gagal dimuat. | done | V2-261221 |
 | 2026-12-21 | Rapikan layout preview Edit Masal | Pratinjau ikan terpilih dirapikan menjadi kartu mendatar dengan foto 72×108 dan detail ringkas, area preview dibatasi tinggi, serta tinggi minimum formulir aksi masal dikurangi agar modal tidak membesar tanpa kebutuhan. | done | V2-261221 |

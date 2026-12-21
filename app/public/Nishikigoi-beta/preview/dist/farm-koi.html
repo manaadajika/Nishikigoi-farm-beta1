@@ -7123,7 +7123,7 @@
                     bulkToolbar.style.gridTemplateColumns = on ? "1fr" : "";
                   // room under the fields so the suggestion lists (kolam, variety...) are not cut off by the popup's own scroll
                   const popupBody = bulkValueContainer.closest(".modal-body");
-                  if (popupBody) popupBody.style.minHeight = on ? "320px" : "";
+                  if (popupBody) popupBody.style.minHeight = on ? "400px" : "";
                   const pullCard = pullKoiIdsInput?.closest(".koi-bulk-card");
                   if (pullCard) pullCard.style.display = display;
                   entriesContainer.style.display = display;
@@ -7191,7 +7191,7 @@
                                 koiSelectedCache.get(String(id)),
                             )
                             .filter(Boolean);
-                          listEl.innerHTML = `<div class="row g-2" style="max-height:280px;overflow:auto">${items
+                          listEl.innerHTML = `<div class="row g-2" style="max-height:420px;overflow:auto">${items
                             .map((item) => {
                               const loc =
                                 [
@@ -7219,7 +7219,7 @@
                                 .replace(/\s+/g, " ")
                                 .trim();
                               return `<div class="col-12 col-md-6 col-xl-4">
-                  <div class="border rounded p-2 h-100 d-flex align-items-start gap-2 bg-body-tertiary" style="min-height:128px;max-height:128px;overflow:hidden">
+                  <div class="border rounded p-2 h-100 d-flex align-items-start gap-2 bg-body-tertiary" style="min-height:188px;max-height:188px;overflow:hidden">
                     ${item.image_url
                       ? `<button type="button" class="d-block p-0 border-0 bg-transparent flex-shrink-0" data-bulk-photo-zoom="${escapeHtml(item.image_url)}" data-bulk-photo-title="${escapeHtml(item.code || `#${item.id}`)}" title="Perbesar foto"><img src="${escapeHtml(photoThumb(item.image_url, 160))}" data-fallback="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.code || "")}" style="display:block;width:72px;height:108px;object-fit:contain;background:var(--tblr-bg-surface-secondary);border-radius:6px" loading="lazy" /><span class="d-none d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold" style="width:72px;height:108px;border-radius:6px">KOI</span></button>`
                       : `<div class="d-flex align-items-center justify-content-center bg-secondary-lt text-secondary fw-bold flex-shrink-0" style="width:72px;height:108px;border-radius:6px">KOI</div>`}
