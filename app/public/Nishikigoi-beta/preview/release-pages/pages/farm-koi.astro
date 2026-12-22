@@ -825,6 +825,28 @@ const calendarIcon = iconSvg('calendar')
       margin-top: 0 !important;
     }
 
+    /* Both preview columns stretch to the same height and the card fills its column,
+       so the Female/Male cards and the fields under them always line up. */
+    .koi-parent-preview-grid > div > [data-edit-parent-female-preview],
+    .koi-parent-preview-grid > div > [data-edit-parent-male-preview],
+    .koi-parent-preview-grid > div > [data-entry-parent-female-preview],
+    .koi-parent-preview-grid > div > [data-entry-parent-male-preview],
+    .koi-parent-preview-grid > div > [data-bulk-parent-female-preview],
+    .koi-parent-preview-grid > div > [data-bulk-parent-male-preview] {
+      display: flex;
+      flex: 1 1 auto;
+    }
+
+    .koi-parent-preview-grid > div > [data-edit-parent-female-preview] > .koi-parent-preview-card,
+    .koi-parent-preview-grid > div > [data-edit-parent-male-preview] > .koi-parent-preview-card,
+    .koi-parent-preview-grid > div > [data-entry-parent-female-preview] > .koi-parent-preview-card,
+    .koi-parent-preview-grid > div > [data-entry-parent-male-preview] > .koi-parent-preview-card,
+    .koi-parent-preview-grid > div > [data-bulk-parent-female-preview] > .koi-parent-preview-card,
+    .koi-parent-preview-grid > div > [data-bulk-parent-male-preview] > .koi-parent-preview-card {
+      flex: 1;
+      height: 100%;
+    }
+
     .koi-entry-field-label {
       display: block;
       margin-bottom: .25rem;
@@ -2231,13 +2253,13 @@ const calendarIcon = iconSvg('calendar')
               </div>
             </div>
             <div class="col-12 d-none" data-edit-breeder-parent-panel>
-              <div class="row g-3">
-                <div class="col-md-6">
+              <div class="koi-parent-preview-grid">
+                <div>
                   <label class="form-label">Indukan Female</label>
                   <div data-edit-parent-female-preview></div>
                   <input class="form-control koi-parent-preview-field" data-edit-breeder-female readonly />
                 </div>
-                <div class="col-md-6">
+                <div>
                   <label class="form-label">Indukan Male</label>
                   <div data-edit-parent-male-preview></div>
                   <select class="form-select koi-parent-preview-field" name="edit_breeder_male" data-edit-breeder-male></select>
