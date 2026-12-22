@@ -14775,17 +14775,22 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   const renderMatches = (items, message) => {
                     resultsEl.innerHTML =
                       items
-                        .map(
-                          (item) => `
+                        .map((item) => {
+                          const sizeValue = Number(item.current_length_cm);
+                          const sizeText =
+                            Number.isFinite(sizeValue) && sizeValue > 0
+                              ? `${Math.round(sizeValue)}cm`
+                              : "";
+                          return `
           <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2 py-2" data-mp-pick="${escapeHtml(item.id)}" data-mp-label="${escapeHtml(targetLabel(item))}">
-            ${item.image_url ? `<img src="${escapeHtml(photoThumb(item.image_url, 120))}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;flex:0 0 auto" loading="lazy" />` : `<span class="badge bg-secondary-lt" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:0 0 auto">KOI</span>`}
+            ${item.image_url ? `<img src="${escapeHtml(photoThumb(item.image_url, 120))}" alt="" style="width:32px;height:48px;object-fit:cover;border-radius:4px;flex:0 0 auto" loading="lazy" />` : `<span class="badge bg-secondary-lt" style="width:32px;height:48px;display:flex;align-items:center;justify-content:center;flex:0 0 auto">KOI</span>`}
             <div class="min-w-0">
-              <div class="fw-medium small text-truncate">${escapeHtml(item.code || `#${item.id}`)} <span class="text-secondary">(#${escapeHtml(item.id)})</span></div>
-              <div class="text-secondary small text-truncate">${escapeHtml([item.name, item.variety, item.current_length_cm ? `${item.current_length_cm}cm` : ""].filter(Boolean).join(" · ") || "-")}</div>
+              <div class="fw-medium small text-truncate">${escapeHtml(item.code || `#${item.id}`)} <span class="text-secondary opacity-50">(#${escapeHtml(item.id)})</span></div>
+              <div class="text-secondary small text-truncate">${escapeHtml([item.name, item.variety, sizeText].filter(Boolean).join(" · ") || "-")}</div>
             </div>
           </button>
-        `,
-                        )
+        `;
+                        })
                         .join("") ||
                       `<div class="list-group-item text-secondary small">${escapeHtml(message || "Ikan tidak ditemukan.")}</div>`;
                   };
