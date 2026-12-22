@@ -5723,14 +5723,33 @@
                     breeding,
                   );
                 };
-                const findPondByName = (name) =>
-                  pondsList.find(
+                const findPondsByName = (name) =>
+                  pondsList.filter(
                     (pond) =>
                       pond.name.toLowerCase() ===
                       String(name || "")
                         .trim()
                         .toLowerCase(),
                   );
+                const findPondByName = (name) => {
+                  const matches = findPondsByName(name);
+                  return matches.length === 1 ? matches[0] : null;
+                };
+                const findPondByNameOrArea = (name, area) => {
+                  const matches = findPondsByName(name);
+                  if (matches.length === 1) return matches[0];
+                  const areaText = String(area || "")
+                    .trim()
+                    .toLowerCase();
+                  return areaText
+                    ? matches.find(
+                        (pond) =>
+                          String(pond.location || "")
+                            .trim()
+                            .toLowerCase() === areaText,
+                      ) || null
+                    : null;
+                };
                 const findPondByInput = (input) => {
                   if (!input) return null;
                   const pickedId = String(
@@ -6195,6 +6214,10 @@
                   const pond = findPondByInput(pondInput);
 
                   pondId.value = pond ? pond.id : "";
+                  if (pond)
+                    pondInput.value = pond.location
+                      ? `${pond.location} — ${pond.name}`
+                      : pond.name;
                   // a chosen pond decides the area; without a pond the typed area stays
                   if (pond && areaInput) areaInput.value = pond.location || "";
                 };
@@ -6354,6 +6377,10 @@
                   const pond = findPondByInput(pondInput);
 
                   pondId.value = pond ? pond.id : "";
+                  if (pond)
+                    pondInput.value = pond.location
+                      ? `${pond.location} — ${pond.name}`
+                      : pond.name;
                   if (pondLocation) {
                     if (pond) pondLocation.value = pond.location || "";
                     updatePondClearVisibility(
@@ -7169,7 +7196,7 @@
                       return;
                     }
                     if (field === "pond_name") {
-                      const pond = findPondByName(value);
+                      const pond = findPondByNameOrArea(value, fields.area);
                       if (pond) setEntryPond(entry, pond.id);
                       else setEntryValue(entry, "pond_name", value);
                       return;
@@ -11682,7 +11709,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                     ? pondsList.find(
                         (entry) => String(entry.id) === String(item.pond_id),
                       )
-                    : findPondByName(item.pond_name);
+                    : findPondByNameOrArea(item.pond_name, item.area);
 
                   return {
                     code: item.code || "",

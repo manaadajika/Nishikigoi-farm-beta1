@@ -78,10 +78,13 @@ route('POST', '/ponds-rename-area', function () {
             foreach ($renames as $from => $to) {
                 $temp = '__area_tmp_' . $index++ . '__';
                 $moved += execute('UPDATE ponds SET location = ? WHERE location = ?', [$temp, $from])->rowCount();
+                // fish without a pond carry the area as their own text: keep it in step with the rename
+                execute('UPDATE koi SET area = ? WHERE area = ?', [$temp, $from]);
                 $temps[$temp] = $to;
             }
             foreach ($temps as $temp => $to) {
                 execute('UPDATE ponds SET location = ? WHERE location = ?', [$to, $temp]);
+                execute('UPDATE koi SET area = ? WHERE area = ?', [$to, $temp]);
             }
             $pdo->commit();
         } catch (Throwable $e) {
