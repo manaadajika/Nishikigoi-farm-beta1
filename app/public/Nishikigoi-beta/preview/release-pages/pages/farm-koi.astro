@@ -2816,6 +2816,19 @@ const calendarIcon = iconSvg('calendar')
               <select class="form-select" data-bulk-parent-male disabled><option value="mix">Mix</option></select>
             </div>
           </div>
+          <div class="koi-parent-preview d-none mt-2" data-bulk-parent-panel>
+            <div class="koi-parent-preview-title">Preview Indukan</div>
+            <div class="koi-parent-preview-grid">
+              <div>
+                <div class="koi-parent-preview-label">Female</div>
+                <div data-bulk-parent-female-preview></div>
+              </div>
+              <div>
+                <div class="koi-parent-preview-label">Male</div>
+                <div data-bulk-parent-male-preview></div>
+              </div>
+            </div>
+          </div>
         </div>
       `,
       gender: () => `
@@ -3371,6 +3384,9 @@ const calendarIcon = iconSvg('calendar')
       const sessionInput = bulkValueContainer.querySelector('[data-bulk-parent-session]')
       const femaleSelect = bulkValueContainer.querySelector('[data-bulk-parent-female]')
       const maleSelect = bulkValueContainer.querySelector('[data-bulk-parent-male]')
+      const panel = bulkValueContainer.querySelector('[data-bulk-parent-panel]')
+      const femalePreview = bulkValueContainer.querySelector('[data-bulk-parent-female-preview]')
+      const malePreview = bulkValueContainer.querySelector('[data-bulk-parent-male-preview]')
       const shortcut = parseBulkParentShortcut(sessionInput?.value)
       const breeding = shortcut.breeding || findBreedingByValue(sessionInput?.value)
 
@@ -3383,6 +3399,9 @@ const calendarIcon = iconSvg('calendar')
         maleSelect.innerHTML = '<option value="mix">Mix</option>'
         femaleSelect.disabled = true
         maleSelect.disabled = true
+        panel?.classList.add('d-none')
+        if (femalePreview) femalePreview.innerHTML = ''
+        if (malePreview) malePreview.innerHTML = ''
         return
       }
 
@@ -3401,6 +3420,7 @@ const calendarIcon = iconSvg('calendar')
         : maleOptions.some((option) => option.value === previousMale) ? previousMale : 'mix'
       femaleSelect.disabled = false
       maleSelect.disabled = false
+      renderParentPreview(panel, femalePreview, malePreview, maleSelect, breeding)
     }
     const updateKoiFieldClearVisibility = (field) => {
       const control = field?.querySelector('input.form-control:not([type="hidden"]), textarea.form-control')
@@ -3595,11 +3615,15 @@ const calendarIcon = iconSvg('calendar')
 
       const femaleFallback = [breeding.female_koi_code, breeding.female_koi_name].filter(Boolean).join(' - ')
       const femaleEntries = parseParentEntries(breeding.female_parent_entries, breeding.female_koi_id, femaleFallback)
-      const femaleName = femaleEntries.map(parentLabel).join(', ') || femaleFallback || '-'
-      const femalePrimary = parentEntryPreview(femaleEntries[0], breeding.female_koi_image_url, [breeding.female_koi_variety, breeding.female_koi_bloodline].filter(Boolean).join(' - '))
+      const bulkFemaleSelect = panel?.parentElement?.querySelector?.('[data-bulk-parent-female]')
+      const selectedFemaleEntry = bulkFemaleSelect ? femaleEntries.find((entry) => parentLabel(entry) === bulkFemaleSelect.value) : null
+      const femaleName = selectedFemaleEntry ? parentLabel(selectedFemaleEntry) : (femaleEntries.map(parentLabel).join(', ') || femaleFallback || '-')
+      const femalePrimary = parentEntryPreview(selectedFemaleEntry || femaleEntries[0], breeding.female_koi_image_url, [breeding.female_koi_variety, breeding.female_koi_bloodline].filter(Boolean).join(' - '))
       const maleOptions = maleParentOptions(breeding)
-      const savedParentText = maleSelect?.closest('[data-koi-entry], form')?.querySelector('[name="parent_info"]')?.value
-      const selectedMaleRaw = savedMaleValueFromParentInfo(savedParentText, maleSelect?.value || 'mix') || 'mix'
+      const isBulkMaleSelect = Boolean(maleSelect?.matches?.('[data-bulk-parent-male]'))
+      const container = maleSelect?.closest('[data-koi-entry]') || maleSelect?.closest('[data-bulk-parent-panel]')?.parentElement || maleSelect?.closest('form')
+      const savedParentText = container?.querySelector('[name="parent_info"]')?.value || container?.querySelector('[data-bulk-parent-session]')?.value || ''
+      const selectedMaleRaw = (isBulkMaleSelect ? (maleSelect?.value || 'mix') : savedMaleValueFromParentInfo(savedParentText, maleSelect?.value || 'mix')) || 'mix'
       const maleEntriesAll = parseParentEntries(breeding.male_parent_entries, breeding.male_koi_id, [breeding.male_koi_code, breeding.male_koi_name].filter(Boolean).join(' - '))
       const resolvedMaleEntry = /^mix$/i.test(selectedMaleRaw) ? null : findParentEntryByToken(maleEntriesAll, selectedMaleRaw)
       const selectedMale = /^mix$/i.test(selectedMaleRaw) ? 'mix' : resolvedMaleEntry ? parentLabel(resolvedMaleEntry) : selectedMaleRaw
@@ -8772,6 +8796,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
     })
     bulkValueContainer.addEventListener('change', (event) => {
       if (event.target.matches('[data-bulk-parent-session]')) {
+        updateBulkParentSelectors()
+      }
+      if (event.target.matches('[data-bulk-parent-male], [data-bulk-parent-female]')) {
         updateBulkParentSelectors()
       }
     })

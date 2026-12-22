@@ -4136,6 +4136,19 @@
                           <select class="form-select" data-bulk-parent-male disabled><option value="mix">Mix</option></select>
                         </div>
                       </div>
+          <div class="koi-parent-preview d-none mt-2" data-bulk-parent-panel>
+            <div class="koi-parent-preview-title">Preview Indukan</div>
+            <div class="koi-parent-preview-grid">
+              <div>
+                <div class="koi-parent-preview-label">Female</div>
+                <div data-bulk-parent-female-preview></div>
+              </div>
+              <div>
+                <div class="koi-parent-preview-label">Male</div>
+                <div data-bulk-parent-male-preview></div>
+              </div>
+            </div>
+          </div>
         </div>
       `,
                   gender: () => `
@@ -4501,7 +4514,11 @@
                       item.male_parent_entries,
                       item.male_koi_id,
                       maleFallback,
-                    ).flatMap((entry) => [entry.koi_id, parentLabel(entry)]),
+                    ).flatMap((entry) => [
+                      entry.koi_id,
+                      parentLabel(entry),
+                      entry.session_name,
+                    ]),
                     ...parseParentEntries(
                       item.female_parent_entries,
                       item.female_koi_id,
@@ -4628,6 +4645,19 @@
                           const thumbMarkup = thumbUrl
                             ? `<img class="koi-parent-search-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(breedingLabel(item))}" loading="lazy" decoding="async" fetchpriority="low" />`
                             : '<span class="koi-parent-search-thumb koi-parent-search-placeholder">BR</span>';
+                          const maleSpecialNames = [
+                            ...new Set(
+                              parseParentEntries(
+                                item.male_parent_entries,
+                                item.male_koi_id,
+                                maleFallback,
+                              )
+                                .map((entry) =>
+                                  String(entry.session_name || "").trim(),
+                                )
+                                .filter(Boolean),
+                            ),
+                          ];
 
                           return `
             <button class="koi-parent-search-item" type="button" data-parent-search-pick="${escapeHtml(item.id)}">
@@ -4636,6 +4666,7 @@
                 <span class="koi-parent-search-copy">
                   <span class="d-block fw-medium text-truncate">${escapeHtml(breedingLabel(item))}</span>
                   <span class="d-block text-secondary small text-truncate">Female: ${escapeHtml(parentEntryText(item, "female") || femaleFallback || "-")} | Male: ${escapeHtml(parentEntryText(item, "male") || maleFallback || "Mix")} | ${escapeHtml(method)}</span>
+                  ${maleSpecialNames.length ? `<span class="d-block text-secondary small text-truncate">Sesi khusus male: ${escapeHtml(maleSpecialNames.join(", "))}</span>` : ""}
                 </span>
               </span>
             </button>
@@ -4960,6 +4991,15 @@
                   const maleSelect = bulkValueContainer.querySelector(
                     "[data-bulk-parent-male]",
                   );
+                  const panel = bulkValueContainer.querySelector(
+                    "[data-bulk-parent-panel]",
+                  );
+                  const femalePreview = bulkValueContainer.querySelector(
+                    "[data-bulk-parent-female-preview]",
+                  );
+                  const malePreview = bulkValueContainer.querySelector(
+                    "[data-bulk-parent-male-preview]",
+                  );
                   const shortcut = parseBulkParentShortcut(sessionInput?.value);
                   const breeding =
                     shortcut.breeding ||
@@ -4975,6 +5015,9 @@
                     maleSelect.innerHTML = '<option value="mix">Mix</option>';
                     femaleSelect.disabled = true;
                     maleSelect.disabled = true;
+                    panel?.classList.add("d-none");
+                    if (femalePreview) femalePreview.innerHTML = "";
+                    if (malePreview) malePreview.innerHTML = "";
                     return;
                   }
 
@@ -5018,6 +5061,13 @@
                       : "mix";
                   femaleSelect.disabled = false;
                   maleSelect.disabled = false;
+                  renderParentPreview(
+                    panel,
+                    femalePreview,
+                    malePreview,
+                    maleSelect,
+                    breeding,
+                  );
                 };
                 const updateKoiFieldClearVisibility = (field) => {
                   const control = field?.querySelector(
@@ -5363,12 +5413,23 @@
                     breeding.female_koi_id,
                     femaleFallback,
                   );
-                  const femaleName =
-                    femaleEntries.map(parentLabel).join(", ") ||
-                    femaleFallback ||
-                    "-";
+                  const bulkFemaleSelect =
+                    panel?.parentElement?.querySelector?.(
+                      "[data-bulk-parent-female]",
+                    );
+                  const selectedFemaleEntry = bulkFemaleSelect
+                    ? femaleEntries.find(
+                        (entry) =>
+                          parentLabel(entry) === bulkFemaleSelect.value,
+                      )
+                    : null;
+                  const femaleName = selectedFemaleEntry
+                    ? parentLabel(selectedFemaleEntry)
+                    : femaleEntries.map(parentLabel).join(", ") ||
+                      femaleFallback ||
+                      "-";
                   const femalePrimary = parentEntryPreview(
-                    femaleEntries[0],
+                    selectedFemaleEntry || femaleEntries[0],
                     breeding.female_koi_image_url,
                     [breeding.female_koi_variety, breeding.female_koi_bloodline]
                       .filter(Boolean)
@@ -13192,6 +13253,13 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                 });
                 bulkValueContainer.addEventListener("change", (event) => {
                   if (event.target.matches("[data-bulk-parent-session]")) {
+                    updateBulkParentSelectors();
+                  }
+                  if (
+                    event.target.matches(
+                      "[data-bulk-parent-male], [data-bulk-parent-female]",
+                    )
+                  ) {
                     updateBulkParentSelectors();
                   }
                 });
