@@ -1090,9 +1090,9 @@ const saveIcon = iconSvg('device-floppy')
               image_url: item.female_koi_image_url || femaleFromOptions?.image_url,
             }
             const pondText = pondEntries.map((pond) => text(pond.label)).join(', ') || '-'
-            const femaleIdLabel = female.id ? `(#${female.id})` : ''
-            const femaleText = entry ? [text(female.code), femaleIdLabel, entry.length_cm ? `${formatSizeCm(entry.length_cm)} cm` : ''].filter(Boolean).join(' · ') : '-'
-            const maleIdList = maleParents(item).map((male) => [male.code, male.koi_id ? `#${male.koi_id}` : '', male.session_name ? `(${male.session_name})` : ''].filter(Boolean).join(' ')).filter(Boolean).join(', ')
+            const femaleIdLabel = female.id ? `<span class="opacity-50">(#${escapeHtml(female.id)})</span>` : ''
+            const femaleText = entry ? [escapeHtml(text(female.code)), femaleIdLabel, entry.length_cm ? `${formatSizeCm(entry.length_cm)} cm` : ''].filter(Boolean).join(' · ') : '-'
+            const maleIdList = maleParents(item).map((male) => [escapeHtml(male.code), male.koi_id ? `<span class="opacity-50">#${escapeHtml(male.koi_id)}</span>` : '', male.session_name ? `(${escapeHtml(male.session_name)})` : ''].filter(Boolean).join(' ')).filter(Boolean).join(', ')
 
             return `
         <div class="col-sm-6 col-lg-4 col-xl-3">
@@ -1118,8 +1118,8 @@ const saveIcon = iconSvg('device-floppy')
               <div class="row g-2 small">
                 <div class="col-6 breeding-card-cell"><span class="text-secondary">Lokasi Breeding</span><div class="breeding-ellipsis" title="${escapeHtml(pondText)}">${escapeHtml(pondText)}</div></div>
                 <div class="col-6 breeding-card-cell"><span class="text-secondary">Metode</span><div>${escapeHtml(methodLabels[item.spawning_method] || text(item.spawning_method))}</div></div>
-                <div class="col-12 breeding-card-cell"><span class="text-secondary">Indukan Female</span><div>${escapeHtml(femaleText)}</div></div>
-                <div class="col-12 breeding-card-cell"><span class="text-secondary">Indukan Male</span>${renderMaleThumbs(item)}${maleIdList ? `<div class="text-secondary mt-1" style="font-size:.72rem">${escapeHtml(maleIdList)}</div>` : ''}</div>
+                <div class="col-12 breeding-card-cell"><span class="text-secondary">Indukan Female</span><div>${femaleText}</div></div>
+                <div class="col-12 breeding-card-cell"><span class="text-secondary">Indukan Male</span>${renderMaleThumbs(item)}${maleIdList ? `<div class="text-secondary mt-1" style="font-size:.72rem">${maleIdList}</div>` : ''}</div>
               </div>
               <div class="breeding-card-actions">
                 <button class="btn btn-sm" type="button" data-print-breeding="${escapeHtml(item.id)}">${printIcon} Cetak</button>
