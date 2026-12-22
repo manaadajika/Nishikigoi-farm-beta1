@@ -2340,7 +2340,7 @@
                               <option value="farm_name">Ternakan</option>
                               <option value="breeder">Owner</option>
                               <option value="parent_info">
-                                Indukan/Breeding
+                                Sesi Breeding
                               </option>
                               <option value="gender">Sex</option>
                               <option value="parent_type">Typ</option>
@@ -2919,7 +2919,7 @@
                             />
                           </div>
                           <div class="col-sm-6">
-                            <label class="form-label">Indukan/Breeding</label>
+                            <label class="form-label">Sesi Breeding</label>
                             <div class="koi-parent-search">
                               <input
                                 class="form-control"
@@ -2932,8 +2932,8 @@
                                 class="koi-parent-clear d-none"
                                 type="button"
                                 data-parent-clear
-                                aria-label="Kosongkan Indukan/Breeding"
-                                title="Kosongkan Indukan/Breeding"
+                                aria-label="Kosongkan Sesi Breeding"
+                                title="Kosongkan Sesi Breeding"
                               >
                                 &times;
                               </button>
@@ -3641,7 +3641,7 @@
                   );
                   navbarSearchBox.setAttribute(
                     "title",
-                    "Cari bebas: kode, nama, bloodline, ternakan, nomor urut, ukuran (49-70cm, <30, >40cm). Cari per kolom dengan kolom:isi, boleh digabung: bloodline:isa ternakan:dwd catatan:vat 03. Nama kolom boleh disingkat (bloo:isa, tern:dwd, br:miya). Kolom: nama kolom di formulir boleh ditulis persis dengan spasi, mis. Kode Koi:26G, Harga Jual:15jt (angka kecil di harga dibaca juta), Tanggal Lahir:2025, Terakhir Diedit:2026 - [10] Oktober - 20, Size Saat Ini:49-70, Indukan/Breeding:BR2609, Owner:arin, Typ:indukan; juga kode, nama, variety, bloodline, ternakan, breeding (sesi atau induk sesi), breeder, induk, kolam, area, status, gender, tipe, catatan, ukuran, hargabeli, hargajual, lahir, tanggalbeli, nomor.",
+                    "Cari bebas: kode, nama, bloodline, ternakan, nomor urut, ukuran (49-70cm, <30, >40cm). Cari per kolom dengan kolom:isi, boleh digabung: bloodline:isa ternakan:dwd catatan:vat 03. Nama kolom boleh disingkat (bloo:isa, tern:dwd, br:miya). Kolom: nama kolom di formulir boleh ditulis persis dengan spasi, mis. Kode Koi:26G, Harga Jual:15jt (angka kecil di harga dibaca juta), Tanggal Lahir:2025, Terakhir Diedit:2026 - [10] Oktober - 20, Size Saat Ini:49-70, Sesi Breeding:BR2609, Owner:arin, Typ:indukan; juga kode, nama, variety, bloodline, ternakan, breeding (sesi atau induk sesi), breeder, induk, kolam, area, status, gender, tipe, catatan, ukuran, hargabeli, hargajual, lahir, tanggalbeli, nomor.",
                   );
                 }
                 const parentTypeSelect = document.querySelector(
@@ -4546,7 +4546,7 @@
                     )
                     .slice(0, 8);
                 };
-                // Photo of the session in the Indukan/Breeding list: the female parent first (found through the parent entries,
+                // Photo of the session in the Sesi Breeding list: the female parent first (found through the parent entries,
                 // because most sessions keep their parents there and not in female_koi_id), then the server's fields, then the male.
                 const parentEntriesOf = (item, side) =>
                   parseParentEntries(
@@ -4645,31 +4645,50 @@
                           const thumbMarkup = thumbUrl
                             ? `<img class="koi-parent-search-thumb" src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(breedingLabel(item))}" loading="lazy" decoding="async" fetchpriority="low" />`
                             : '<span class="koi-parent-search-thumb koi-parent-search-placeholder">BR</span>';
-                          const maleSpecialNames = [
-                            ...new Set(
-                              parseParentEntries(
-                                item.male_parent_entries,
-                                item.male_koi_id,
-                                maleFallback,
-                              )
-                                .map((entry) =>
-                                  String(entry.session_name || "").trim(),
-                                )
-                                .filter(Boolean),
-                            ),
-                          ];
+                          const defaultSessionName = String(
+                            item.session_name || "",
+                          ).trim();
+                          const specialMales = parseParentEntries(
+                            item.male_parent_entries,
+                            item.male_koi_id,
+                            maleFallback,
+                          ).filter((entry) =>
+                            String(entry.session_name || "").trim(),
+                          );
+                          const maleRows = specialMales
+                            .map((entry) => {
+                              const preview = parentEntryPreview(
+                                entry,
+                                "",
+                                "",
+                              );
+                              const maleThumb = preview.image
+                                ? `<img class="koi-parent-search-thumb" src="${escapeHtml(preview.image)}" alt="" style="width:32px;height:48px;object-fit:cover" loading="lazy" decoding="async" fetchpriority="low" />`
+                                : '<span class="koi-parent-search-thumb koi-parent-search-placeholder" style="width:32px;height:48px">BR</span>';
+                              return `
+            <button class="koi-parent-search-item" type="button" style="padding-left:1.7rem" data-parent-search-pick="${escapeHtml(item.id)}" data-parent-search-male="${escapeHtml(parentLabel(entry))}">
+              <span class="koi-parent-search-main">
+                ${maleThumb}
+                <span class="koi-parent-search-copy">
+                  <span class="d-block fw-medium text-truncate">${escapeHtml(String(entry.session_name || "").trim())} — ${escapeHtml(parentLabel(entry))}</span>
+                  <span class="d-block text-secondary small text-truncate">${escapeHtml(preview.detail || "Male khusus")}</span>
+                </span>
+              </span>
+            </button>`;
+                            })
+                            .join("");
 
                           return `
+            <div class="koi-native-select-optgroup">${escapeHtml(breedingLabel(item))}</div>
             <button class="koi-parent-search-item" type="button" data-parent-search-pick="${escapeHtml(item.id)}">
               <span class="koi-parent-search-main">
                 ${thumbMarkup}
                 <span class="koi-parent-search-copy">
-                  <span class="d-block fw-medium text-truncate">${escapeHtml(breedingLabel(item))}</span>
-                  <span class="d-block text-secondary small text-truncate">Female: ${escapeHtml(parentEntryText(item, "female") || femaleFallback || "-")} | Male: ${escapeHtml(parentEntryText(item, "male") || maleFallback || "Mix")} | ${escapeHtml(method)}</span>
-                  ${maleSpecialNames.length ? `<span class="d-block text-secondary small text-truncate">Sesi khusus male: ${escapeHtml(maleSpecialNames.join(", "))}</span>` : ""}
+                  <span class="d-block fw-medium text-truncate">${escapeHtml(defaultSessionName || "Mix / sesi breeding")}</span>
+                  <span class="d-block text-secondary small text-truncate">Mix · Female: ${escapeHtml(parentEntryText(item, "female") || femaleFallback || "-")} | Male: ${escapeHtml(parentEntryText(item, "male") || maleFallback || "Mix")} | ${escapeHtml(method)}</span>
                 </span>
               </span>
-            </button>
+            </button>${maleRows}
           `;
                         })
                         .join("")
@@ -4740,7 +4759,22 @@
                     return;
                   }
 
-                  input.value = breedingLabel(breeding);
+                  const maleValue = String(
+                    button.dataset.parentSearchMale || "",
+                  ).trim();
+                  const pickedMaleEntry = maleValue
+                    ? parseParentEntries(
+                        breeding.male_parent_entries,
+                        breeding.male_koi_id,
+                        "",
+                      ).find((entry) => parentLabel(entry) === maleValue)
+                    : null;
+                  const pickedSessionName =
+                    String(pickedMaleEntry?.session_name || "").trim() ||
+                    String(breeding.session_name || "").trim();
+                  input.value = maleValue
+                    ? breedingLabel(breeding, pickedSessionName)
+                    : breedingLabel(breeding);
                   updateParentClearVisibility(
                     input.closest(".koi-parent-search"),
                   );
@@ -4749,15 +4783,35 @@
                   const entry = input.closest("[data-koi-entry]");
                   if (entry) {
                     updateEntryParentPreview(entry);
+                    if (maleValue) {
+                      const maleSelect = entry.querySelector(
+                        "[data-entry-parent-male]",
+                      );
+                      if (maleSelect) {
+                        maleSelect.value = maleValue;
+                        updateEntryParentPreview(entry);
+                      }
+                    }
                     return;
                   }
 
                   if (input.matches("[data-bulk-parent-session]")) {
                     updateBulkParentSelectors();
+                    const maleSelect = bulkValueContainer.querySelector(
+                      "[data-bulk-parent-male]",
+                    );
+                    if (maleSelect) {
+                      maleSelect.value = maleValue || "mix";
+                      updateBulkParentSelectors();
+                    }
                     return;
                   }
 
                   updateEditBreederParents();
+                  if (maleValue && editBreederMale) {
+                    editBreederMale.value = maleValue;
+                    updateEditBreederParents();
+                  }
                 };
 
                 const showKoiError = (message) => {
@@ -6416,11 +6470,11 @@
             </div>
             <div class="koi-help-field">
               <div class="koi-parent-search">
-                <input class="form-control" name="parent_info" placeholder="Indukan/Breeding" aria-label="Indukan/Breeding" autocomplete="off" data-entry-parent-info data-parent-search-input />
-                <button class="koi-parent-clear d-none" type="button" data-parent-clear aria-label="Kosongkan Indukan/Breeding" title="Kosongkan Indukan/Breeding">&times;</button>
+                <input class="form-control" name="parent_info" placeholder="Sesi Breeding" aria-label="Sesi Breeding" autocomplete="off" data-entry-parent-info data-parent-search-input />
+                <button class="koi-parent-clear d-none" type="button" data-parent-clear aria-label="Kosongkan Sesi Breeding" title="Kosongkan Sesi Breeding">&times;</button>
                 <div class="koi-parent-search-menu d-none" data-parent-search-menu></div>
               </div>
-              <button class="form-help" data-parent-help type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Pilih Indukan/Breeding dari data sesi breeding" aria-label="Bantuan Indukan/Breeding">!</button>
+              <button class="form-help" data-parent-help type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Pilih Sesi Breeding dari data menu Breeding" aria-label="Bantuan Sesi Breeding">!</button>
             </div>
             <input type="hidden" name="gender" value="unknown" /><select class="form-select" data-entry-gender aria-label="Sex"><option value="unknown">Unknown</option><option value="male">Male</option><option value="female">Female</option></select>
             <div class="koi-entry-field-wide d-none" data-entry-parent-panel>
@@ -7424,7 +7478,7 @@
                                 item.bloodline ? ["Bloodline", item.bloodline] : null,
                                 item.farm_name ? ["Ternakan", item.farm_name] : null,
                                 item.breeder ? ["Owner", item.breeder] : null,
-                                item.parent_info ? ["Indukan/Breeding", item.parent_info] : null,
+                                item.parent_info ? ["Sesi Breeding", item.parent_info] : null,
                                 size ? ["Size", size] : null,
                               ].filter(Boolean);
                               const notes = String(item.notes || "")
@@ -7577,7 +7631,7 @@
                     !(await window.KoiDialog
                       .confirm(`Buat ulang Kode Koi otomatis untuk ${ids.length} ikan terpilih?
 
-Kode lama tidak berlaku lagi (perubahannya ditulis di Catatan tiap ikan). Teks di tempat lain yang menulis kode lama, misalnya Indukan/Breeding ikan lain, tidak ikut berubah.`))
+Kode lama tidak berlaku lagi (perubahannya ditulis di Catatan tiap ikan). Teks di tempat lain yang menulis kode lama, misalnya Sesi Breeding ikan lain, tidak ikut berubah.`))
                   )
                     return;
 
@@ -7690,7 +7744,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                         hint.textContent = `Menyimpan... ${done} dari ${ids.length} ikan`;
                     }
                     if (hint)
-                      hint.textContent = `Selesai: ${label} diubah untuk ${done - sessionLinked} ikan.${sessionLinked ? ` ${sessionLinked} ikan yang punya sesi Indukan/Breeding tidak diubah karena Bloodline dan Ternakannya mengikuti sesi.` : ""}`;
+                      hint.textContent = `Selesai: ${label} diubah untuk ${done - sessionLinked} ikan.${sessionLinked ? ` ${sessionLinked} ikan yang punya sesi Sesi Breeding tidak diubah karena Bloodline dan Ternakannya mengikuti sesi.` : ""}`;
                     keepScroll(loadKoi);
                   } catch (error) {
                     errorBox.textContent = `${error.message} (${done} dari ${ids.length} ikan sudah tersimpan)`;
