@@ -4916,7 +4916,13 @@
                   })),
                 ];
                 const entryCodeTokens = (entry) =>
-                  [entry.koi_id, entry.code, entry.label, parentLabel(entry)]
+                  [
+                    entry.koi_id,
+                    entry.code,
+                    entry.label,
+                    parentLabel(entry),
+                    entry.session_name,
+                  ]
                     .filter(Boolean)
                     .map((item) => String(item).trim().toLowerCase());
                 const findParentEntryByToken = (entries, token) => {
@@ -4932,6 +4938,46 @@
                         candidate.includes(normalized),
                     ),
                   );
+                };
+                const selectedMaleEntryFor = (breeding, maleValue) => {
+                  if (!breeding || maleValue === null || maleValue === undefined)
+                    return null;
+                  const token =
+                    typeof maleValue === "object"
+                      ? parentLabel(maleValue)
+                      : String(maleValue).trim();
+                  if (!token || /^mix$/i.test(token) || token === "-")
+                    return null;
+                  return findParentEntryByToken(
+                    parentEntriesForBreeding(breeding, "male"),
+                    token,
+                  );
+                };
+                const effectiveSessionNameFor = (
+                  breeding,
+                  maleValue = "mix",
+                ) => {
+                  if (!breeding) return "";
+                  const fallback = String(breeding.session_name || "").trim();
+                  if (maleValue && typeof maleValue === "object")
+                    return (
+                      String(maleValue.session_name || "").trim() || fallback
+                    );
+                  const entry = selectedMaleEntryFor(breeding, maleValue);
+                  return String(entry?.session_name || "").trim() || fallback;
+                };
+                const savedMaleValueFromParentInfo = (
+                  text = "",
+                  fallback = "mix",
+                ) => {
+                  const parsed = parseParentInfoParts(text).male;
+                  if (parsed)
+                    return /^mix$/i.test(parsed) || parsed === "-"
+                      ? "mix"
+                      : parsed;
+                  const shortcut = parseBulkParentShortcut(text);
+                  if (shortcut.breeding && shortcut.male) return shortcut.male;
+                  return fallback || "mix";
                 };
                 const parseBulkParentShortcut = (rawValue = "") => {
                   const raw = String(rawValue || "").trim();
@@ -5636,8 +5682,12 @@
                     '[name="parent_info"]',
                   );
                   const breeding = findBreedingByValue(parentField.value);
+                  const maleValue = savedMaleValueFromParentInfo(
+                    parentField.value,
+                    editBreederMale?.value || "mix",
+                  );
 
-                  lockSessionFields(editForm, breeding);
+                  lockSessionFields(editForm, breeding, maleValue);
 
                   if (!breeding) {
                     editBreederFemale.value = "";
@@ -6216,13 +6266,11 @@
                     return "";
                   }
                 };
-                const lockSessionFields = (form, breeding) => {
+                const lockSessionFields = (form, breeding, maleValue = "mix") => {
                   const targets = [
                     [
                       "bloodline",
-                      breeding
-                        ? String(breeding.session_name || "").trim()
-                        : "",
+                      breeding ? effectiveSessionNameFor(breeding, maleValue) : "",
                     ],
                     ["farm_name", breeding ? ownFarmName() : ""],
                   ];
@@ -6268,6 +6316,10 @@
                     "[data-entry-parent-male]",
                   );
                   const breeding = findBreedingByValue(parentField?.value);
+                  const maleValue = savedMaleValueFromParentInfo(
+                    parentField?.value || "",
+                    maleSelect?.value || "mix",
+                  );
 
                   if (
                     breeding?.breeding_date &&
@@ -6280,7 +6332,7 @@
                     );
                   }
 
-                  lockSessionFields(entry, breeding);
+                  lockSessionFields(entry, breeding, maleValue);
 
                   renderParentPreview(
                     panel,
