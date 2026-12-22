@@ -3406,18 +3406,18 @@ const calendarIcon = iconSvg('calendar')
       }
 
       const femaleOptions = renderParentOptionList(parentEntriesForBreeding(breeding, 'female'))
-      const maleOptions = renderParentOptionList(parentEntriesForBreeding(breeding, 'male'), true, breeding)
+      const maleValues = parentEntriesForBreeding(breeding, 'male').map(parentLabel)
       const previousFemale = femaleSelect.value
       const previousMale = maleSelect.value
 
       femaleSelect.innerHTML = femaleOptions.length
         ? femaleOptions.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join('')
         : '<option value="-">-</option>'
-      maleSelect.innerHTML = maleOptions.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join('')
+      maleSelect.innerHTML = bulkMaleOptionsHtml(breeding)
       femaleSelect.value = femaleOptions.some((option) => option.value === previousFemale) ? previousFemale : femaleOptions[0]?.value || '-'
-      maleSelect.value = maleOptions.some((option) => option.value === shortcut.male)
+      maleSelect.value = maleValues.includes(shortcut.male)
         ? shortcut.male
-        : maleOptions.some((option) => option.value === previousMale) ? previousMale : 'mix'
+        : maleValues.includes(previousMale) ? previousMale : 'mix'
       femaleSelect.disabled = false
       maleSelect.disabled = false
       renderParentPreview(panel, femalePreview, malePreview, maleSelect, breeding)
@@ -3598,6 +3598,27 @@ const calendarIcon = iconSvg('calendar')
         }),
       ]
     }
+    // Same level structure as the Breeding filter above: the session is the group (optgroup), its head row is Mix (the
+    // universal session), and each male sits one level below it (data-group-item); a male with its own session name leads
+    // with that name, like the filter's level-Male rows. Options carry the fish photo/detail for the rich dropdown.
+    const bulkMaleOptionsHtml = (breeding) => {
+      const maleFallback = [breeding.male_koi_code, breeding.male_koi_name].filter(Boolean).join(' - ')
+      const maleEntries = parseParentEntries(breeding.male_parent_entries, breeding.male_koi_id, maleFallback)
+      const defaultSessionName = String(breeding.session_name || '').trim()
+      const headLabel = defaultSessionName ? `Mix — ${defaultSessionName}` : 'Mix / sesi breeding'
+      const items = maleEntries.map((entry) => {
+        const preview = parentEntryPreview(
+          entry,
+          maleEntries.length === 1 ? breeding.male_koi_image_url : '',
+          maleEntries.length === 1 ? [breeding.male_koi_variety, breeding.male_koi_bloodline].filter(Boolean).join(' - ') : '',
+        )
+        const specialName = String(entry.session_name || '').trim()
+        const label = specialName ? `${specialName} — ${parentLabel(entry)}` : parentLabel(entry)
+        return `<option value="${escapeHtml(parentLabel(entry))}" data-group-item data-image="${escapeHtml(preview.image || '')}" data-detail="${escapeHtml(preview.detail || '')}">${escapeHtml(label)}</option>`
+      }).join('')
+
+      return `<optgroup label="${escapeHtml(breedingLabel(breeding))}"><option value="mix" data-group-head>${escapeHtml(headLabel)}</option>${items}</optgroup>`
+    }
     const renderParentPreview = (panel, femalePreview, malePreview, maleSelect, breeding) => {
       if (!breeding) {
         panel?.classList.add('d-none')
@@ -3645,9 +3666,11 @@ const calendarIcon = iconSvg('calendar')
         malePreview.innerHTML = parentPreviewCard(maleName, selectedMale === 'mix' ? '' : malePrimary?.image || breeding.male_koi_image_url, maleDetail)
       }
       if (maleSelect) {
-        maleSelect.innerHTML = maleOptions
-          .map((option) => `<option value="${escapeHtml(option.value)}" data-image="${escapeHtml(option.image || '')}" data-detail="${escapeHtml(option.detail || '')}">${escapeHtml(option.label)}</option>`)
-          .join('')
+        maleSelect.innerHTML = isBulkMaleSelect
+          ? bulkMaleOptionsHtml(breeding)
+          : maleOptions
+            .map((option) => `<option value="${escapeHtml(option.value)}" data-image="${escapeHtml(option.image || '')}" data-detail="${escapeHtml(option.detail || '')}">${escapeHtml(option.label)}</option>`)
+            .join('')
         maleSelect.value = maleOptions.some((option) => option.value === selectedMale) ? selectedMale : 'mix'
         maleSelect.disabled = false
         maleSelect.title = ''
