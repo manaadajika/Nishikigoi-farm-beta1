@@ -2648,7 +2648,7 @@ const calendarIcon = iconSvg('calendar')
       }, 120)
     }
 
-    const loadKoiFacets = () => fetch(`${apiUrl}/koi/facets?fields=variety,bloodline,pond_name,status,breeder,farm_name${archiveMode ? '&archived=1' : ''}`)
+    const loadKoiFacets = () => fetch(`${apiUrl}/koi/facets?fields=variety,bloodline,pond_name,status,breeder,farm_name,breeding_session${archiveMode ? '&archived=1' : ''}`)
       .then((response) => response.json())
       .then((facets) => {
         const signature = JSON.stringify(facets)
@@ -6193,7 +6193,31 @@ items.forEach((item) => {
           level: 'male',
         })
       })
-      return `<optgroup label="${escapeHtml(groupLabel)}">${options.map((option) => `<option value="${escapeHtml(option.value)}"${option.level === 'male' ? ' data-group-item' : ' data-group-head'}>${escapeHtml(option.label)}</option>`).join('')}</optgroup>`
+      // Only choices that at least one fish in Data Ikan matches are offered (server facet
+      // breeding_session); a session with no fish at all drops out of the filter entirely.
+      const presentSelections = Array.isArray(koiFacets.breeding_session)
+        ? new Set(koiFacets.breeding_session.map((value) => {
+          try {
+            const selection = JSON.parse(value)
+            return selection.type === 'male' ? `male:${selection.batch_id}:${selection.male_id}:${selection.male_code}` : `default:${selection.batch_id}`
+          } catch {
+            return value
+          }
+        }))
+        : null
+      const visibleOptions = presentSelections
+        ? options.filter((option) => {
+          try {
+            const selection = JSON.parse(option.value)
+            const key = selection.type === 'male' ? `male:${selection.batch_id}:${selection.male_id}:${selection.male_code}` : `default:${selection.batch_id}`
+            return presentSelections.has(key)
+          } catch {
+            return true
+          }
+        })
+        : options
+      if (!visibleOptions.length) return ''
+      return `<optgroup label="${escapeHtml(groupLabel)}">${visibleOptions.map((option) => `<option value="${escapeHtml(option.value)}"${option.level === 'male' ? ' data-group-item' : ' data-group-head'}>${escapeHtml(option.label)}</option>`).join('')}</optgroup>`
     }).join('')
 
     const buildFilterOptions = () => {

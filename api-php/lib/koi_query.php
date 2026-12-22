@@ -866,6 +866,119 @@ function koi_facet_scope(bool $archived, bool $includeAll): string {
     return $includeAll ? 'all' : ($archived ? 'archived' : 'active');
 }
 
+// The breeding-filter selections (same JSON values the filter dropdown sends) that at least one
+// fish in scope actually matches, using the same rules as the breeding_session filter condition:
+// the default selection matches fish of the batch whose Bloodline is the main session name and whose
+// male is not one of the listed males; a male selection matches fish with that male's special
+// session name as Bloodline and that male in the Male tail. Sessions/males with no fish are omitted
+// so the filter only offers what Data Ikan contains.
+function koi_breeding_session_facets(string $scope): array {
+    $fishRows = query_read("SELECT DISTINCT parent_info, bloodline FROM koi WHERE " . koi_scope_where($scope) . " AND parent_info IS NOT NULL AND TRIM(parent_info) <> ''");
+    if (!$fishRows) return [];
+
+    $fish = [];
+    foreach ($fishRows as $row) {
+        $info = trim((string)$row['parent_info']);
+        if ($info === '') continue;
+        [, $tail] = koi_split_parent_info($info);
+        $fish[] = [
+            'info' => $info,
+            'bloodline' => trim((string)($row['bloodline'] ?? '')),
+            'male' => koi_parent_info_male($tail),
+        ];
+    }
+    if (!$fish) return [];
+
+    $batches = query_read('SELECT id, batch_code, session_name, male_parent_entries FROM breeding_batches');
+    if (!$batches) return [];
+
+    $entryIds = [];
+    $decoded = [];
+    foreach ($batches as $i => $batch) {
+        $entries = koi_decode_parent_entries($batch['male_parent_entries'] ?? '');
+        $decoded[$i] = $entries;
+        foreach ($entries as $entry) {
+            $id = (int)($entry['koi_id'] ?? 0);
+            if ($id > 0) $entryIds[$id] = true;
+        }
+    }
+    $koiCodes = [];
+    foreach (array_chunk(array_keys($entryIds), 500) as $chunk) {
+        $marks = implode(',', array_fill(0, count($chunk), '?'));
+        foreach (query_read("SELECT id, code FROM koi WHERE id IN ($marks)", $chunk) as $codeRow) {
+            $koiCodes[(string)$codeRow['id']] = trim((string)$codeRow['code']);
+        }
+    }
+    $flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE;
+    $present = [];
+    foreach ($batches as $i => $batch) {
+        $batchId = (int)$batch['id'];
+        $batchCode = trim((string)($batch['batch_code'] ?? ''));
+        if ($batchId < 1 || $batchCode === '') continue;
+        $defaultName = trim((string)($batch['session_name'] ?? ''));
+
+        $males = [];
+        foreach ($decoded[$i] as $entry) {
+            $maleId = trim((string)($entry['koi_id'] ?? ''));
+            $code = trim((string)($entry['code'] ?? ''));
+            if ($code === '' && $maleId !== '') $code = $koiCodes[$maleId] ?? '';
+            if ($code === '') {
+                $label = trim((string)($entry['label'] ?? ''));
+                $parts = preg_split('/\s+[-–—]\s+/u', $label);
+                $code = trim((string)($parts[0] ?? ''));
+            }
+            if ($code === '') continue;
+            $males[] = [
+                'code' => $code,
+                'male_id' => $maleId,
+                'session_name' => trim((string)($entry['session_name'] ?? '')),
+            ];
+        }
+        $allCodes = array_values(array_unique(array_map(fn($m) => $m['code'], $males)));
+        $maleMatchesCode = static function (string $maleTail, string $code): bool {
+            return $maleTail === $code || str_starts_with($maleTail, $code . ' - ');
+        };
+
+        $batchFish = [];
+        foreach ($fish as $row) {
+            if (strncasecmp($row['info'], $batchCode, strlen($batchCode)) === 0) $batchFish[] = $row;
+        }
+        if (!$batchFish) continue;
+
+        $defaultHit = false;
+        foreach ($batchFish as $row) {
+            if ($defaultName !== '' && $row['bloodline'] !== $defaultName) continue;
+            $isListedMale = false;
+            foreach ($allCodes as $code) {
+                if ($maleMatchesCode($row['male'], $code)) { $isListedMale = true; break; }
+            }
+            if (!$isListedMale) { $defaultHit = true; break; }
+        }
+        if ($defaultHit) {
+            $present[] = json_encode(['type' => 'default', 'batch_id' => $batchId, 'special_male_codes' => $allCodes], $flags);
+        }
+
+        foreach ($males as $male) {
+            if ($male['session_name'] === '') continue;
+            foreach ($batchFish as $row) {
+                if ($row['bloodline'] !== $male['session_name']) continue;
+                if ($maleMatchesCode($row['male'], $male['code'])
+                    || ($male['male_id'] !== '' && str_contains($row['male'], $male['male_id']))) {
+                    $present[] = json_encode([
+                        'type' => 'male',
+                        'batch_id' => $batchId,
+                        'male_id' => $male['male_id'],
+                        'male_code' => $male['code'],
+                        'session_name' => $male['session_name'],
+                    ], $flags);
+                    break;
+                }
+            }
+        }
+    }
+    return $present;
+}
+
 // Distinct values for the dropdown filters and the suggestion menus (the database does the DISTINCT, case-sensitive).
 // $fields limits the work to the lists asked for; name and parent_info have a value per fish, ask for them one search at a time
 // (koi_facet_search) when there are many fish.
@@ -892,6 +1005,9 @@ function koi_facets(bool $archived, bool $includeAll = false, ?array $fields = n
         $list = array_map('strval', array_keys($values));
         sort($list, SORT_STRING);
         $out[$key] = $list;
+    }
+    if ($fields === null || in_array('breeding_session', $fields, true)) {
+        $out['breeding_session'] = koi_breeding_session_facets($scope);
     }
     return $out;
 }
