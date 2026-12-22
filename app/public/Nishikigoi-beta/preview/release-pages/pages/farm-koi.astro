@@ -8158,8 +8158,30 @@ items.forEach((item) => {
             <div style="flex:0 0 auto;color:#374151;font-size:${small ? 7 : 9}px;line-height:1.15;word-break:break-word;overflow-wrap:anywhere">${clip(sub)}</div>
           </div>`
       }
-      const dateText = window.KoiAuth.formatDate(new Date(), { weekday: true })
       const title = `Data Ikan Terpilih (${items.length})`
+      // the print-out states which filters were active, so the sheet is readable away from the screen
+      const activeFilterInfoRows = () => {
+        const rows = []
+        const query = searchInput.value.trim()
+        if (query) rows.push(['Pencarian', query])
+        filters.forEach((filter) => {
+          const selected = Array.from(filter.selectedOptions).filter((option) => option.value)
+          if (!selected.length) return
+          const values = selected.map((option) => {
+            const group = filter.dataset.filter === 'breeding_session' ? option.parentElement?.getAttribute?.('label') : ''
+            const text = option.textContent.trim()
+            return group && text ? `${group} — ${text}` : text
+          })
+          rows.push([filter.dataset.selectTitle || filter.dataset.filter, values.join(', ')])
+        })
+        const gender = selectedGenderFilter()
+        if (gender) rows.push(['Sex', gender.split(',').map((value) => labels[value] || value).join(', ')])
+        const types = selectedParentTypeFilters()
+        if (types.length) rows.push(['Typ', types.map((value) => labels[value] || value).join(', ')])
+        if (archiveMode) rows.push(['Mode', 'Arsip'])
+        return rows
+      }
+      const printInfo = [['Jumlah Ikan', items.length], ...activeFilterInfoRows()]
       // portrait: 3 columns x 3 rows = 9 per page; landscape: 6 columns x 3 rows = 18 per page. The grid fills the page height.
       const buildPages = (settings) => {
         // Tinggi kertas kosong/0 (otomatis): semua ikan terpilih dalam SATU halaman panjang, tanpa dipecah per 9 atau 18
@@ -8169,9 +8191,9 @@ items.forEach((item) => {
           return [{
             key: 'koi-selected',
             title,
-            heading: 'DATA IKAN TERPILIH',
+            heading: '',
             orientation: 'portrait',
-            info: [['Jumlah Ikan', items.length], ['Tanggal Cetak', dateText]],
+            info: printInfo,
             body: `<div style="display:grid;grid-template-columns:repeat(${autoColumns},minmax(0,1fr));gap:3.5mm">${items.map((item) => card(item, autoColumns > 3, true)).join('')}</div>`,
           }]
         }
@@ -8182,14 +8204,14 @@ items.forEach((item) => {
         return Array.from({ length: Math.ceil(items.length / perPage) }, (_, index) => items.slice(index * perPage, index * perPage + perPage)).map((chunk) => ({
           key: 'koi-selected',
           title,
-          heading: 'DATA IKAN TERPILIH',
+          heading: '',
           orientation: 'portrait',
-          info: [['Jumlah Ikan', items.length], ['Tanggal Cetak', dateText]],
+          info: printInfo,
           body: `<div data-kp-fill style="display:grid;grid-template-columns:repeat(${columns},minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:3.5mm;min-height:100mm">${chunk.map((item) => card(item, columns > 3)).join('')}</div>`,
         }))
       }
 
-      window.KoiPrint.print({ key: 'koi-selected', title, heading: 'DATA IKAN TERPILIH', orientation: 'portrait', buildPages })
+      window.KoiPrint.print({ key: 'koi-selected', title, heading: '', orientation: 'portrait', buildPages })
     }
 
     const crcTable = Array.from({ length: 256 }, (_, index) => {

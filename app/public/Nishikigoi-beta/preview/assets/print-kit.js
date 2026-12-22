@@ -165,7 +165,7 @@
     return '<header class="kp-head"><div class="kp-brandbox">' +
       (icon ? '<img class="kp-logo" src="' + escapeHtml(icon) + '" alt="" onerror="this.remove()">' : '') +
       '<div class="kp-brand">' + escapeHtml(brandName()) + '<small>' + escapeHtml(brandSubtitle()) + '</small></div></div>' +
-      '<div class="kp-title">' + escapeHtml(options.heading || options.title || '') +
+      '<div class="kp-title">' + escapeHtml(options.heading !== undefined && options.heading !== null ? options.heading : (options.title || '')) +
       (options.subheading ? '<small>' + escapeHtml(options.subheading) + '</small>' : '') + '</div></header>' +
       (info.length ? '<section class="kp-info">' + info.map(function (row) {
         return '<div><span class="kp-label">' + escapeHtml(row[0]) + '</span><span class="kp-value">' + escapeHtml(row[1] == null || row[1] === '' ? '-' : row[1]) + '</span></div>'

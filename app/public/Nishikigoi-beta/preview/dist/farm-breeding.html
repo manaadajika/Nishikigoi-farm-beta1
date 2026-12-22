@@ -2839,6 +2839,7 @@
                   "Update Terakhir",
                   "Galeri",
                   "ID Galeri",
+                  "Nama Sesi Khusus Male",
                 ];
                 const dateOnly = (value) => window.KoiAuth.dateShort(value);
                 // 2026-01-26, 26/01/2026 and "26 - [1] Januari - 2026" all become 2026-01-26; anything else becomes ''.
@@ -2966,6 +2967,9 @@
                       dateOnly(item.last_update_date),
                       item.gallery_id ? "Ya" : "Tidak",
                       item.gallery_id || "",
+                      maleParents(item)
+                        .map((male) => male.session_name || "")
+                        .join(" | "),
                     ];
                   });
                   if (zipMode)
@@ -3059,6 +3063,12 @@
                     )
                       record["ukuran betina (cm)"] =
                         record["ukuran female (cm)"];
+                    if (
+                      record["sesi khusus male"] !== undefined &&
+                      record["nama sesi khusus male"] === undefined
+                    )
+                      record["nama sesi khusus male"] =
+                        record["sesi khusus male"];
                   });
                   const problems = [];
                   let inserted = 0;
@@ -3100,7 +3110,7 @@
                       .split(/[,;\n]+/)
                       .map((part) => part.trim())
                       .filter(Boolean);
-                  const parentEntry = (koi, length) => ({
+                  const parentEntry = (koi, length, sessionName = "") => ({
                     koi_id: String(koi.id),
                     label: koiLabel(koi),
                     length_cm:
@@ -3108,6 +3118,7 @@
                         ? length
                         : (koi.current_length_cm ?? ""),
                     notes: "",
+                    ...(sessionName ? { session_name: sessionName } : {}),
                   });
                   const methodFrom = (value) =>
                     ({ alami: "alami", stripping: "stripping" })[
@@ -3238,9 +3249,19 @@
                           `Indukan jantan ${missing.join(", ")} tidak ada di Data Ikan`,
                         );
                       else {
+                        const maleSessions = String(
+                          record["nama sesi khusus male"] || "",
+                        )
+                          .split("|")
+                          .map((part) => part.trim());
                         fields.male_koi_id = males[0].koi.id;
-                        fields.male_parent_entries = males.map((male) =>
-                          parentEntry(male.koi, ""),
+                        fields.male_parent_entries = males.map(
+                          (male, maleIndex) =>
+                            parentEntry(
+                              male.koi,
+                              "",
+                              maleSessions[maleIndex] || "",
+                            ),
                         );
                       }
                     }
@@ -4630,12 +4651,13 @@
                 <td>${escapeHtml(text(name))}</td>
                 <td>${escapeHtml(text(variety))}</td>
                 <td>${escapeHtml(text(bloodline))}</td>
+                ${type === "male" ? `<td>${escapeHtml(entry.session_name || "-")}</td>` : ""}
                 <td class="kp-num">${entry.length_cm ? `${kp.size(entry.length_cm)} cm` : "-"}</td>
                 <td>${escapeHtml(entry.notes || "-")}</td>
               </tr>`;
                         })
                         .join("")
-                    : '<tr><td colspan="7" class="kp-muted">Belum ada data.</td></tr>';
+                    : `<tr><td colspan="${type === "male" ? 8 : 7}" class="kp-muted">Belum ada data.</td></tr>`;
 
                 const printPondRows = (entries) =>
                   entries.length
@@ -4649,6 +4671,8 @@
 
                 const parentTableHead =
                   '<thead><tr><th class="kp-center" style="width:48px">Foto</th><th style="width:13%">Kode</th><th>Nama</th><th style="width:15%">Varietas</th><th style="width:13%">Bloodline</th><th class="kp-num" style="width:10%">Ukuran</th><th style="width:16%">Catatan</th></tr></thead>';
+                const parentTableHeadMale =
+                  '<thead><tr><th class="kp-center" style="width:48px">Foto</th><th style="width:11%">Kode</th><th>Nama</th><th style="width:13%">Varietas</th><th style="width:12%">Bloodline</th><th style="width:15%">Sesi Khusus Male</th><th class="kp-num" style="width:9%">Ukuran</th><th style="width:14%">Catatan</th></tr></thead>';
 
                 const printBreeding = (id) => {
                   const item = breedingItems.find(
@@ -4732,7 +4756,7 @@
                     notes: item.notes || "",
                     body: `
           <section class="kp-section"><h2>Indukan Female</h2><table class="kp-table">${parentTableHead}<tbody>${printParentRows(femaleEntries, "female", item)}</tbody></table></section>
-          <section class="kp-section"><h2>Indukan Male</h2><table class="kp-table">${parentTableHead}<tbody>${printParentRows(maleEntries, "male", item)}</tbody></table></section>
+          <section class="kp-section"><h2>Indukan Male</h2><table class="kp-table">${parentTableHeadMale}<tbody>${printParentRows(maleEntries, "male", item)}</tbody></table></section>
           <section class="kp-section"><h2>Lokasi Breeding</h2><table class="kp-table"><thead><tr><th class="kp-center" style="width:28px">No</th><th style="width:28%">Nama Lokasi Breeding</th><th>Catatan</th></tr></thead><tbody>${printPondRows(pondEntries)}</tbody></table></section>
         `,
                   });

@@ -1135,7 +1135,7 @@ const saveIcon = iconSvg('device-floppy')
       setSummary(visibleItems)
     }
     // ---- Excel export / import ------------------------------------------------------------------
-    const breedingExcelColumns = ['Kode Batch', 'Nama Sesi', 'Awal Pijah', 'Akhir Pijah', 'Tanggal Release Larva', 'Metode', 'Status', 'Indukan Female', 'Ukuran Female (cm)', 'Indukan Male', 'Lokasi Breeding', 'Burayak', 'Berat Telur (g)', 'Catatan', 'Petugas', 'Update Terakhir', 'Galeri', 'ID Galeri']
+    const breedingExcelColumns = ['Kode Batch', 'Nama Sesi', 'Awal Pijah', 'Akhir Pijah', 'Tanggal Release Larva', 'Metode', 'Status', 'Indukan Female', 'Ukuran Female (cm)', 'Indukan Male', 'Lokasi Breeding', 'Burayak', 'Berat Telur (g)', 'Catatan', 'Petugas', 'Update Terakhir', 'Galeri', 'ID Galeri', 'Nama Sesi Khusus Male']
     const dateOnly = (value) => window.KoiAuth.dateShort(value)
     // 2026-01-26, 26/01/2026 and "26 - [1] Januari - 2026" all become 2026-01-26; anything else becomes ''.
     const dateFromText = (value) => window.KoiAuth.dateFromText(value)
@@ -1198,6 +1198,7 @@ const saveIcon = iconSvg('device-floppy')
           dateOnly(item.last_update_date),
           item.gallery_id ? 'Ya' : 'Tidak',
           item.gallery_id || '',
+          maleParents(item).map((male) => male.session_name || '').join(' | '),
         ]
       })
       if (zipMode) return exportBreedingZip(chosen, numericCells(breedingExcelColumns, rows, ['Ukuran Female (cm)', 'Burayak', 'Berat Telur (g)']))
@@ -1235,6 +1236,7 @@ const saveIcon = iconSvg('device-floppy')
         if (record['indukan female'] !== undefined && record['indukan betina'] === undefined) record['indukan betina'] = record['indukan female']
         if (record['indukan male'] !== undefined && record['indukan jantan'] === undefined) record['indukan jantan'] = record['indukan male']
         if (record['ukuran female (cm)'] !== undefined && record['ukuran betina (cm)'] === undefined) record['ukuran betina (cm)'] = record['ukuran female (cm)']
+        if (record['sesi khusus male'] !== undefined && record['nama sesi khusus male'] === undefined) record['nama sesi khusus male'] = record['sesi khusus male']
       })
       const problems = []
       let inserted = 0
@@ -1246,7 +1248,7 @@ const saveIcon = iconSvg('device-floppy')
       const koiByCode = new Map((await window.KoiPicker.byCodes(parentCodes, { scope: 'all' })).map((koi) => [String(koi.code || '').trim().toUpperCase(), koi]))
       const pondByName = new Map([...pondById.values()].map((pond) => [String(pond.name || '').trim().toLowerCase(), pond]))
       const splitList = (value) => String(value || '').split(/[,;\n]+/).map((part) => part.trim()).filter(Boolean)
-      const parentEntry = (koi, length) => ({ koi_id: String(koi.id), label: koiLabel(koi), length_cm: length !== '' && length != null ? length : (koi.current_length_cm ?? ''), notes: '' })
+      const parentEntry = (koi, length, sessionName = '') => ({ koi_id: String(koi.id), label: koiLabel(koi), length_cm: length !== '' && length != null ? length : (koi.current_length_cm ?? ''), notes: '', ...(sessionName ? { session_name: sessionName } : {}) })
       const methodFrom = (value) => ({ alami: 'alami', stripping: 'stripping' })[String(value || '').trim().toLowerCase()] || ''
       const statusFrom = (value) => ({ planning: 'planning', proses: 'proses', completed: 'completed', selesai: 'completed', failed: 'failed', gagal: 'failed' })[String(value || '').trim().toLowerCase()] || ''
       const newKeys = new Set()
@@ -1305,8 +1307,9 @@ const saveIcon = iconSvg('device-floppy')
           const missing = males.filter((male) => !male.koi).map((male) => male.maleCode)
           if (missing.length) bad.push(`Indukan jantan ${missing.join(', ')} tidak ada di Data Ikan`)
           else {
+            const maleSessions = String(record['nama sesi khusus male'] || '').split('|').map((part) => part.trim())
             fields.male_koi_id = males[0].koi.id
-            fields.male_parent_entries = males.map((male) => parentEntry(male.koi, ''))
+            fields.male_parent_entries = males.map((male, maleIndex) => parentEntry(male.koi, '', maleSessions[maleIndex] || ''))
           }
         }
         if (record['lokasi breeding'] || record.lokasi || record.kolam) {
@@ -2130,11 +2133,12 @@ const saveIcon = iconSvg('device-floppy')
                 <td>${escapeHtml(text(name))}</td>
                 <td>${escapeHtml(text(variety))}</td>
                 <td>${escapeHtml(text(bloodline))}</td>
+                ${type === 'male' ? `<td>${escapeHtml(entry.session_name || '-')}</td>` : ''}
                 <td class="kp-num">${entry.length_cm ? `${kp.size(entry.length_cm)} cm` : '-'}</td>
                 <td>${escapeHtml(entry.notes || '-')}</td>
               </tr>`
           }).join('')
-        : '<tr><td colspan="7" class="kp-muted">Belum ada data.</td></tr>'
+        : `<tr><td colspan="${type === 'male' ? 8 : 7}" class="kp-muted">Belum ada data.</td></tr>`
 
     const printPondRows = (entries) =>
       entries.length
@@ -2142,6 +2146,7 @@ const saveIcon = iconSvg('device-floppy')
         : '<tr><td colspan="3" class="kp-muted">Belum ada data.</td></tr>'
 
     const parentTableHead = '<thead><tr><th class="kp-center" style="width:48px">Foto</th><th style="width:13%">Kode</th><th>Nama</th><th style="width:15%">Varietas</th><th style="width:13%">Bloodline</th><th class="kp-num" style="width:10%">Ukuran</th><th style="width:16%">Catatan</th></tr></thead>'
+    const parentTableHeadMale = '<thead><tr><th class="kp-center" style="width:48px">Foto</th><th style="width:11%">Kode</th><th>Nama</th><th style="width:13%">Varietas</th><th style="width:12%">Bloodline</th><th style="width:15%">Sesi Khusus Male</th><th class="kp-num" style="width:9%">Ukuran</th><th style="width:14%">Catatan</th></tr></thead>'
 
     const printBreeding = (id) => {
       const item = breedingItems.find((entry) => String(entry.id) === String(id))
@@ -2177,7 +2182,7 @@ const saveIcon = iconSvg('device-floppy')
         notes: item.notes || '',
         body: `
           <section class="kp-section"><h2>Indukan Female</h2><table class="kp-table">${parentTableHead}<tbody>${printParentRows(femaleEntries, 'female', item)}</tbody></table></section>
-          <section class="kp-section"><h2>Indukan Male</h2><table class="kp-table">${parentTableHead}<tbody>${printParentRows(maleEntries, 'male', item)}</tbody></table></section>
+          <section class="kp-section"><h2>Indukan Male</h2><table class="kp-table">${parentTableHeadMale}<tbody>${printParentRows(maleEntries, 'male', item)}</tbody></table></section>
           <section class="kp-section"><h2>Lokasi Breeding</h2><table class="kp-table"><thead><tr><th class="kp-center" style="width:28px">No</th><th style="width:28%">Nama Lokasi Breeding</th><th>Catatan</th></tr></thead><tbody>${printPondRows(pondEntries)}</tbody></table></section>
         `,
       })
