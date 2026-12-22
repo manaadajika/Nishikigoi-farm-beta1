@@ -1020,7 +1020,7 @@ const saveIcon = iconSvg('device-floppy')
     }
 
     const maleThumbHtml = (male, extraClass = '') => {
-      const titleText = [male.code, male.session_name, male.koi_id ? `ID #${male.koi_id}` : ''].filter(Boolean).join(' · ')
+      const titleText = [male.code, male.session_name].filter(Boolean).join(' · ')
       return `
       <button class="breeding-male-thumb ${extraClass}" type="button" data-zoom-image="${escapeHtml(male.image_url)}" title="${escapeHtml(titleText)}" aria-label="Preview ${escapeHtml(titleText)}">
         ${male.image_url ? `<img src="${escapeHtml(pickThumb(male.image_url))}" alt="${escapeHtml(male.code)}" loading="lazy" decoding="async" />` : `<span class="breeding-male-code">${escapeHtml(male.code)}</span>`}
@@ -1090,9 +1090,8 @@ const saveIcon = iconSvg('device-floppy')
               image_url: item.female_koi_image_url || femaleFromOptions?.image_url,
             }
             const pondText = pondEntries.map((pond) => text(pond.label)).join(', ') || '-'
-            const femaleIdLabel = female.id ? `<span class="opacity-50">(#${escapeHtml(female.id)})</span>` : ''
-            const femaleText = entry ? [escapeHtml(text(female.code)), femaleIdLabel, entry.length_cm ? `${formatSizeCm(entry.length_cm)} cm` : ''].filter(Boolean).join(' · ') : '-'
-            const maleIdList = maleParents(item).map((male) => [escapeHtml(male.code), male.koi_id ? `<span class="opacity-50">#${escapeHtml(male.koi_id)}</span>` : '', male.session_name ? `(${escapeHtml(male.session_name)})` : ''].filter(Boolean).join(' ')).filter(Boolean).join(', ')
+            const femaleText = entry ? [escapeHtml(text(female.code)), entry.length_cm ? `${formatSizeCm(entry.length_cm)} cm` : ''].filter(Boolean).join(' · ') : '-'
+            const maleIdList = maleParents(item).map((male) => [escapeHtml(male.code), male.session_name ? `(${escapeHtml(male.session_name)})` : ''].filter(Boolean).join(' ')).filter(Boolean).join(', ')
 
             return `
         <div class="col-sm-6 col-lg-4 col-xl-3">

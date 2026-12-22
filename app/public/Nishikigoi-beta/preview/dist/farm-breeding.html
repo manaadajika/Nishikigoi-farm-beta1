@@ -2636,11 +2636,7 @@
                 };
 
                 const maleThumbHtml = (male, extraClass = "") => {
-                  const titleText = [
-                    male.code,
-                    male.session_name,
-                    male.koi_id ? `ID #${male.koi_id}` : "",
-                  ]
+                  const titleText = [male.code, male.session_name]
                     .filter(Boolean)
                     .join(" · ");
                   return `
@@ -2757,13 +2753,9 @@
                           pondEntries
                             .map((pond) => text(pond.label))
                             .join(", ") || "-";
-                        const femaleIdLabel = female.id
-                          ? `<span class="opacity-50">(#${escapeHtml(female.id)})</span>`
-                          : "";
                         const femaleText = entry
                           ? [
                               escapeHtml(text(female.code)),
-                              femaleIdLabel,
                               entry.length_cm
                                 ? `${formatSizeCm(entry.length_cm)} cm`
                                 : "",
@@ -2775,9 +2767,6 @@
                           .map((male) =>
                             [
                               escapeHtml(male.code),
-                              male.koi_id
-                                ? `<span class="opacity-50">#${escapeHtml(male.koi_id)}</span>`
-                                : "",
                               male.session_name
                                 ? `(${escapeHtml(male.session_name)})`
                                 : "",
