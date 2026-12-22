@@ -5266,8 +5266,11 @@
                       : maleEntry
                         ? entryKoiId(maleEntry)
                         : String(maleValue).replace(/[()]/g, " ").trim();
+                  const effectiveSessionName =
+                    String(maleEntry?.session_name || "").trim() ||
+                    String(item.session_name || "").trim();
 
-                  return `${breedingLabel(item)} | Female: ${femaleText || "-"} | Male: ${maleText || "-"}`;
+                  return `${breedingLabel(item, effectiveSessionName)} | Female: ${femaleText || "-"} | Male: ${maleText || "-"}`;
                 };
                 const parseParentInfoParts = (value = "") => {
                   const text = String(value || "").trim();
@@ -7554,7 +7557,7 @@
                       parent_info: shortcut?.breeding
                         ? selectedBreederLabel(
                             shortcut.breeding,
-                            shortcut.male || male,
+                            male,
                             shortcut.female || female,
                           )
                         : value,
@@ -7748,7 +7751,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                   const bulkParentValue = bulkParentShortcut?.breeding
                     ? selectedBreederLabel(
                         bulkParentShortcut.breeding,
-                        bulkParentShortcut.male || bulkParentMale,
+                        bulkParentMale,
                         bulkParentShortcut.female || bulkParentFemale,
                       )
                     : bulkValue;
@@ -7851,8 +7854,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                         "[data-entry-parent-male]",
                       );
                       if (maleSelect) {
-                        maleSelect.value =
-                          bulkParentShortcut?.male || bulkParentMale;
+                        maleSelect.value = bulkParentMale;
                       }
                       updateEntryParentPreview(entry);
                     }
