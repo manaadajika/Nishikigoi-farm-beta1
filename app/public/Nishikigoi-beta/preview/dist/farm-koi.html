@@ -221,7 +221,7 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261221b"></script>
+    <script src="./assets/auth.js?v=20261222a"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261222a"></script>
@@ -2831,6 +2831,7 @@
                               name="pond_id"
                               data-edit-pond-id
                             />
+                            <input type="hidden" data-edit-pond-location />
                             <div class="koi-pond-search">
                               <input
                                 class="form-control"
@@ -2845,31 +2846,6 @@
                                 data-pond-clear
                                 aria-label="Kosongkan lokasi"
                                 title="Kosongkan lokasi"
-                              >
-                                &times;
-                              </button>
-                              <div
-                                class="koi-pond-search-menu d-none"
-                                data-pond-search-menu
-                              ></div>
-                            </div>
-                          </div>
-                          <div class="col-sm-6">
-                            <label class="form-label">Area</label>
-                            <div class="koi-pond-search">
-                              <input
-                                class="form-control"
-                                placeholder="Tanpa area"
-                                autocomplete="off"
-                                data-edit-pond-location
-                                data-pond-search-input
-                              />
-                              <button
-                                class="koi-pond-clear d-none"
-                                type="button"
-                                data-pond-clear
-                                aria-label="Kosongkan area"
-                                title="Kosongkan area"
                               >
                                 &times;
                               </button>
@@ -5781,15 +5757,20 @@
                   return findPondByName(raw);
                 };
 
-                const pondSearchText = (pond) =>
-                  [pond.name, pond.location, pond.status]
-                    .filter(Boolean)
-                    .join(" ")
-                    .toLowerCase();
-                const pondAreaMatches = (value) => {
-                  const terms = String(value || "")
-                    .trim()
+                const pondSearchNorm = (value) =>
+                  String(value || "")
                     .toLowerCase()
+                    .replace(/([a-z])(\d)/g, "$1 $2")
+                    .replace(/(\d)([a-z])/g, "$1 $2")
+                    .replace(/\d+/g, (match) => String(parseInt(match, 10)));
+                const pondSearchText = (pond) =>
+                  pondSearchNorm(
+                    [pond.name, pond.location, pond.status]
+                      .filter(Boolean)
+                      .join(" "),
+                  );
+                const pondAreaMatches = (value) => {
+                  const terms = pondSearchNorm(value)
                     .split(/\s+/)
                     .filter(Boolean);
                   const seen = new Set();
@@ -5798,7 +5779,7 @@
                     .filter((pond) => String(pond.location || "").trim())
                     .filter((pond) =>
                       terms.every((term) =>
-                        String(pond.location).toLowerCase().includes(term),
+                        pondSearchNorm(pond.location).includes(term),
                       ),
                     )
                     .filter((pond) => {
@@ -5816,9 +5797,7 @@
                     }));
                 };
                 const pondSearchMatches = (value) => {
-                  const terms = String(value || "")
-                    .trim()
-                    .toLowerCase()
+                  const terms = pondSearchNorm(value)
                     .split(/\s+/)
                     .filter(Boolean);
 
@@ -5885,9 +5864,7 @@
                     ? pondAreaMatches(input.value)
                     : grouped
                       ? (() => {
-                          const terms = String(input.value || "")
-                            .trim()
-                            .toLowerCase()
+                          const terms = pondSearchNorm(input.value)
                             .split(/\s+/)
                             .filter(Boolean);
                           return pondsList
@@ -6000,7 +5977,7 @@
                     delete input.dataset.pondSearchPickedId;
                     input.dataset.pondSearchPickedArea = area;
                     if (input.matches("[data-pond-select]")) {
-                      input.value = "";
+                      input.value = area;
                       const entry = input.closest("[data-koi-entry]");
                       const areaInput =
                         entry?.querySelector("[data-entry-area]");
@@ -6011,7 +5988,7 @@
                         );
                       }
                     } else if (input.matches("[data-edit-pond-select]")) {
-                      input.value = "";
+                      input.value = area;
                       const areaInput = editForm.querySelector(
                         "[data-edit-pond-location]",
                       );
@@ -6218,8 +6195,26 @@
                     pondInput.value = pond.location
                       ? `${pond.location} — ${pond.name}`
                       : pond.name;
-                  // a chosen pond decides the area; without a pond the typed area stays
+                  // a chosen pond decides the area; without a pond the area is the picked area row or an exactly typed area name
                   if (pond && areaInput) areaInput.value = pond.location || "";
+                  else if (areaInput) {
+                    const typed = String(pondInput.value || "").trim();
+                    const pickedArea = String(
+                      pondInput.dataset.pondSearchPickedArea || "",
+                    ).trim();
+                    const knownArea =
+                      pondsList.find(
+                        (item) =>
+                          String(item.location || "")
+                            .trim()
+                            .toLowerCase() === typed.toLowerCase(),
+                      )?.location || "";
+                    areaInput.value =
+                      pickedArea &&
+                      typed.toLowerCase() === pickedArea.toLowerCase()
+                        ? pickedArea
+                        : knownArea;
+                  }
                 };
 
                 const setEntryPond = (entry, pondIdValue) => {
@@ -6383,6 +6378,24 @@
                       : pond.name;
                   if (pondLocation) {
                     if (pond) pondLocation.value = pond.location || "";
+                    else {
+                      const typed = String(pondInput.value || "").trim();
+                      const pickedArea = String(
+                        pondInput.dataset.pondSearchPickedArea || "",
+                      ).trim();
+                      const knownArea =
+                        pondsList.find(
+                          (item) =>
+                            String(item.location || "")
+                              .trim()
+                              .toLowerCase() === typed.toLowerCase(),
+                        )?.location || "";
+                      pondLocation.value =
+                        pickedArea &&
+                        typed.toLowerCase() === pickedArea.toLowerCase()
+                          ? pickedArea
+                          : knownArea;
+                    }
                     updatePondClearVisibility(
                       pondLocation.closest(".koi-pond-search"),
                     );
@@ -6517,16 +6530,13 @@
             </div>
             <input type="hidden" name="pond_id" data-pond-id />
             <div class="koi-help-field">
+              <input type="hidden" name="area" data-entry-area />
               <div class="koi-pond-search">
                 <input class="form-control" placeholder="Tanpa lokasi" data-pond-select data-pond-search-input aria-label="Lokasi" autocomplete="off" />
                 <button class="koi-pond-clear d-none" type="button" data-pond-clear aria-label="Kosongkan lokasi" title="Kosongkan lokasi">&times;</button>
                 <div class="koi-pond-search-menu d-none" data-pond-search-menu></div>
               </div>
-              <button class="form-help" type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Pilih lokasi dari daftar, atau kosongkan untuk Tanpa lokasi" aria-label="Bantuan lokasi">!</button>
-            </div>
-            <div class="koi-help-field">
-              <input class="form-control" name="area" placeholder="Area" aria-label="Area" autocomplete="off" list="koi-area-options" data-entry-area />
-              <button class="form-help" type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Terisi otomatis dari lokasi. Boleh diisi sendiri kalau lokasi belum diketahui (lokasi dikosongkan). Area yang berbeda dari area lokasi tidak diterima" aria-label="Bantuan area">!</button>
+              <button class="form-help" type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Pilih lokasi dari daftar (baris area memilih area saja), atau kosongkan untuk Tanpa lokasi" aria-label="Bantuan lokasi">!</button>
             </div>
             <div class="koi-help-field">
               <div class="koi-variety-search">
@@ -12390,9 +12400,17 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                     if (archiveMode) rows.push(["Mode", "Arsip"]);
                     return rows;
                   };
+                  const activeFilterRows = activeFilterInfoRows();
                   const printInfo = [
                     ["Jumlah Ikan", items.length],
-                    ...activeFilterInfoRows(),
+                    ...(activeFilterRows.length
+                      ? activeFilterRows
+                      : [
+                          [
+                            "Filter Aktif",
+                            "Tidak ada filter aktif — hanya ikan terpilih",
+                          ],
+                        ]),
                   ];
                   // portrait: 3 columns x 3 rows = 9 per page; landscape: 6 columns x 3 rows = 18 per page. The grid fills the page height.
                   const buildPages = (settings) => {

@@ -712,8 +712,12 @@ const clipboardIcon = iconSvg('clipboard')
     }
 
     .pond-area-heading.has-color {
-      background: color-mix(in srgb, var(--area-color) 20%, var(--tblr-bg-surface-secondary)); border-bottom: 3px solid var(--area-color);
+      background: color-mix(in srgb, var(--area-color) 32%, var(--tblr-bg-surface-secondary)); border-bottom: 4px solid var(--area-color); border-left: 6px solid var(--area-color);
     }
+
+    .pond-area-heading[data-area-heading] { cursor: pointer; }
+    .pond-area-heading[data-area-heading]:hover, .pond-area-heading[data-area-heading].is-area-active { filter: brightness(1.15); }
+    .pond-area-heading.is-area-active { outline: 2px solid var(--area-color, var(--tblr-primary)); outline-offset: -2px; }
 
 
     .pond-card.has-area-color {
@@ -1281,6 +1285,7 @@ const clipboardIcon = iconSvg('clipboard')
       })
       return '<option value="">Pindah ke kolam...</option>' + orderedAreas(Array.from(byArea.keys())).map((area) => `
         <optgroup label="${escapeHtml(area)}">
+          ${area !== 'Tanpa Area' ? `<option value="area:${escapeHtml(encodeURIComponent(area))}" data-group-head>Area: ${escapeHtml(area)}</option>` : ''}
           ${byArea.get(area).sort((a, b) => String(a.name).localeCompare(String(b.name), 'id', { numeric: true })).map((item) => `<option value="${item.id}">${text(item.name)}</option>`).join('')}
         </optgroup>
       `).join('')
@@ -1789,6 +1794,15 @@ const clipboardIcon = iconSvg('clipboard')
       `).join('') || '<div class="list-group-item text-secondary">Belum ada area.</div>'
     }
 
+    const pondAreaAccentColors = ['#4263eb', '#1098ad', '#37b24d', '#f59f00', '#e03131', '#d6336c', '#7048e8', '#0ca678']
+    const pondAreaColor = (area) => {
+      const custom = String(areaColors[area] || '')
+      if (/^#[0-9a-f]{6}$/i.test(custom)) return custom
+      let hash = 0
+      for (let i = 0; i < String(area).length; i += 1) hash = (hash * 31 + String(area).charCodeAt(i)) >>> 0
+      return pondAreaAccentColors[hash % pondAreaAccentColors.length]
+    }
+
     const renderPonds = () => {
       dock.prune(pondsData)
       const ponds = dock.apply(sortedPonds())
@@ -1802,13 +1816,15 @@ const clipboardIcon = iconSvg('clipboard')
       const groups = groupedPonds(ponds)
       table.innerHTML = orderedAreas(Array.from(groups.keys())).map((area) => {
         const items = groups.get(area) || []
+        const accent = pondAreaColor(area)
+        const areaActive = window.__pondArea === area
         return `
-        <div class="col-12"><div class="pond-area-heading${/^#[0-9a-f]{6}$/i.test(areaColors[area] || '') ? ' has-color' : ''}"${/^#[0-9a-f]{6}$/i.test(areaColors[area] || '') ? ` style="--area-color:${areaColors[area]}"` : ''}>${escapeHtml(area)}</div></div>
+        <div class="col-12"><div class="pond-area-heading has-color${areaActive ? ' is-area-active' : ''}" style="--area-color:${accent}" data-area-heading="${escapeHtml(area)}" role="button" tabindex="0" title="${escapeHtml(areaActive ? 'Klik untuk menampilkan semua area' : `Klik untuk menampilkan hanya area ${area}`)}">${escapeHtml(area)}</div></div>
         ${items.map((item) => {
           const status = statusLabels[item.status] || { label: text(item.status), className: 'bg-secondary-lt' }
           return `
           <div class="col-sm-6 col-lg-4 col-xl-3" data-search-text="${escapeHtml(pondSearchText(item))}">
-            <div class="card h-100 pond-card${/^#[0-9a-f]{6}$/i.test(areaColors[area] || '') ? ' has-area-color' : ''}"${/^#[0-9a-f]{6}$/i.test(areaColors[area] || '') ? ` style="--area-color:${areaColors[area]}"` : ''} data-dock-id="${escapeHtml(item.id)}">
+            <div class="card h-100 pond-card has-area-color" style="--area-color:${accent}" data-dock-id="${escapeHtml(item.id)}">
               <div class="pond-card-stat" data-dock-select title="Klik untuk memilih">
                 <div class="pond-card-qty">${totalPondQty(item)}</div>
                 <div class="text-secondary small">Total Qty</div>
@@ -2072,12 +2088,16 @@ const clipboardIcon = iconSvg('clipboard')
 
     fishMoveButton.addEventListener('click', async () => {
       const pond = currentDetailPond()
-      const target = pondsData.find((item) => String(item.id) === String(fishMoveTarget.value))
+      const rawTarget = String(fishMoveTarget.value || '')
+      const isAreaTarget = rawTarget.startsWith('area:')
+      const areaName = isAreaTarget ? decodeURIComponent(rawTarget.slice(5)) : ''
+      const target = isAreaTarget ? null : pondsData.find((item) => String(item.id) === String(rawTarget))
+      const targetLabel = isAreaTarget ? `area ${areaName}` : target?.name
       const ids = Array.from(selectedFishIds)
-      if (!pond || !target || !ids.length) return
+      if (!pond || (!target && !isAreaTarget) || !ids.length) return
 
       fishMoveButton.disabled = true
-      detailMessage.textContent = `Memindahkan ${ids.length} ikan ke ${target.name}.`
+      detailMessage.textContent = `Memindahkan ${ids.length} ikan ke ${targetLabel}.`
       const failed = []
       for (let start = 0; start < ids.length; start += 5) {
         await Promise.all(ids.slice(start, start + 5).map(async (id) => {
@@ -2085,7 +2105,7 @@ const clipboardIcon = iconSvg('clipboard')
             const response = await fetch(`${apiUrl}/koi/${id}`, {
               method: 'PATCH',
               headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ pond_id: target.id }),
+              body: JSON.stringify(isAreaTarget ? { pond_id: null, area: areaName } : { pond_id: target.id }),
             })
             if (!response.ok) throw new Error('gagal')
           } catch {
@@ -2103,11 +2123,25 @@ const clipboardIcon = iconSvg('clipboard')
       if (refreshed) renderFishMoveBar(refreshed)
       const moved = ids.length - failed.length
       detailMessage.textContent = failed.length
-        ? `${moved} ikan dipindah ke ${target.name}, ${failed.length} gagal (dipilih ulang).`
-        : `${moved} ikan dipindah ke ${target.name}.`
+        ? `${moved} ikan dipindah ke ${targetLabel}, ${failed.length} gagal (dipilih ulang).`
+        : `${moved} ikan dipindah ke ${targetLabel}.`
     })
 
     document.addEventListener('click', (event) => {
+      const areaHeading = event.target.closest('[data-area-heading]')
+      if (areaHeading) {
+        const area = areaHeading.dataset.areaHeading || ''
+        const filterSelect = document.getElementById('pond-area-filter')
+        if (filterSelect) {
+          filterSelect.value = window.__pondArea === area ? '' : area
+          filterSelect.dispatchEvent(new Event('change', { bubbles: true }))
+        } else {
+          window.__pondArea = window.__pondArea === area ? '' : area
+          document.querySelector('[data-pond-search]')?.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+        return
+      }
+
       const toggle = event.target.closest('[data-bs-toggle="modal"]')
       const dismiss = event.target.closest('[data-bs-dismiss="modal"]')
 
@@ -3107,6 +3141,10 @@ const clipboardIcon = iconSvg('clipboard')
     docMoveButton.addEventListener('click', async () => {
       const target = pondsData.find((item) => String(item.id) === String(docMoveTarget.value))
       const ids = Array.from(selectedDocIds)
+      if (String(docMoveTarget.value || '').startsWith('area:')) {
+        documentationStatus.textContent = 'Dokumentasi harus berada di kolam tertentu — pilih kolam di dalam area tersebut.'
+        return
+      }
       if (!selectedPondId || !target || !ids.length) return
 
       docMoveButton.disabled = true
@@ -3365,7 +3403,7 @@ const clipboardIcon = iconSvg('clipboard')
   </script>
   <script is:inline src="/assets/pond-areas.js?v=20261107a"></script>
   <script is:inline src="/assets/pond-area-filter.js?v=20261106b"></script>
-  <script is:inline src="/assets/pond-kanban.js?v=20261106a"></script>
+  <script is:inline src="/assets/pond-kanban.js?v=20261222a"></script>
   <script is:inline src="/assets/pond-area-print.js?v=20261102a"></script>
   <script is:inline src="/assets/area-menu.js?v=20261107a"></script>
   <script is:inline src="/assets/pond-color.js?v=20261107c"></script>

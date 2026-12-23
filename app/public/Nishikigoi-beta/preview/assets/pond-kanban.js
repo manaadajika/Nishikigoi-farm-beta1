@@ -387,7 +387,7 @@ function pondKanbanBoot() {
     if (pondList) return done(pondList)
     request('GET', api('/ponds/options')).then(function (list) { pondList = list; done(list) }).catch(function (error) { say(error.message || 'Daftar kolam gagal dimuat.', true) })
   }
-  function optionsHtml(list, firstLabel) {
+  function optionsHtml(list, firstLabel, includeArea) {
     var groups = {}
     var order = []
     list.forEach(function (pond) {
@@ -396,7 +396,10 @@ function pondKanbanBoot() {
       groups[pond.location].push(pond)
     })
     return '<option value="">' + esc(firstLabel) + '</option>' + order.map(function (area) {
-      return '<optgroup label="' + esc(area) + '">' + groups[area].map(function (pond) { return '<option value="' + pond.id + '">' + esc(pond.name) + '</option>' }).join('') + '</optgroup>'
+      var areaOption = includeArea && area && area !== 'Tanpa Area'
+        ? '<option value="area:' + esc(encodeURIComponent(area)) + '" data-group-head>Area: ' + esc(area) + '</option>'
+        : ''
+      return '<optgroup label="' + esc(area) + '">' + areaOption + groups[area].map(function (pond) { return '<option value="' + pond.id + '">' + esc(pond.name) + '</option>' }).join('') + '</optgroup>'
     }).join('')
   }
   function closeForms(cardEl) {
@@ -619,7 +622,7 @@ function pondKanbanBoot() {
       withPondOptions(function (list) {
         if (moveOpen) {
           var mf = cardEl.querySelector('[data-k-moveform]')
-          mf.querySelector('[data-k-move-target]').innerHTML = optionsHtml(list, 'Pilih kolam tujuan...')
+          mf.querySelector('[data-k-move-target]').innerHTML = optionsHtml(list, 'Pilih kolam tujuan...', true)
           mf.hidden = false
         } else {
           var sf = cardEl.querySelector('[data-k-splitform]')
@@ -642,6 +645,7 @@ function pondKanbanBoot() {
     if (event.target.closest('[data-k-move-save]')) {
       var target = cardEl.querySelector('[data-k-move-target]').value
       if (!target) { say('Pilih kolam tujuan.', true); return }
+      if (String(target).indexOf('area:') === 0) { say('Kanban harus berada di kolam tertentu — pilih kolam di dalam area tersebut.', true); return }
       var moveBtn = event.target.closest('[data-k-move-save]')
       moveBtn.disabled = true
       flush()

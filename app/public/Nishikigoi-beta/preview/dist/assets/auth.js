@@ -1873,6 +1873,21 @@
     })
   }
 
+  function koiSelectSearchNorm(text) {
+    return String(text || '').toLowerCase().replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2')
+  }
+  // every word of the query must match; a number word also matches that number in the label
+  // (so "vat 5" and "vat05" both find "VAT 05"), like the pond search on the Data Kolam page
+  function koiSelectOptionMatches(option, query, groupLabel) {
+    var tokens = koiSelectSearchNorm(query).split(/\s+/).filter(Boolean)
+    if (!tokens.length) return true
+    var haystack = koiSelectSearchNorm([option.textContent, option.value, option.dataset.search || '', groupLabel || ''].join(' '))
+    var numbers = (haystack.match(/\d+/g) || []).map(Number)
+    return tokens.every(function (token) {
+      return haystack.indexOf(token) !== -1 || (/^\d+$/.test(token) && numbers.indexOf(Number(token)) !== -1)
+    })
+  }
+
   function renderKoiSelectOptions(select) {
     var state = koiSelectStates.get(select)
     if (!state) return
@@ -1927,8 +1942,8 @@
     // every match (and a second press, when all are picked, lets them go again)
     if (select.multiple && query) {
       var matching = options.filter(function (option) {
-        return option.value !== '' && !option.disabled &&
-          (option.textContent.trim().toLowerCase().indexOf(query) !== -1 || String(option.value).toLowerCase().indexOf(query) !== -1)
+        var groupLabel = option.parentElement && option.parentElement.tagName === 'OPTGROUP' ? (option.parentElement.getAttribute('label') || '') : ''
+        return option.value !== '' && !option.disabled && koiSelectOptionMatches(option, query, groupLabel)
       })
       if (matching.length) {
         var everyChosen = matching.every(function (option) { return option.selected })
@@ -1952,11 +1967,19 @@
       var label = option.textContent.trim()
       var optgroup = option.parentElement && option.parentElement.tagName === 'OPTGROUP' ? option.parentElement : null
       var groupLabel = optgroup ? (optgroup.getAttribute('label') || '').trim() : ''
-      if (query && label.toLowerCase().indexOf(query) === -1 && String(option.value).toLowerCase().indexOf(query) === -1 && String(option.dataset.search || '').toLowerCase().indexOf(query) === -1 && groupLabel.toLowerCase().indexOf(query) === -1) return
+      if (query && !koiSelectOptionMatches(option, query, groupLabel)) return
       if (optgroup && optgroup !== lastOptgroup) {
         var groupHeader = document.createElement('div')
         groupHeader.className = 'koi-native-select-optgroup'
         groupHeader.textContent = groupLabel
+        groupHeader.title = 'Tampilkan hanya ' + groupLabel
+        groupHeader.style.cursor = 'pointer'
+        groupHeader.addEventListener('click', function () {
+          if (!state.search) return
+          state.search.value = groupLabel
+          renderKoiSelectOptions(select)
+          state.search.focus()
+        })
         fragment.appendChild(groupHeader)
         lastOptgroup = optgroup
       } else if (!optgroup) {

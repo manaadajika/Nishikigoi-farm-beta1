@@ -2205,17 +2205,10 @@ const calendarIcon = iconSvg('calendar')
                 <div class="col-sm-6">
                   <label class="form-label">Lokasi</label>
                   <input type="hidden" name="pond_id" data-edit-pond-id />
+                  <input type="hidden" data-edit-pond-location />
                   <div class="koi-pond-search">
                     <input class="form-control" placeholder="Tanpa lokasi" autocomplete="off" data-edit-pond-select data-pond-search-input />
                     <button class="koi-pond-clear d-none" type="button" data-pond-clear aria-label="Kosongkan lokasi" title="Kosongkan lokasi">&times;</button>
-                    <div class="koi-pond-search-menu d-none" data-pond-search-menu></div>
-                  </div>
-                </div>
-                <div class="col-sm-6">
-                  <label class="form-label">Area</label>
-                  <div class="koi-pond-search">
-                    <input class="form-control" placeholder="Tanpa area" autocomplete="off" data-edit-pond-location data-pond-search-input />
-                    <button class="koi-pond-clear d-none" type="button" data-pond-clear aria-label="Kosongkan area" title="Kosongkan area">&times;</button>
                     <div class="koi-pond-search-menu d-none" data-pond-search-menu></div>
                   </div>
                 </div>
@@ -3789,14 +3782,15 @@ const calendarIcon = iconSvg('calendar')
       return findPondByName(raw)
     }
 
-    const pondSearchText = (pond) => [pond.name, pond.location, pond.status].filter(Boolean).join(' ').toLowerCase()
+    const pondSearchNorm = (value) => String(value || '').toLowerCase().replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z])/g, '$1 $2').replace(/\d+/g, (match) => String(parseInt(match, 10)))
+    const pondSearchText = (pond) => pondSearchNorm([pond.name, pond.location, pond.status].filter(Boolean).join(' '))
     const pondAreaMatches = (value) => {
-      const terms = String(value || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+      const terms = pondSearchNorm(value).split(/\s+/).filter(Boolean)
       const seen = new Set()
 
       return pondsList
         .filter((pond) => String(pond.location || '').trim())
-        .filter((pond) => terms.every((term) => String(pond.location).toLowerCase().includes(term)))
+        .filter((pond) => terms.every((term) => pondSearchNorm(pond.location).includes(term)))
         .filter((pond) => {
           const key = String(pond.location).trim().toLowerCase()
           if (seen.has(key)) return false
@@ -3807,7 +3801,7 @@ const calendarIcon = iconSvg('calendar')
         .map((pond) => ({ id: '', name: '', location: String(pond.location).trim(), status: '' }))
     }
     const pondSearchMatches = (value) => {
-      const terms = String(value || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+      const terms = pondSearchNorm(value).split(/\s+/).filter(Boolean)
 
       return pondsList
         .filter((pond) => terms.length === 0 || terms.every((term) => pondSearchText(pond).includes(term)))
@@ -3847,7 +3841,7 @@ const calendarIcon = iconSvg('calendar')
         ? pondAreaMatches(input.value)
         : grouped
           ? (() => {
-              const terms = String(input.value || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+              const terms = pondSearchNorm(input.value).split(/\s+/).filter(Boolean)
               return pondsList.filter((pond) => terms.length === 0 || terms.every((term) => pondSearchText(pond).includes(term))).slice(0, 120)
             })()
           : pondSearchMatches(input.value)
@@ -3918,7 +3912,7 @@ const calendarIcon = iconSvg('calendar')
         delete input.dataset.pondSearchPickedId
         input.dataset.pondSearchPickedArea = area
         if (input.matches('[data-pond-select]')) {
-          input.value = ''
+          input.value = area
           const entry = input.closest('[data-koi-entry]')
           const areaInput = entry?.querySelector('[data-entry-area]')
           if (areaInput) {
@@ -3926,7 +3920,7 @@ const calendarIcon = iconSvg('calendar')
             areaInput.dispatchEvent(new Event('input', { bubbles: true }))
           }
         } else if (input.matches('[data-edit-pond-select]')) {
-          input.value = ''
+          input.value = area
           const areaInput = editForm.querySelector('[data-edit-pond-location]')
           if (areaInput) {
             areaInput.value = area
@@ -4070,8 +4064,14 @@ const calendarIcon = iconSvg('calendar')
       pondId.value = pond ? pond.id : ''
       // show the pond paired with its area, so a name that exists in several areas stays unambiguous
       if (pond) pondInput.value = pond.location ? `${pond.location} — ${pond.name}` : pond.name
-      // a chosen pond decides the area; without a pond the typed area stays
+      // a chosen pond decides the area; without a pond the area is the picked area row or an exactly typed area name
       if (pond && areaInput) areaInput.value = pond.location || ''
+      else if (areaInput) {
+        const typed = String(pondInput.value || '').trim()
+        const pickedArea = String(pondInput.dataset.pondSearchPickedArea || '').trim()
+        const knownArea = pondsList.find((item) => String(item.location || '').trim().toLowerCase() === typed.toLowerCase())?.location || ''
+        areaInput.value = pickedArea && typed.toLowerCase() === pickedArea.toLowerCase() ? pickedArea : knownArea
+      }
     }
 
     const setEntryPond = (entry, pondIdValue) => {
@@ -4168,6 +4168,12 @@ const calendarIcon = iconSvg('calendar')
       if (pond) pondInput.value = pond.location ? `${pond.location} — ${pond.name}` : pond.name
       if (pondLocation) {
         if (pond) pondLocation.value = pond.location || ''
+        else {
+          const typed = String(pondInput.value || '').trim()
+          const pickedArea = String(pondInput.dataset.pondSearchPickedArea || '').trim()
+          const knownArea = pondsList.find((item) => String(item.location || '').trim().toLowerCase() === typed.toLowerCase())?.location || ''
+          pondLocation.value = pickedArea && typed.toLowerCase() === pickedArea.toLowerCase() ? pickedArea : knownArea
+        }
         updatePondClearVisibility(pondLocation.closest('.koi-pond-search'))
       }
     }
@@ -4288,16 +4294,13 @@ const calendarIcon = iconSvg('calendar')
             </div>
             <input type="hidden" name="pond_id" data-pond-id />
             <div class="koi-help-field">
+              <input type="hidden" name="area" data-entry-area />
               <div class="koi-pond-search">
                 <input class="form-control" placeholder="Tanpa lokasi" data-pond-select data-pond-search-input aria-label="Lokasi" autocomplete="off" />
                 <button class="koi-pond-clear d-none" type="button" data-pond-clear aria-label="Kosongkan lokasi" title="Kosongkan lokasi">&times;</button>
                 <div class="koi-pond-search-menu d-none" data-pond-search-menu></div>
               </div>
-              <button class="form-help" type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Pilih lokasi dari daftar, atau kosongkan untuk Tanpa lokasi" aria-label="Bantuan lokasi">!</button>
-            </div>
-            <div class="koi-help-field">
-              <input class="form-control" name="area" placeholder="Area" aria-label="Area" autocomplete="off" list="koi-area-options" data-entry-area />
-              <button class="form-help" type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Terisi otomatis dari lokasi. Boleh diisi sendiri kalau lokasi belum diketahui (lokasi dikosongkan). Area yang berbeda dari area lokasi tidak diterima" aria-label="Bantuan area">!</button>
+              <button class="form-help" type="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="Pilih lokasi dari daftar (baris area memilih area saja), atau kosongkan untuk Tanpa lokasi" aria-label="Bantuan lokasi">!</button>
             </div>
             <div class="koi-help-field">
               <div class="koi-variety-search">
@@ -8181,7 +8184,8 @@ items.forEach((item) => {
         if (archiveMode) rows.push(['Mode', 'Arsip'])
         return rows
       }
-      const printInfo = [['Jumlah Ikan', items.length], ...activeFilterInfoRows()]
+      const activeFilterRows = activeFilterInfoRows()
+      const printInfo = [['Jumlah Ikan', items.length], ...(activeFilterRows.length ? activeFilterRows : [['Filter Aktif', 'Tidak ada filter aktif — hanya ikan terpilih']])]
       // portrait: 3 columns x 3 rows = 9 per page; landscape: 6 columns x 3 rows = 18 per page. The grid fills the page height.
       const buildPages = (settings) => {
         // Tinggi kertas kosong/0 (otomatis): semua ikan terpilih dalam SATU halaman panjang, tanpa dipecah per 9 atau 18
