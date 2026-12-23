@@ -2464,9 +2464,15 @@
                       </div>
                       <div class="koi-empty-links">
                         Format rename gambar:
-                        <code>+ size - 40 • jenis - Showa</code> (data baru) atau
-                        <code>=KODE • size - 43 • catatan - sehat</code> (update
-                        &amp; tambah progress). Pemisah field: <code>•</code>.
+                        <code>+ • size=40 • jenis=Showa • sex=Female • lokasi=Konkret 03 • sesi=BR260905</code>
+                        (data baru),
+                        <code>=26QUBZ • size=75 • catatan=sehat</code> (update
+                        &amp; tambah progress), atau shorthand
+                        <code>+ • 40 • Showa • Female</code>. Pemisah field:
+                        <code>•</code>, pemisah key–value: <code>=</code>. Format
+                        lama <code>size - 40</code> tetap terbaca. Pada Unggah
+                        Folder, field bersama boleh ditulis di nama folder
+                        induk dan diwarisi semua file di dalamnya.
                         Belum punya Excel? Unduh
                         <button
                           type="button"
@@ -7036,14 +7042,18 @@
 
                 const renameFieldAliases = {
                   size: "current_length_cm",
+                  s: "current_length_cm",
                   ukuran: "current_length_cm",
                   cm: "current_length_cm",
                   length: "current_length_cm",
                   current_length_cm: "current_length_cm",
                   jenis: "variety",
+                  v: "variety",
+                  var: "variety",
                   variety: "variety",
                   varietas: "variety",
                   status: "status",
+                  st: "status",
                   bloodline: "bloodline",
                   bl: "bloodline",
                   gender: "gender",
@@ -7051,16 +7061,20 @@
                   kelamin: "gender",
                   jk: "gender",
                   nama: "name",
+                  nm: "name",
+                  own: "breeder",
                   name: "name",
                   kode: "code",
                   code: "code",
                   lokasi: "pond_name",
+                  lok: "pond_name",
                   pond: "pond_name",
                   kolam: "pond_name",
                   pond_name: "pond_name",
                   area: "area",
                   location: "area",
                   catatan: "notes",
+                  cat: "notes",
                   notes: "notes",
                   note: "notes",
                   breeder: "breeder",
@@ -7069,82 +7083,192 @@
                   ternakan: "farm_name",
                   farm_name: "farm_name",
                   harga_beli: "purchase_price",
+                  h_beli: "purchase_price",
+                  hb: "purchase_price",
                   purchase_price: "purchase_price",
                   beli: "purchase_price",
                   harga_jual: "sale_price",
+                  h_jual: "sale_price",
+                  hj: "sale_price",
                   sale_price: "sale_price",
                   jual: "sale_price",
                   tanggal_lahir: "birth_date",
+                  tgl_lahir: "birth_date",
                   birth_date: "birth_date",
                   lahir: "birth_date",
                   tanggal_beli: "purchase_date",
+                  tgl_beli: "purchase_date",
                   purchase_date: "purchase_date",
                   indukan: "parent_info",
                   parent: "parent_info",
                   parent_info: "parent_info",
                   breeding: "parent_info",
+                  sesi: "parent_info",
+                  br: "parent_info",
+                  batch: "parent_info",
+                  sesi_breeding: "parent_info",
+                  kode_batch: "parent_info",
+                  induk_f: "parent_female",
+                  if: "parent_female",
+                  induk_m: "parent_male",
+                  im: "parent_male",
+                  typ: "parent_type",
                   tipe: "parent_type",
                   type: "parent_type",
                   parent_type: "parent_type",
                 };
 
-                const parseRenameFilename = (fileName) => {
-                  // Always use only the image basename (never the parent folder name)
-                  const base = String(fileName || "")
-                    .split(/[\\/]/)
-                    .pop()
-                    .replace(/\.[^.]+$/, "")
-                    .trim();
-                  if (!base) return { mode: "plain", code: "", fields: {} };
-                  const isNew = base.startsWith("+");
-                  const isUpdate = base.startsWith("=");
-                  const body = isNew || isUpdate ? base.slice(1).trim() : base;
-                  const parts = body
-                    .split("•")
-                    .map((part) => part.trim())
-                    .filter(Boolean);
-                  const fields = {};
-                  let code = "";
-
-                  parts.forEach((part, index) => {
-                    const separatorIdx = part.indexOf(" - ");
-                    const colonIdx = separatorIdx < 0 ? part.indexOf(":") : -1;
-                    const fieldSeparatorIdx =
-                      separatorIdx >= 0 ? separatorIdx : colonIdx;
-                    if (fieldSeparatorIdx > 0) {
-                      const rawKey = part
-                        .slice(0, fieldSeparatorIdx)
-                        .trim()
-                        .toLowerCase()
-                        .replace(/\s+/g, "_");
-                      const rawValue = part
-                        .slice(fieldSeparatorIdx + (separatorIdx >= 0 ? 3 : 1))
-                        .trim();
-                      const field = renameFieldAliases[rawKey];
-                      if (field && rawValue !== "") {
-                        fields[field] =
-                          field === "notes" && fields.notes
-                            ? `${fields.notes}\n${rawValue}`
-                            : rawValue;
+                const parseRenameFilename = (fileName, folderName = "") => {
+                  const sexLike = (value) =>
+                    /^(female|male|unknown|f|m|u|betina|jantan)$/i.test(
+                      String(value || "").trim(),
+                    );
+                  const parseName = (rawValue, isFolderName, hasFolder) => {
+                    const base = String(rawValue || "")
+                      .split(/[\\/]/)
+                      .pop()
+                      .replace(/\.[^.]+$/, "")
+                      .trim();
+                    if (!base)
+                      return { mode: "plain", code: "", fields: {} };
+                    const isNew = base.startsWith("+");
+                    const isUpdate = base.startsWith("=");
+                    const body = isNew || isUpdate ? base.slice(1).trim() : base;
+                    const parts = body
+                      .split("•")
+                      .map((part) => part.trim())
+                      .filter(Boolean);
+                    const fields = {};
+                    let code = "";
+                    let positionalIndex = 0;
+                    parts.forEach((part, index) => {
+                      if (
+                        hasFolder &&
+                        !isFolderName &&
+                        index === 0 &&
+                        /^\d+$/.test(part) &&
+                        parts[1] &&
+                        /^(\d+(?:[.,]\d+)?)\s*(?:cm)?$/i.test(parts[1])
+                      ) {
+                        return;
                       }
-                      return;
-                    }
-                    // Segmen pertama setelah "=" adalah kode ikan tujuan.
-                    if (isUpdate && index === 0 && !code) {
-                      code = part.trim().toUpperCase();
-                      return;
-                    }
-                    // Bare size shorthand (e.g., "50cm" or "43 cm")
-                    const sizeMatch = /^(\d+(?:[.,]\d+)?)\s*cm$/i.exec(part);
-                    if (sizeMatch) {
-                      fields.current_length_cm = sizeMatch[1].replace(",", ".");
-                    }
-                  });
-
+                      const eqIdx = part.indexOf("=");
+                      const dashIdx = part.indexOf(" - ");
+                      const colonIdx = part.indexOf(":");
+                      let separatorIdx = -1;
+                      let separatorLength = 0;
+                      if (
+                        eqIdx > 0 &&
+                        (dashIdx < 0 || eqIdx < dashIdx) &&
+                        (colonIdx < 0 || eqIdx < colonIdx)
+                      ) {
+                        separatorIdx = eqIdx;
+                        separatorLength = 1;
+                      } else if (dashIdx > 0) {
+                        separatorIdx = dashIdx;
+                        separatorLength = 3;
+                      } else if (colonIdx > 0) {
+                        separatorIdx = colonIdx;
+                        separatorLength = 1;
+                      }
+                      if (separatorIdx > 0) {
+                        const rawKey = part
+                          .slice(0, separatorIdx)
+                          .trim()
+                          .toLowerCase()
+                          .replace(/\s+/g, "_");
+                        const rawValue = part
+                          .slice(separatorIdx + separatorLength)
+                          .trim();
+                        const field = renameFieldAliases[rawKey];
+                        if (field && rawValue !== "") {
+                          fields[field] =
+                            field === "notes" && fields.notes
+                              ? `${fields.notes}\n${rawValue}`
+                              : rawValue;
+                        }
+                        return;
+                      }
+                      if (isUpdate && index === 0 && !code) {
+                        code = part.trim().toUpperCase();
+                        return;
+                      }
+                      const bareNumber =
+                        /^(\d+(?:[.,]\d+)?)\s*(?:cm)?$/i.exec(part);
+                      if (
+                        isUpdate &&
+                        bareNumber &&
+                        !fields.current_length_cm
+                      ) {
+                        fields.current_length_cm = bareNumber[1].replace(
+                          ",",
+                          ".",
+                        );
+                        return;
+                      }
+                      if (
+                        (isNew || hasFolder) &&
+                        positionalIndex === 0 &&
+                        bareNumber &&
+                        !fields.current_length_cm
+                      ) {
+                        fields.current_length_cm = bareNumber[1].replace(
+                          ",",
+                          ".",
+                        );
+                        positionalIndex = 1;
+                        return;
+                      }
+                      if (
+                        (isNew || hasFolder) &&
+                        positionalIndex === 1 &&
+                        !fields.variety &&
+                        !sexLike(part)
+                      ) {
+                        fields.variety = part;
+                        positionalIndex = 2;
+                        return;
+                      }
+                      if (
+                        (isNew || hasFolder) &&
+                        positionalIndex <= 2 &&
+                        sexLike(part) &&
+                        !fields.gender
+                      ) {
+                        fields.gender = part;
+                        positionalIndex = 3;
+                        return;
+                      }
+                      const sizeMatch =
+                        /^(\d+(?:[.,]\d+)?)\s*cm$/i.exec(part);
+                      if (sizeMatch) {
+                        fields.current_length_cm = sizeMatch[1].replace(
+                          ",",
+                          ".",
+                        );
+                      }
+                    });
+                    return {
+                      mode: isUpdate ? "update" : isNew ? "new" : "plain",
+                      code,
+                      fields,
+                    };
+                  };
+                  const folderRaw = String(folderName || "").trim();
+                  const fileParsed = parseName(
+                    fileName,
+                    false,
+                    Boolean(folderRaw),
+                  );
+                  if (!folderRaw) return fileParsed;
+                  const folderParsed = parseName(folderRaw, true, false);
                   return {
-                    mode: isUpdate ? "update" : isNew ? "new" : "plain",
-                    code,
-                    fields,
+                    mode:
+                      fileParsed.mode !== "plain"
+                        ? fileParsed.mode
+                        : folderParsed.mode,
+                    code: fileParsed.code || folderParsed.code,
+                    fields: { ...folderParsed.fields, ...fileParsed.fields },
                   };
                 };
 
@@ -7206,7 +7330,12 @@
                       return;
                     }
                     if (field === "pond_name") {
-                      const pond = findPondByNameOrArea(value, fields.area);
+                      let pond = findPondByNameOrArea(value, fields.area);
+                      if (!pond) {
+                        const pair = value.split(/\s+[-—–]\s+/);
+                        if (pair.length === 2)
+                          pond = findPondByNameOrArea(pair[1], pair[0]);
+                      }
                       if (pond) setEntryPond(entry, pond.id);
                       else setEntryValue(entry, "pond_name", value);
                       return;
@@ -7215,17 +7344,25 @@
                       setEntryValue(entry, "area", value);
                       return;
                     }
+                    if (field === "parent_female" || field === "parent_male") {
+                      return;
+                    }
+                    if (field === "parent_info") {
+                      setEntryValue(entry, field, value);
+                      updateEntryParentPreview(entry);
+                      return;
+                    }
                     if (field === "notes") {
                       // Append new note on a new line so existing notes are never deleted
                       const notesEl = entry.querySelector('[name="notes"]');
                       if (notesEl) {
                         const oldText = String(notesEl.value || "").trim();
-                        notesEl.value =
-                          isExisting && oldText
-                            ? `${oldText}\n${value}`
-                            : oldText
-                              ? `${oldText}\n${value}`
-                              : value;
+                        const now = new Date();
+                        const todayText = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                        const noteText = isExisting ? `[${todayText}] ${value}` : value;
+                        notesEl.value = oldText
+                          ? `${oldText}\n${noteText}`
+                          : noteText;
                       }
                       return;
                     }
@@ -7235,6 +7372,27 @@
                     }
                     setEntryValue(entry, field, value);
                   });
+                  if (fields.parent_female || fields.parent_male) {
+                    const parentInput =
+                      entry.querySelector('[name="parent_info"]');
+                    if (parentInput) {
+                      const current = parseParentInfoParts(parentInput.value);
+                      const female = String(
+                        fields.parent_female || current.female || "",
+                      ).trim();
+                      const male = String(
+                        fields.parent_male || current.male || "",
+                      ).trim();
+                      if (female || male) {
+                        parentInput.value = buildParentInfoFromParts(
+                          current.parent,
+                          female,
+                          male,
+                        );
+                        updateEntryParentPreview(entry);
+                      }
+                    }
+                  }
                 };
 
                 const uploadBulkImages = async (files) => {
@@ -7265,7 +7423,13 @@
                   try {
                     const parsedFiles = imageFiles.map((file) => ({
                       file,
-                      parsed: parseRenameFilename(file.name),
+                      parsed: parseRenameFilename(
+                        file.name,
+                        String(file.webkitRelativePath || "")
+                          .split(/[\\/]/)
+                          .slice(0, -1)
+                          .pop() || "",
+                      ),
                     }));
                     const updateCodes = [
                       ...new Set(
@@ -11340,7 +11504,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                   code: "Kosongkan untuk ikan BARU. Isi Kode Koi yang sudah ada (contoh 26RLZI) untuk memperbarui ikan itu; kolom lain yang dikosongkan = data lama tetap dipakai.",
                   name: "Opsional. Nama ikan.",
                   pond_name:
-                    "Nama lokasi persis seperti di Data Kolam, contoh Konkret 01. Kosongkan = Tanpa lokasi.",
+                    "Nama lokasi persis seperti di Data Kolam, contoh Konkret 01. Kalau nama yang sama ada di beberapa area, isi juga kolom Area agar kolam yang benar dipilih. Kosongkan = Tanpa lokasi.",
                   area: "Opsional. Terisi otomatis dari Lokasi kalau Lokasi diisi; kalau diisi sendiri harus sama dengan area lokasi itu. Boleh diisi tanpa Lokasi kalau hanya tahu areanya, contoh Outdoor.",
                   variety: "Nama variety, contoh Kohaku, Showa, Tancho Kujaku.",
                   bloodline: "Opsional.",
@@ -11348,11 +11512,11 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                     "Opsional. Nama ternakan, contoh Momotaro Koi Farm.",
                   breeder: "Opsional. Nama owner.",
                   parent_info:
-                    "OTOMATIS: isi kode batch breeding yang terdaftar, contoh BR260903, lalu kosongkan Indukan Female dan Male (betina diambil dari sesi, jantan = mix). Kosongkan kolom ini kalau indukan diisi manual.",
+                    "OTOMATIS: isi kode batch breeding yang terdaftar, contoh BR260903 (label sesi lengkap seperti BR260905 - test1 juga diterima), lalu kosongkan Indukan Female dan Male (betina diambil dari sesi, jantan = mix; Bloodline mengikuti sesi male khusus bila ada). Kosongkan kolom ini kalau indukan diisi manual.",
                   parent_female:
                     "Kosongkan kalau Sesi breeding diisi (otomatis dari sesi). MANUAL (Sesi breeding kosong): isi Kode Koi indukan betina yang ada di Data Ikan, contoh 26RLZI.",
                   parent_male:
-                    "Kosongkan kalau Sesi breeding diisi (otomatis mix). MANUAL (Sesi breeding kosong): isi Kode Koi indukan jantan yang ada di Data Ikan, contoh 263TNQ, atau tulis mix.",
+                    "Kosongkan kalau Sesi breeding diisi (otomatis mix). MANUAL (Sesi breeding kosong): isi Kode Koi indukan jantan yang ada di Data Ikan, contoh 263TNQ, atau tulis mix. Male dengan nama sesi khusus di Breeding membuat Bloodline mengikuti nama sesi khusus male itu.",
                   gender:
                     "Isi salah satu: unknown, male, female (huruf U, M, F atau jantan / betina juga diterima, huruf besar/kecil bebas). Kosong = unknown.",
                   parent_type:
