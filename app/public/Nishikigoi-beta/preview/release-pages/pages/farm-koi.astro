@@ -2447,6 +2447,11 @@ const calendarIcon = iconSvg('calendar')
     const addFormTitle = document.querySelector('[data-koi-form-title]')
     const openAddButton = document.querySelector('[data-open-add-koi]')
     const editModalElement = document.querySelector('#edit-koi-modal')
+    editModalElement.addEventListener('hidden.bs.modal', () => {
+      closeParentSearchMenus()
+      closePondSearchMenus()
+      closeVarietySearchMenus()
+    })
     const editForm = document.querySelector('[data-edit-koi-form]')
     const editErrorBox = document.querySelector('[data-edit-koi-error]')
     const editSubmitButton = document.querySelector('[data-edit-koi-submit]')
@@ -3172,6 +3177,34 @@ const calendarIcon = iconSvg('calendar')
     }
     const positionFloatingSearchMenu = (input, menu) => {
       menu._floatingInput = input
+      input._floatingMenu = menu
+      // Move the menu to <body> so position: fixed is measured against the real viewport,
+      // not a transformed/scrolling modal ancestor (which made the menu drift on HP).
+      if (menu.parentElement !== document.body) {
+        document.body.appendChild(menu)
+      }
+      if (!menu._floatingClickBound) {
+        menu._floatingClickBound = true
+        menu.addEventListener('click', (event) => {
+          // The menu lives outside the form containers now, so stop the click here and
+          // route picks to the same handlers as before.
+          event.stopPropagation()
+          const parentPick = event.target.closest('[data-parent-search-pick]')
+          if (parentPick) {
+            pickParentSearchItem(parentPick)
+            return
+          }
+          const pondPick = event.target.closest('[data-pond-search-pick]')
+          if (pondPick) {
+            pickPondSearchItem(pondPick)
+            return
+          }
+          const varietyPick = event.target.closest('[data-variety-search-pick]')
+          if (varietyPick) {
+            pickVarietySearchItem(varietyPick)
+          }
+        })
+      }
       if (!menu._floatingFollow) {
         menu._floatingFollow = true
         const followFloatingMenu = () => {
@@ -3199,10 +3232,8 @@ const calendarIcon = iconSvg('calendar')
       const rect = input.getBoundingClientRect()
       menu._floatingLastRect = { top: rect.top, left: rect.left, width: rect.width, bottom: rect.bottom }
       const gap = 6
-      const vv = window.visualViewport
-      const viewportWidth = vv ? vv.width : window.innerWidth
-      const viewportHeight = vv ? (vv.offsetTop + vv.height) : window.innerHeight
-      const viewportTop = vv ? vv.offsetTop : 0
+      const viewportWidth = window.innerWidth
+      const viewportHeight = window.innerHeight
       const width = Math.max(rect.width, 260)
       const left = Math.min(Math.max(gap, rect.left), Math.max(gap, viewportWidth - width - gap))
       const roomBelow = viewportHeight - rect.bottom - gap
@@ -3217,17 +3248,20 @@ const calendarIcon = iconSvg('calendar')
       menu.style.maxHeight = `${maxHeight}px`
       menu.style.margin = '0'
       menu.style.zIndex = '5200'
+      menu.style.bottom = 'auto'
       if (openAbove) {
-        menu.style.top = 'auto'
-        menu.style.bottom = `${Math.max(gap, window.innerHeight - rect.top + gap)}px`
+        const menuHeight = Math.min(menu.scrollHeight || maxHeight, maxHeight)
+        menu.style.top = `${Math.max(gap, rect.top - gap - menuHeight)}px`
       } else {
         menu.style.top = `${rect.bottom + gap}px`
-        menu.style.bottom = 'auto'
       }
     }
     const closeParentSearchMenus = (exceptInput = null) => {
+      const exceptMenu = exceptInput
+        ? (exceptInput.closest('.koi-parent-search')?.querySelector('[data-parent-search-menu]') || exceptInput._floatingMenu || null)
+        : null
       document.querySelectorAll('[data-parent-search-menu]').forEach((menu) => {
-        if (exceptInput && menu === exceptInput.closest('.koi-parent-search')?.querySelector('[data-parent-search-menu]')) {
+        if (exceptMenu && menu === exceptMenu) {
           return
         }
 
@@ -3253,7 +3287,7 @@ const calendarIcon = iconSvg('calendar')
       return selectedBreederLabel(shortcut.breeding, typedMale || maleValue, shortcut.female)
     }
     const pickParentSearchItem = (button) => {
-      const input = button.closest('.koi-parent-search')?.querySelector('[data-parent-search-input]')
+      const input = button.closest('[data-parent-search-menu]')?._floatingInput || button.closest('.koi-parent-search')?.querySelector('[data-parent-search-input]')
       const breeding = breedingItems.find((item) => String(item.id) === String(button.dataset.parentSearchPick))
 
       if (!input || !breeding) {
@@ -3863,8 +3897,11 @@ const calendarIcon = iconSvg('calendar')
       button.classList.toggle('d-none', !String(input.value || '').trim())
     }
     const closePondSearchMenus = (exceptInput = null) => {
+      const exceptMenu = exceptInput
+        ? (exceptInput.closest('.koi-pond-search')?.querySelector('[data-pond-search-menu]') || exceptInput._floatingMenu || null)
+        : null
       document.querySelectorAll('[data-pond-search-menu]').forEach((menu) => {
-        if (exceptInput && menu === exceptInput.closest('.koi-pond-search')?.querySelector('[data-pond-search-menu]')) {
+        if (exceptMenu && menu === exceptMenu) {
           return
         }
 
@@ -3946,7 +3983,7 @@ const calendarIcon = iconSvg('calendar')
       updatePondClearVisibility(input.closest('.koi-pond-search'))
     }
     const pickPondSearchItem = (button) => {
-      const input = button.closest('.koi-pond-search')?.querySelector('[data-pond-search-input]')
+      const input = button.closest('[data-pond-search-menu]')?._floatingInput || button.closest('.koi-pond-search')?.querySelector('[data-pond-search-input]')
 
       if (!input) {
         return
@@ -4048,8 +4085,11 @@ const calendarIcon = iconSvg('calendar')
     }
 
     const closeVarietySearchMenus = (exceptInput = null) => {
+      const exceptMenu = exceptInput
+        ? (exceptInput.closest('.koi-variety-search')?.querySelector('[data-variety-search-menu]') || exceptInput._floatingMenu || null)
+        : null
       document.querySelectorAll('[data-variety-search-menu]').forEach((menu) => {
-        if (exceptInput && menu === exceptInput.closest('.koi-variety-search')?.querySelector('[data-variety-search-menu]')) {
+        if (exceptMenu && menu === exceptMenu) {
           return
         }
 
@@ -4089,7 +4129,7 @@ const calendarIcon = iconSvg('calendar')
       positionFloatingSearchMenu(input, menu)
     }
     const pickVarietySearchItem = (button) => {
-      const input = button.closest('.koi-variety-search')?.querySelector('[data-variety-search-input]')
+      const input = button.closest('[data-variety-search-menu]')?._floatingInput || button.closest('.koi-variety-search')?.querySelector('[data-variety-search-input]')
 
       if (!input) {
         return
@@ -5440,6 +5480,9 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
     }
     modalElement.addEventListener('hidden.bs.modal', () => {
       if (serverBulkIds.length) setServerBulkMode(false)
+      closeParentSearchMenus()
+      closePondSearchMenus()
+      closeVarietySearchMenus()
     })
     const openMassActionPopup = () => {
       const ids = [...selectedKoiIds].map(String)
