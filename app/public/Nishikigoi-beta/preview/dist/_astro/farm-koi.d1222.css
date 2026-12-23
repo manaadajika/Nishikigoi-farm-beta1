@@ -5,3 +5,5 @@
 #edit-koi-modal .modal-body .form-check{gap:.55rem}#edit-koi-modal .modal-body .form-check .form-check-input{margin:0;flex:0 0 auto}
 .koi-entry-selectgroup .form-selectgroup-label{gap:.55rem}
 #edit-koi-modal .modal-body .form-check{padding-left:0}
+
+#edit-koi-modal .modal-body .form-check{padding-left:0!important;gap:.65rem!important;display:flex!important;align-items:center!important}#edit-koi-modal .modal-body .form-check .form-check-input{float:none!important;margin:0 .6rem 0 0!important;flex:0 0 auto!important}

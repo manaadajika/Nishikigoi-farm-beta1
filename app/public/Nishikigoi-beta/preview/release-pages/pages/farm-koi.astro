@@ -1887,7 +1887,7 @@ const calendarIcon = iconSvg('calendar')
       #edit-koi-modal .koi-edit-history { order: 3; grid-column: 1 / -1; }
       /* the Indukan tick has the same height as the fields beside it, so the row lines up */
       #edit-koi-modal .modal-body .form-check { min-height: 2.5rem; display: flex; align-items: center; gap: .55rem; margin: 0; padding-left: 0; }
-      #edit-koi-modal .modal-body .form-check .form-check-input { margin: 0 .55rem 0 0; flex: 0 0 auto; }
+      #edit-koi-modal .modal-body .form-check .form-check-input { margin: 0; flex: 0 0 auto; }
     }
     
     /* ---- Formulir Tambah Ikan (entry grid): the field name is a small caption above the field, outside the box ---- */
@@ -3113,7 +3113,7 @@ const calendarIcon = iconSvg('calendar')
     }
     const parentEntryText = (item, side) => parentEntriesOf(item, side).map(parentLabel).filter((label) => !/^ID /.test(label)).join(', ')
     const renderParentSearchMenu = (input) => {
-      const menu = input.closest('.koi-parent-search')?.querySelector('[data-parent-search-menu]')
+      const menu = input.closest('.koi-parent-search')?.querySelector('[data-parent-search-menu]') || (input._floatingMenu?.dataset?.parentSearchMenu !== undefined ? input._floatingMenu : null)
 
       if (!menu) {
         return
@@ -3179,12 +3179,7 @@ const calendarIcon = iconSvg('calendar')
             menu._floatingFollow = false
             return
           }
-          const currentRect = menu._floatingInput.getBoundingClientRect()
-          const lastRect = menu._floatingLastRect
-          if (!lastRect || Math.abs(currentRect.top - lastRect.top) > 1 || Math.abs(currentRect.left - lastRect.left) > 1 || Math.abs(currentRect.width - lastRect.width) > 1) {
-            menu._floatingLastRect = { top: currentRect.top, left: currentRect.left, width: currentRect.width }
-            positionFloatingSearchMenu(menu._floatingInput, menu)
-          }
+          positionFloatingSearchMenu(menu._floatingInput, menu)
           requestAnimationFrame(followFloatingMenu)
         }
         requestAnimationFrame(followFloatingMenu)
@@ -3196,12 +3191,18 @@ const calendarIcon = iconSvg('calendar')
         })
         window.addEventListener('scroll', repositionOpenMenus, { capture: true, passive: true })
         window.addEventListener('resize', repositionOpenMenus)
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', repositionOpenMenus)
+          window.visualViewport.addEventListener('scroll', repositionOpenMenus)
+        }
       }
       const rect = input.getBoundingClientRect()
-      menu._floatingLastRect = { top: rect.top, left: rect.left, width: rect.width }
+      menu._floatingLastRect = { top: rect.top, left: rect.left, width: rect.width, bottom: rect.bottom }
       const gap = 6
-      const viewportWidth = window.innerWidth
-      const viewportHeight = window.innerHeight
+      const vv = window.visualViewport
+      const viewportWidth = vv ? vv.width : window.innerWidth
+      const viewportHeight = vv ? (vv.offsetTop + vv.height) : window.innerHeight
+      const viewportTop = vv ? vv.offsetTop : 0
       const width = Math.max(rect.width, 260)
       const left = Math.min(Math.max(gap, rect.left), Math.max(gap, viewportWidth - width - gap))
       const roomBelow = viewportHeight - rect.bottom - gap
@@ -3209,32 +3210,20 @@ const calendarIcon = iconSvg('calendar')
       const openAbove = roomBelow < 180 && roomAbove > roomBelow
       const maxHeight = Math.max(120, Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap))
 
-      // A transformed ancestor (the modal dialog) becomes the containing block for fixed
-      // descendants, so viewport coordinates must be made relative to it or the menu lands
-      // offset from its field (visible on HP modals).
-      let fixedOffsetTop = 0
-      let fixedOffsetLeft = 0
-      for (let node = menu.parentElement; node && node !== document.body; node = node.parentElement) {
-        const transform = window.getComputedStyle(node).transform
-        if (transform && transform !== 'none') {
-          const ancestorRect = node.getBoundingClientRect()
-          fixedOffsetTop = ancestorRect.top
-          fixedOffsetLeft = ancestorRect.left
-          break
-        }
-      }
-      const desiredTop = openAbove
-        ? Math.max(gap, rect.top - gap - menu.scrollHeight)
-        : rect.bottom + gap
-
       menu.style.position = 'fixed'
-      menu.style.left = `${left - fixedOffsetLeft}px`
+      menu.style.left = `${left}px`
       menu.style.right = 'auto'
-      menu.style.top = `${desiredTop - fixedOffsetTop}px`
-      menu.style.bottom = 'auto'
       menu.style.width = `${width}px`
       menu.style.maxHeight = `${maxHeight}px`
+      menu.style.margin = '0'
       menu.style.zIndex = '5200'
+      if (openAbove) {
+        menu.style.top = 'auto'
+        menu.style.bottom = `${Math.max(gap, window.innerHeight - rect.top + gap)}px`
+      } else {
+        menu.style.top = `${rect.bottom + gap}px`
+        menu.style.bottom = 'auto'
+      }
     }
     const closeParentSearchMenus = (exceptInput = null) => {
       document.querySelectorAll('[data-parent-search-menu]').forEach((menu) => {
@@ -3883,7 +3872,7 @@ const calendarIcon = iconSvg('calendar')
       })
     }
     const renderPondSearchMenu = (input) => {
-      const menu = input.closest('.koi-pond-search')?.querySelector('[data-pond-search-menu]')
+      const menu = input.closest('.koi-pond-search')?.querySelector('[data-pond-search-menu]') || (input._floatingMenu?.dataset?.pondSearchMenu !== undefined ? input._floatingMenu : null)
 
       if (!menu) {
         return
@@ -4077,7 +4066,7 @@ const calendarIcon = iconSvg('calendar')
         .slice(0, 18)
     }
     const renderVarietySearchMenu = (input) => {
-      const menu = input.closest('.koi-variety-search')?.querySelector('[data-variety-search-menu]')
+      const menu = input.closest('.koi-variety-search')?.querySelector('[data-variety-search-menu]') || (input._floatingMenu?.dataset?.varietySearchMenu !== undefined ? input._floatingMenu : null)
 
       if (!menu) {
         return
