@@ -4,3 +4,4 @@
 .koi-session-locked{opacity:.55;color:var(--tblr-secondary)!important}.koi-help-field:has(.koi-session-locked) .koi-field-clear{opacity:.35;pointer-events:none}
 #edit-koi-modal .modal-body .form-check{gap:.55rem}#edit-koi-modal .modal-body .form-check .form-check-input{margin:0;flex:0 0 auto}
 .koi-entry-selectgroup .form-selectgroup-label{gap:.55rem}
+#edit-koi-modal .modal-body .form-check{padding-left:0}

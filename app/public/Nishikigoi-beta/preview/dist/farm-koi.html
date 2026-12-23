@@ -4566,6 +4566,39 @@
                     .join(", ");
                 const positionFloatingSearchMenu = (input, menu) => {
                   menu._floatingInput = input;
+                  if (!menu._floatingFollow) {
+                    menu._floatingFollow = true;
+                    const followFloatingMenu = () => {
+                      if (
+                        menu.classList.contains("d-none") ||
+                        !menu._floatingInput
+                      ) {
+                        menu._floatingFollow = false;
+                        return;
+                      }
+                      const currentRect =
+                        menu._floatingInput.getBoundingClientRect();
+                      const lastRect = menu._floatingLastRect;
+                      if (
+                        !lastRect ||
+                        Math.abs(currentRect.top - lastRect.top) > 1 ||
+                        Math.abs(currentRect.left - lastRect.left) > 1 ||
+                        Math.abs(currentRect.width - lastRect.width) > 1
+                      ) {
+                        menu._floatingLastRect = {
+                          top: currentRect.top,
+                          left: currentRect.left,
+                          width: currentRect.width,
+                        };
+                        positionFloatingSearchMenu(
+                          menu._floatingInput,
+                          menu,
+                        );
+                      }
+                      requestAnimationFrame(followFloatingMenu);
+                    };
+                    requestAnimationFrame(followFloatingMenu);
+                  }
                   if (!positionFloatingSearchMenu._scrollBound) {
                     positionFloatingSearchMenu._scrollBound = true;
                     const repositionOpenMenus = () =>
@@ -4587,6 +4620,11 @@
                     window.addEventListener("resize", repositionOpenMenus);
                   }
                   const rect = input.getBoundingClientRect();
+                  menu._floatingLastRect = {
+                    top: rect.top,
+                    left: rect.left,
+                    width: rect.width,
+                  };
                   const gap = 6;
                   const viewportWidth = window.innerWidth;
                   const viewportHeight = window.innerHeight;
