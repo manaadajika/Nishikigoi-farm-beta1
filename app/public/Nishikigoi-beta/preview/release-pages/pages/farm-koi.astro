@@ -770,6 +770,17 @@ const calendarIcon = iconSvg('calendar')
       padding: .45rem .75rem;
     }
 
+    /* Bloodline/Ternakan locked by a breeding session: visibly greyed and not editable */
+    .koi-session-locked {
+      opacity: .55;
+      color: var(--tblr-secondary) !important;
+    }
+
+    .koi-help-field:has(.koi-session-locked) .koi-field-clear {
+      opacity: .35;
+      pointer-events: none;
+    }
+
     .koi-entry-gender-field,
     .koi-edit-gender-field {
       gap: .5rem;
@@ -3305,17 +3316,20 @@ const calendarIcon = iconSvg('calendar')
       if (entry) {
         updateEntryParentPreview(entry)
         input.focus()
+        renderParentSearchMenu(input)
         return
       }
 
       if (input.matches('[data-bulk-parent-session]')) {
         updateBulkParentSelectors()
         input.focus()
+        renderParentSearchMenu(input)
         return
       }
 
       updateEditBreederParents()
       input.focus()
+      renderParentSearchMenu(input)
     }
     const parentEntriesForBreeding = (breeding, role) => {
       if (!breeding) {
@@ -4001,6 +4015,7 @@ const calendarIcon = iconSvg('calendar')
       closePondSearchMenus()
       syncPondSearchContext(input)
       input.focus()
+      renderPondSearchMenu(input)
     }
 
     const closeVarietySearchMenus = (exceptInput = null) => {
@@ -4131,11 +4146,13 @@ const calendarIcon = iconSvg('calendar')
           field.value = value
           field.readOnly = true
           field.dataset.sessionLocked = '1'
+          field.classList.add('koi-session-locked')
           field.title = 'Mengikuti sesi breeding'
           field.dispatchEvent(new Event('input', { bubbles: true }))
         } else if (field.dataset.sessionLocked) {
           field.readOnly = false
           delete field.dataset.sessionLocked
+          field.classList.remove('koi-session-locked')
           field.removeAttribute('title')
         }
       })
@@ -4281,8 +4298,10 @@ const calendarIcon = iconSvg('calendar')
             <input class="form-check-input" name="entry_bulk_apply" type="checkbox" data-entry-bulk-apply checked />
             <span class="form-check-label">Aksi masal</span>
           </label>
-          <span class="badge bg-blue-lt koi-entry-source-badge" data-entry-source-badge>Data baru</span>
-          <button class="btn btn-outline-danger btn-icon mt-2" type="button" data-remove-koi-entry data-role-required="database-write" aria-label="Hapus entry" title="Hapus entry">${trashIcon}</button>
+          <div class="d-flex flex-column align-items-center gap-2 mt-2">
+            <span class="badge bg-blue-lt koi-entry-source-badge" data-entry-source-badge>Data baru</span>
+            <button class="btn btn-outline-danger btn-icon" type="button" data-remove-koi-entry data-role-required="database-write" aria-label="Hapus entry" title="Hapus entry">${trashIcon}</button>
+          </div>
         </td>
         <td class="koi-entry-fields-cell">
           <div class="koi-entry-fields-grid">
