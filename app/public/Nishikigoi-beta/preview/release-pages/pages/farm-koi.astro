@@ -758,6 +758,8 @@ const calendarIcon = iconSvg('calendar')
       gap: .5rem;
       min-height: 40px;
       white-space: nowrap;
+      /* Typ stays in the first column on its own row whether or not the breeding panel is shown */
+      grid-column: 1;
     }
 
     .koi-entry-selectgroup .form-selectgroup-label {
