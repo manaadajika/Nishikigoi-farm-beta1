@@ -1795,18 +1795,19 @@ const clipboardIcon = iconSvg('clipboard')
       }
       const kanbanThumb = (url) => { const match = /^\/api\/uploads\/(.+)$/.exec(String(url || '')); return match ? '/api/thumb/240/' + match[1] : url }
       const kanbanTotal = kanban.reduce((sum, card) => sum + Number(card.qty || 0), 0)
-      const kanbanRows = kanban.map((card, index) => `<tr>
-          <td class="kp-center">${index + 1}</td>
-          <td><strong>${e(card.title || '-')}</strong><div class="kp-muted">${e(card.note_date ? window.KoiAuth.formatDate(card.note_date) : '')}</div></td>
-          <td style="white-space:pre-wrap">${e(card.body || '-')}</td>
-          <td class="kp-num">${Number(card.qty || 0)}</td>
-          <td>${kanbanImages(card).map((url) => `<img src="${e(printAssetUrl(kanbanThumb(url)))}" alt="" style="width:24px;height:36px;object-fit:cover;margin:1px;border:1px solid #bbb" />`).join('')}</td>
-        </tr>`).join('')
+      const kanbanCards = kanban.map((card) => {
+        const images = kanbanImages(card)
+        return `<div style="border:1.5px solid ${/^#[0-9a-f]{6}$/i.test(card.color || '') ? e(card.color) : '#999'};border-radius:6px;padding:8px;break-inside:avoid;page-break-inside:avoid;${kanban.length === 1 ? 'grid-column:1/-1;' : ''}">
+          <div style="font-weight:700">${e(card.title || '-')}</div>
+          <div class="kp-muted" style="font-size:9px">${e(card.note_date ? window.KoiAuth.formatDate(card.note_date) : '')}</div>
+          <div style="white-space:pre-wrap;margin-top:4px">${e(card.body || '-')}</div>
+          ${images.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:6px">${images.map((url) => `<img src="${e(printAssetUrl(kanbanThumb(url)))}" alt="" style="width:100%;aspect-ratio:2/3;object-fit:cover;border:1px solid #bbb;border-radius:3px" />`).join('')}</div>` : ''}
+          <div style="text-align:right;font-weight:700;margin-top:6px">Qty ${Number(card.qty || 0)}</div>
+        </div>`
+      }).join('')
       const kanbanTable = kanban.length ? `<div style="margin:14px 0 6px;font-weight:700">Kanban Catatan</div>
-        <table class="kp-table"><thead><tr>
-          <th class="kp-center" style="width:28px">No</th><th style="width:22%">Kanban</th><th>Catatan</th><th class="kp-num" style="width:9%">Qty</th><th style="width:22%">Gambar</th>
-        </tr></thead><tbody>${kanbanRows}</tbody>
-        <tfoot><tr><td></td><td colspan="2"><strong>Total Qty Kanban</strong></td><td class="kp-num"><strong>${kanbanTotal}</strong></td><td></td></tr></tfoot></table>` : ''
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${kanbanCards}</div>
+        <div style="text-align:right;font-weight:700;margin-top:6px">Total Qty Kanban: ${kanbanTotal}</div>` : ''
       kp.print({
         key: 'ponds-detail',
         title: `Isi Kolam ${pond.name || ''}`,
