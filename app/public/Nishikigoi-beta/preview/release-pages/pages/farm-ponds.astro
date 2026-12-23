@@ -647,6 +647,57 @@ const clipboardIcon = iconSvg('clipboard')
     </div>
   </div>
 
+  <div class="modal modal-blur fade" id="pond-area-detail-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" data-area-detail-title>Formulir Area</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3 mb-3" data-area-detail-summary></div>
+          <div class="card mb-3">
+            <div class="card-body">
+              <label class="form-label">Kolam di area ini</label>
+              <div data-area-detail-ponds></div>
+            </div>
+          </div>
+          <div class="card mb-3">
+            <div class="card-body">
+              <label class="form-label">Kanban Catatan</label>
+              <div data-area-kanban-list><div class="text-secondary">Memuat kanban...</div></div>
+            </div>
+          </div>
+          <div class="card mb-3">
+            <div class="card-body">
+              <label class="form-label">Ikan di area ini</label>
+              <div class="table-responsive">
+                <table class="table table-vcenter">
+                  <thead>
+                    <tr>
+                      <th>Foto</th>
+                      <th>Kode</th>
+                      <th>Nama</th>
+                      <th>Varietas</th>
+                      <th>Bloodline</th>
+                      <th>Ternakan</th>
+                      <th>Ukuran</th>
+                      <th>Kolam</th>
+                    </tr>
+                  </thead>
+                  <tbody data-area-detail-fish></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" type="button" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal modal-blur fade" id="area-settings-modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-md modal-dialog-centered" role="document">
       <div class="modal-content">
@@ -718,6 +769,8 @@ const clipboardIcon = iconSvg('clipboard')
     .pond-area-heading[data-area-heading] { cursor: pointer; }
     .pond-area-heading[data-area-heading]:hover, .pond-area-heading[data-area-heading].is-area-active { filter: brightness(1.15); }
     .pond-area-heading.is-area-active { outline: 2px solid var(--area-color, var(--tblr-primary)); outline-offset: -2px; }
+
+    #pond-area-detail-modal .modal-header { border-bottom: 4px solid var(--area-color, var(--tblr-primary)); }
 
 
     .pond-card.has-area-color {
@@ -834,6 +887,12 @@ const clipboardIcon = iconSvg('clipboard')
     const formSubmit = document.querySelector('[data-pond-submit]')
     const modalElement = document.querySelector('#pond-modal')
     const detailModalElement = document.querySelector('#pond-detail-modal')
+    const areaDetailModalElement = document.querySelector('#pond-area-detail-modal')
+    const areaDetailTitle = document.querySelector('[data-area-detail-title]')
+    const areaDetailSummary = document.querySelector('[data-area-detail-summary]')
+    const areaDetailPonds = document.querySelector('[data-area-detail-ponds]')
+    const areaDetailKanban = document.querySelector('[data-area-kanban-list]')
+    const areaDetailFish = document.querySelector('[data-area-detail-fish]')
     const detailTitle = document.querySelector('[data-pond-detail-title]')
     const detailSummary = document.querySelector('[data-pond-detail-summary]')
     const detailFish = document.querySelector('[data-pond-detail-fish]')
@@ -1819,7 +1878,7 @@ const clipboardIcon = iconSvg('clipboard')
         const accent = pondAreaColor(area)
         const areaActive = window.__pondArea === area
         return `
-        <div class="col-12"><div class="pond-area-heading has-color${areaActive ? ' is-area-active' : ''}" style="--area-color:${accent}" data-area-heading="${escapeHtml(area)}" role="button" tabindex="0" title="${escapeHtml(areaActive ? 'Klik untuk menampilkan semua area' : `Klik untuk menampilkan hanya area ${area}`)}">${escapeHtml(area)}</div></div>
+        <div class="col-12"><div class="pond-area-heading has-color${areaActive ? ' is-area-active' : ''}" style="--area-color:${accent}" data-area-heading="${escapeHtml(area)}" role="button" tabindex="0" title="${escapeHtml(`Klik untuk membuka formulir area ${area}`)}">${escapeHtml(area)}</div></div>
         ${items.map((item) => {
           const status = statusLabels[item.status] || { label: text(item.status), className: 'bg-secondary-lt' }
           return `
@@ -1996,6 +2055,66 @@ const clipboardIcon = iconSvg('clipboard')
       window.dispatchEvent(new CustomEvent('pond-detail-open', { detail: { id: pond.id } }))
     }
 
+    // Area form (clicking an area heading): the ponds of the area, their kanban cards and fish,
+    // with quantities summed over every pond in the area. Unlike the Area filter dropdown, this
+    // is a form about the area itself, mirroring the pond form.
+    const openAreaDetail = async (area) => {
+      const areaKey = String(area || '').trim() || 'Tanpa Area'
+      const ponds = pondsData.filter((item) => (String(item.location || '').trim() || 'Tanpa Area') === areaKey)
+      const accent = pondAreaColor(areaKey)
+      if (areaDetailModalElement) areaDetailModalElement.style.setProperty('--area-color', accent)
+      if (areaDetailTitle) areaDetailTitle.textContent = `Formulir Area ${areaKey}`
+
+      const fishQty = ponds.reduce((sum, pond) => sum + Number(pond.koi_count || 0), 0)
+      const kanbanQty = ponds.reduce((sum, pond) => sum + Number(pond.unphotographed_fish_qty || 0), 0)
+      if (areaDetailSummary) {
+        areaDetailSummary.innerHTML = `
+          <div class="col-sm-6 col-lg-3"><span class="text-secondary">Area</span><div>${text(areaKey)}</div></div>
+          <div class="col-sm-6 col-lg-3"><span class="text-secondary">Jumlah Kolam</span><div>${ponds.length}</div></div>
+          <div class="col-sm-6 col-lg-3"><span class="text-secondary">Total Qty</span><div>${fishQty + kanbanQty}</div></div>
+          <div class="col-sm-6 col-lg-3"><span class="text-secondary">Qty Data Ikan / Qty Kanban</span><div>${fishQty} / ${kanbanQty}</div></div>
+        `
+      }
+      if (areaDetailPonds) {
+        areaDetailPonds.innerHTML = ponds.length
+          ? `<div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Nama Kolam</th><th>Status</th><th>Qty Data Ikan</th><th>Qty Kanban</th><th>Total Qty</th></tr></thead><tbody>${ponds.map((pond) => `<tr><td><strong>${text(pond.name)}</strong></td><td>${statusLabels[pond.status]?.label || text(pond.status)}</td><td>${Number(pond.koi_count || 0)}</td><td>${Number(pond.unphotographed_fish_qty || 0)}</td><td>${totalPondQty(pond)}</td></tr>`).join('')}</tbody></table></div>`
+          : '<div class="text-secondary">Belum ada kolam di area ini.</div>'
+      }
+      if (areaDetailFish) {
+        const rows = ponds.flatMap((pond) => parseFish(pond.fish).map((item) => ({ ...item, pond_name: pond.name })))
+        areaDetailFish.innerHTML = rows.map((item) => `
+          <tr>
+            <td>${fishPreview(item)}</td>
+            <td>${text(item.code)}</td>
+            <td>${text(item.name)}</td>
+            <td>${text(item.variety)}</td>
+            <td>${text(item.bloodline)}</td>
+            <td>${text(item.farm_name)}</td>
+            <td>${item.current_length_cm ? `${formatSizeCm(item.current_length_cm)} cm` : '-'}</td>
+            <td>${text(item.pond_name)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="8" class="text-secondary">Belum ada ikan tercatat di Data Ikan untuk area ini.</td></tr>'
+      }
+      if (areaDetailKanban) {
+        areaDetailKanban.innerHTML = '<div class="text-secondary">Memuat kanban...</div>'
+        try {
+          const response = await fetch('/api/ponds/kanban-all')
+          const data = response.ok ? await response.json() : {}
+          const pondIds = new Set(ponds.map((pond) => String(pond.id)))
+          const cards = (Array.isArray(data.items) ? data.items : []).filter((item) => pondIds.has(String(item.pond_id)) && !item.deleted_at)
+          areaDetailKanban.innerHTML = cards.length
+            ? cards.map((item) => {
+              const pond = pondsData.find((entry) => String(entry.id) === String(item.pond_id))
+              return `<div class="card mb-2"><div class="card-body${item.color ? '' : ''}"${item.color ? ` style="border-left:6px solid ${item.color}"` : ''}><div class="d-flex flex-wrap gap-2 align-items-center"><strong>${text(item.title || 'Catatan')}</strong><span class="badge bg-secondary-lt">${text(pond?.name || item.pond_name || '')}</span><span class="text-secondary small">${item.note_date ? text(formatNotesDate(String(item.note_date).slice(0, 10))) : ''}</span><span class="ms-auto fw-semibold">Qty ${Number(item.qty || 0)}</span></div><div class="mt-1">${text(item.body)}</div></div></div>`
+            }).join('')
+            : '<div class="text-secondary">Belum ada kanban di area ini.</div>'
+        } catch {
+          areaDetailKanban.innerHTML = '<div class="text-danger">Kanban gagal dimuat.</div>'
+        }
+      }
+      if (areaDetailModalElement) openModal(areaDetailModalElement)
+    }
+
     // Title, summary and the fish table of the pond form. Also used after fish are moved, so the
     // notes/documentation the user is typing are left alone.
     const renderPondDetailFish = (pond) => {
@@ -2127,18 +2246,18 @@ const clipboardIcon = iconSvg('clipboard')
         : `${moved} ikan dipindah ke ${targetLabel}.`
     })
 
+    document.addEventListener('keydown', (event) => {
+      const areaHeading = event.target.closest('[data-area-heading]')
+      if (areaHeading && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault()
+        openAreaDetail(areaHeading.dataset.areaHeading || '')
+      }
+    })
+
     document.addEventListener('click', (event) => {
       const areaHeading = event.target.closest('[data-area-heading]')
       if (areaHeading) {
-        const area = areaHeading.dataset.areaHeading || ''
-        const filterSelect = document.getElementById('pond-area-filter')
-        if (filterSelect) {
-          filterSelect.value = window.__pondArea === area ? '' : area
-          filterSelect.dispatchEvent(new Event('change', { bubbles: true }))
-        } else {
-          window.__pondArea = window.__pondArea === area ? '' : area
-          document.querySelector('[data-pond-search]')?.dispatchEvent(new Event('input', { bubbles: true }))
-        }
+        openAreaDetail(areaHeading.dataset.areaHeading || '')
         return
       }
 
