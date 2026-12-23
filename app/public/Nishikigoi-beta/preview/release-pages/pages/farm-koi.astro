@@ -3171,6 +3171,15 @@ const calendarIcon = iconSvg('calendar')
       positionFloatingSearchMenu(input, menu)
     }
     const positionFloatingSearchMenu = (input, menu) => {
+      menu._floatingInput = input
+      if (!positionFloatingSearchMenu._scrollBound) {
+        positionFloatingSearchMenu._scrollBound = true
+        const repositionOpenMenus = () => document.querySelectorAll('.koi-parent-search-menu:not(.d-none), .koi-pond-search-menu:not(.d-none), .koi-variety-search-menu:not(.d-none)').forEach((openMenu) => {
+          if (openMenu._floatingInput) positionFloatingSearchMenu(openMenu._floatingInput, openMenu)
+        })
+        window.addEventListener('scroll', repositionOpenMenus, { capture: true, passive: true })
+        window.addEventListener('resize', repositionOpenMenus)
+      }
       const rect = input.getBoundingClientRect()
       const gap = 6
       const viewportWidth = window.innerWidth

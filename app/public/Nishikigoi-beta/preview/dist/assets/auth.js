@@ -1962,6 +1962,13 @@
         fragment.appendChild(pickAll)
       }
     }
+    var groupHeadByOption = new Map()
+    var currentFlatHead = null
+    Array.prototype.forEach.call(select.options, function (flatOption) {
+      if (flatOption.hasAttribute('data-group-head')) currentFlatHead = flatOption
+      else if (currentFlatHead) groupHeadByOption.set(flatOption, currentFlatHead)
+    })
+    var shownGroupHead = null
     var lastOptgroup = null
     options.forEach(function (option) {
       var label = option.textContent.trim()
@@ -1985,6 +1992,25 @@
       } else if (!optgroup) {
         lastOptgroup = null
       }
+      // flat grouped lists (e.g. the Lokasi filter): when a search hides the group-head row itself,
+      // keep its name as a context header above the matching items of that group
+      var flatGroupHead = !optgroup ? groupHeadByOption.get(option) : null
+      if (flatGroupHead && shownGroupHead !== flatGroupHead) {
+        var flatHeader = document.createElement('div')
+        flatHeader.className = 'koi-native-select-optgroup'
+        flatHeader.textContent = flatGroupHead.textContent.trim()
+        flatHeader.title = 'Tampilkan hanya ' + flatGroupHead.textContent.trim()
+        flatHeader.style.cursor = 'pointer'
+        flatHeader.addEventListener('click', function () {
+          if (!state.search) return
+          state.search.value = flatGroupHead.textContent.trim()
+          renderKoiSelectOptions(select)
+          state.search.focus()
+        })
+        fragment.appendChild(flatHeader)
+        shownGroupHead = flatGroupHead
+      }
+      if (option.hasAttribute('data-group-head')) shownGroupHead = option
       visibleCount += 1
       var button = document.createElement('button')
       button.type = 'button'

@@ -221,7 +221,7 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261222a"></script>
+    <script src="./assets/auth.js?v=20261223a"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261222a"></script>
@@ -4565,6 +4565,27 @@
                     .filter((label) => !/^ID /.test(label))
                     .join(", ");
                 const positionFloatingSearchMenu = (input, menu) => {
+                  menu._floatingInput = input;
+                  if (!positionFloatingSearchMenu._scrollBound) {
+                    positionFloatingSearchMenu._scrollBound = true;
+                    const repositionOpenMenus = () =>
+                      document
+                        .querySelectorAll(
+                          ".koi-parent-search-menu:not(.d-none), .koi-pond-search-menu:not(.d-none), .koi-variety-search-menu:not(.d-none)",
+                        )
+                        .forEach((openMenu) => {
+                          if (openMenu._floatingInput)
+                            positionFloatingSearchMenu(
+                              openMenu._floatingInput,
+                              openMenu,
+                            );
+                        });
+                    window.addEventListener("scroll", repositionOpenMenus, {
+                      capture: true,
+                      passive: true,
+                    });
+                    window.addEventListener("resize", repositionOpenMenus);
+                  }
                   const rect = input.getBoundingClientRect();
                   const gap = 6;
                   const viewportWidth = window.innerWidth;
