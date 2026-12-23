@@ -1887,7 +1887,7 @@ const calendarIcon = iconSvg('calendar')
       #edit-koi-modal .koi-edit-history { order: 3; grid-column: 1 / -1; }
       /* the Indukan tick has the same height as the fields beside it, so the row lines up */
       #edit-koi-modal .modal-body .form-check { min-height: 2.5rem; display: flex; align-items: center; gap: .55rem; margin: 0; padding-left: 0; }
-      #edit-koi-modal .modal-body .form-check .form-check-input { margin: 0; flex: 0 0 auto; }
+      #edit-koi-modal .modal-body .form-check .form-check-input { margin: 0 .55rem 0 0; flex: 0 0 auto; }
     }
     
     /* ---- Formulir Tambah Ikan (entry grid): the field name is a small caption above the field, outside the box ---- */
@@ -3209,19 +3209,32 @@ const calendarIcon = iconSvg('calendar')
       const openAbove = roomBelow < 180 && roomAbove > roomBelow
       const maxHeight = Math.max(120, Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap))
 
+      // A transformed ancestor (the modal dialog) becomes the containing block for fixed
+      // descendants, so viewport coordinates must be made relative to it or the menu lands
+      // offset from its field (visible on HP modals).
+      let fixedOffsetTop = 0
+      let fixedOffsetLeft = 0
+      for (let node = menu.parentElement; node && node !== document.body; node = node.parentElement) {
+        const transform = window.getComputedStyle(node).transform
+        if (transform && transform !== 'none') {
+          const ancestorRect = node.getBoundingClientRect()
+          fixedOffsetTop = ancestorRect.top
+          fixedOffsetLeft = ancestorRect.left
+          break
+        }
+      }
+      const desiredTop = openAbove
+        ? Math.max(gap, rect.top - gap - menu.scrollHeight)
+        : rect.bottom + gap
+
       menu.style.position = 'fixed'
-      menu.style.left = `${left}px`
+      menu.style.left = `${left - fixedOffsetLeft}px`
       menu.style.right = 'auto'
+      menu.style.top = `${desiredTop - fixedOffsetTop}px`
+      menu.style.bottom = 'auto'
       menu.style.width = `${width}px`
       menu.style.maxHeight = `${maxHeight}px`
       menu.style.zIndex = '5200'
-      if (openAbove) {
-        menu.style.top = 'auto'
-        menu.style.bottom = `${Math.max(gap, viewportHeight - rect.top + gap)}px`
-      } else {
-        menu.style.top = `${rect.bottom + gap}px`
-        menu.style.bottom = 'auto'
-      }
     }
     const closeParentSearchMenus = (exceptInput = null) => {
       document.querySelectorAll('[data-parent-search-menu]').forEach((menu) => {

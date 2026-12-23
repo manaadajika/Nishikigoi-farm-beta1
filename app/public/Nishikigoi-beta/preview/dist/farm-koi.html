@@ -64,7 +64,7 @@
       @import url("https://rsms.me/inter/inter.css");
     </style>
     <!-- END CUSTOM FONT -->
-    <link rel="stylesheet" href="/_astro/farm-koi.d1222.css" />
+    <link rel="stylesheet" href="/_astro/farm-koi.d1223.css" />
     <style>
       .nishikigoi-brand-link[data-astro-cid-jq57ymkc],
       .nishikigoi-brand-link[data-astro-cid-jq57ymkc]:hover,
@@ -4640,19 +4640,33 @@
                     120,
                     Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap),
                   );
+                  let fixedOffsetTop = 0;
+                  let fixedOffsetLeft = 0;
+                  for (
+                    let node = menu.parentElement;
+                    node && node !== document.body;
+                    node = node.parentElement
+                  ) {
+                    const transform =
+                      window.getComputedStyle(node).transform;
+                    if (transform && transform !== "none") {
+                      const ancestorRect = node.getBoundingClientRect();
+                      fixedOffsetTop = ancestorRect.top;
+                      fixedOffsetLeft = ancestorRect.left;
+                      break;
+                    }
+                  }
+                  const desiredTop = openAbove
+                    ? Math.max(gap, rect.top - gap - menu.scrollHeight)
+                    : rect.bottom + gap;
                   menu.style.position = "fixed";
-                  menu.style.left = `${left}px`;
+                  menu.style.left = `${left - fixedOffsetLeft}px`;
                   menu.style.right = "auto";
+                  menu.style.top = `${desiredTop - fixedOffsetTop}px`;
+                  menu.style.bottom = "auto";
                   menu.style.width = `${width}px`;
                   menu.style.maxHeight = `${maxHeight}px`;
                   menu.style.zIndex = "5200";
-                  if (openAbove) {
-                    menu.style.top = "auto";
-                    menu.style.bottom = `${Math.max(gap, viewportHeight - rect.top + gap)}px`;
-                  } else {
-                    menu.style.top = `${rect.bottom + gap}px`;
-                    menu.style.bottom = "auto";
-                  }
                 };
                 const renderParentSearchMenu = (input) => {
                   const menu = input
