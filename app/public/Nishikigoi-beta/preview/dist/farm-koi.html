@@ -221,7 +221,7 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261223a"></script>
+    <script src="./assets/auth.js?v=20261224a"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261222a"></script>
@@ -344,7 +344,7 @@
           <!-- END NAVBAR LOGO -->
 
           <!-- BEGIN NAVBAR SEARCH -->
-          <div
+          <form
             class="navbar-global-search nishikigoi-navbar-search order-1 order-md-0"
             data-astro-cid-jpfipqhg
           >
@@ -404,7 +404,7 @@
                 <path d="M6 6l12 12" data-astro-cid-jpfipqhg></path>
               </svg>
             </button>
-          </div>
+          </form>
           <!-- END NAVBAR SEARCH -->
 
           <script>
@@ -514,21 +514,80 @@
                 wrapper?.classList.toggle("has-value", Boolean(input.value));
               };
 
+              const isEnterKey = (event) =>
+                event.key === "Enter" ||
+                event.key === "Return" ||
+                event.code === "Enter" ||
+                event.code === "NumpadEnter" ||
+                event.keyCode === 13 ||
+                event.which === 13 ||
+                event.charCode === 13;
+
               const bindSearch = () => {
                 document
                   .querySelectorAll(".navbar-global-search-input")
                   .forEach((input) => {
                     if (input.dataset.globalSearchReady) return;
                     input.dataset.globalSearchReady = "true";
+                    input.setAttribute("enterkeyhint", "search");
+                    let enterHandled = false;
+                    let enterDown = false;
+                    let enterResetTimer = 0;
+                    const markEnterHandled = () => {
+                      enterHandled = true;
+                      window.clearTimeout(enterResetTimer);
+                      enterResetTimer = window.setTimeout(() => {
+                        enterHandled = false;
+                      }, 400);
+                    };
+                    const runSearch = () => {
+                      applyGlobalSearch(input.value);
+                      syncSearchClear(input);
+                    };
+                    const handleEnter = (event) => {
+                      if (!isEnterKey(event)) return;
+                      event.preventDefault();
+                      enterDown = true;
+                      if (enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
+                    };
                     input.addEventListener("input", () => {
+                      enterHandled = false;
+                      enterDown = false;
                       syncSearchClear(input);
                     });
                     input.addEventListener("keydown", (event) => {
-                      if (event.key === "Enter") {
+                      if (isEnterKey(event) && event.repeat) {
                         event.preventDefault();
-                        applyGlobalSearch(input.value);
-                        syncSearchClear(input);
+                        return;
                       }
+                      enterDown = isEnterKey(event);
+                      enterHandled = false;
+                      handleEnter(event);
+                    });
+                    input.addEventListener("keypress", handleEnter);
+                    input.addEventListener("keyup", (event) => {
+                      if (!isEnterKey(event)) return;
+                      const wasDown = enterDown;
+                      enterDown = false;
+                      if (wasDown || enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
+                    });
+                    input.addEventListener("search", (event) => {
+                      event.preventDefault();
+                      enterDown = true;
+                      if (enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
+                    });
+                    input.closest("form")?.addEventListener("submit", (event) => {
+                      event.preventDefault();
+                      enterDown = true;
+                      if (enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
                     });
                     input.addEventListener("nk-apply-search", () => {
                       applyGlobalSearch(input.value);
@@ -4041,6 +4100,15 @@
                         '"': "&quot;",
                       })[char],
                   );
+
+                const isEnterKey = (event) =>
+                  event.key === "Enter" ||
+                  event.key === "Return" ||
+                  event.code === "Enter" ||
+                  event.code === "NumpadEnter" ||
+                  event.keyCode === 13 ||
+                  event.which === 13 ||
+                  event.charCode === 13;
 
                 const updateActionDock = () => {
                   if (!actionDock || !actionDockSentinel) return;
@@ -13902,7 +13970,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   renderCards();
                 });
                 searchInput.addEventListener("keydown", (event) => {
-                  if (event.key === "Enter") {
+                  if (isEnterKey(event)) {
                     event.preventDefault();
                     currentPage = 1;
                     updateClearFiltersButton();
@@ -15460,14 +15528,14 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   overlay.style.cssText =
                     "position:fixed;inset:0;z-index:5100;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)";
                   overlay.innerHTML = `
-        <div class="card" style="max-width:30rem;width:100%">
+        <form class="card" style="max-width:30rem;width:100%" data-mp-form>
           <div class="card-header">
             <h3 class="card-title">Pindahkan Foto Progress</h3>
             <div class="card-actions"><button type="button" class="btn-close" data-mp-cancel aria-label="Tutup"></button></div>
           </div>
           <div class="card-body">
             <label class="form-label" for="mp-search-input">ID / kode ikan tujuan</label>
-            <input id="mp-search-input" type="text" class="form-control" data-mp-search placeholder="Contoh: 26E05B atau ID #12 — kosongkan untuk ikan baru" autocomplete="off" />
+            <input id="mp-search-input" type="text" class="form-control" data-mp-search enterkeyhint="search" placeholder="Contoh: 26E05B atau ID #12 — kosongkan untuk ikan baru" autocomplete="off" />
             <div class="form-hint mt-1">Ketik ID, kode, nama, atau varietas lalu pilih dari daftar. Kosongkan bila ingin dipindahkan ke <strong>data ikan baru</strong>.</div>
             <div class="mt-2 small text-primary d-none" data-mp-picked></div>
             <div class="list-group list-group-flush border rounded mt-2" style="max-height:220px;overflow:auto" data-mp-results></div>
@@ -15477,7 +15545,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
             <button type="button" class="btn" data-mp-cancel>Batal</button>
             <button type="button" class="btn btn-primary" data-mp-submit>Pindahkan ke Ikan Baru</button>
           </div>
-        </div>
+        </form>
       `;
                   const searchEl = overlay.querySelector("[data-mp-search]");
                   const resultsEl = overlay.querySelector("[data-mp-results]");
@@ -15647,18 +15715,60 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   };
 
                   searchKoi();
+                  const moveSearchForm = overlay.querySelector("[data-mp-form]");
+                  let moveSearchEnterHandled = false;
+                  let moveSearchEnterTimer = 0;
+                  const markMoveSearchEnter = () => {
+                    moveSearchEnterHandled = true;
+                    window.clearTimeout(moveSearchEnterTimer);
+                    moveSearchEnterTimer = window.setTimeout(() => {
+                      moveSearchEnterHandled = false;
+                    }, 400);
+                  };
+                  const runMoveSearch = () => {
+                    window.clearTimeout(searchTimer);
+                    searchKoi();
+                  };
+                  const onMoveSearchEnter = (event) => {
+                    if (!isEnterKey(event)) return;
+                    event.preventDefault();
+                    if (moveSearchEnterHandled) return;
+                    markMoveSearchEnter();
+                    runMoveSearch();
+                  };
                   searchEl.addEventListener("input", () => {
+                    moveSearchEnterHandled = false;
                     if (chosenTarget) setChosenTarget(null);
                     updateSubmitLabel();
                     window.clearTimeout(searchTimer);
                     searchTimer = window.setTimeout(searchKoi, 250);
                   });
                   searchEl.addEventListener("keydown", (event) => {
-                    if (event.key === "Enter") {
+                    if (!isEnterKey(event)) return;
+                    if (event.repeat) {
                       event.preventDefault();
-                      window.clearTimeout(searchTimer);
-                      searchKoi();
+                      return;
                     }
+                    moveSearchEnterHandled = false;
+                    onMoveSearchEnter(event);
+                  });
+                  searchEl.addEventListener("keypress", onMoveSearchEnter);
+                  searchEl.addEventListener("keyup", (event) => {
+                    if (!isEnterKey(event) || moveSearchEnterHandled) return;
+                    markMoveSearchEnter();
+                    runMoveSearch();
+                  });
+                  searchEl.addEventListener("search", (event) => {
+                    event.preventDefault();
+                    if (moveSearchEnterHandled) return;
+                    markMoveSearchEnter();
+                    runMoveSearch();
+                  });
+                  moveSearchForm?.addEventListener("submit", (event) => {
+                    event.preventDefault();
+                    if (moveSearchEnterHandled) return;
+                    markMoveSearchEnter();
+                    runMoveSearch();
                   });
                   overlay.addEventListener("click", async (event) => {
                     if (

@@ -11,6 +11,9 @@
   var afterNavKey = 'nishikigoi-after-nav'
   var timer = null
   var controller = null
+  var enterHandled = false
+  var enterDown = false
+  var enterResetTimer = null
   var lastQuery = ''
   var dataGroups = []
   var dataMeta = null
@@ -355,6 +358,8 @@
   }
 
   function onInput() {
+    enterHandled = false
+    enterDown = false
     clearTimeout(timer)
     var query = input.value.trim()
     if (query.length < 2) {
@@ -366,19 +371,58 @@
     }
   }
 
-  function onKey(event) {
-    if (event.key === 'Enter') {
-      var query = input.value.trim()
-      if (panel && !panel.hidden && active >= 0) {
-        var activeList = items()
-        if (activeList[active]) { event.preventDefault(); activate(activeList[active]); return }
-      }
-      if (query.length >= 2 && query !== lastQuery) {
-        event.preventDefault()
-        search(query)
+  function isEnterKey(event) {
+    return event.key === 'Enter' || event.key === 'Return' || event.code === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13 || event.which === 13 || event.charCode === 13
+  }
+
+  function markEnterHandled() {
+    enterHandled = true
+    clearTimeout(enterResetTimer)
+    enterResetTimer = setTimeout(function () { enterHandled = false }, 400)
+  }
+
+  function handleEnter(event) {
+    var query = input.value.trim()
+    if (panel && !panel.hidden && active >= 0) {
+      var activeList = items()
+      if (activeList[active]) {
+        if (event && event.preventDefault) event.preventDefault()
+        activate(activeList[active])
         return
       }
     }
+    if (query.length >= 2 && query !== lastQuery) {
+      if (event && event.preventDefault) event.preventDefault()
+      search(query)
+      return
+    }
+    if (!panel || panel.hidden) return
+    var list = items()
+    if (active >= 0 && list[active]) {
+      if (event && event.preventDefault) event.preventDefault()
+      activate(list[active])
+    } else {
+      var target = enterTarget(input.value)
+      if (target) {
+        if (event && event.preventDefault) event.preventDefault()
+        go({ u: target }, input.value)
+      } else {
+        remember(input.value)
+        close()
+      }
+    }
+  }
+
+  function onEnterKey(event) {
+    if (!isEnterKey(event)) return
+    if (event.preventDefault) event.preventDefault()
+    enterDown = true
+    if (enterHandled) return
+    markEnterHandled()
+    handleEnter(event)
+  }
+
+  function onKey(event) {
     if (!panel || panel.hidden) {
       if (event.key === 'ArrowDown') { if (input.value.trim().length >= 2) search(input.value.trim()); else renderIdle() }
       return
@@ -386,14 +430,6 @@
     if (event.key === 'ArrowDown') { event.preventDefault(); setActive(active + 1) }
     else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(active - 1) }
     else if (event.key === 'Escape') { close() }
-    else if (event.key === 'Enter') {
-      var list = items()
-      if (active >= 0 && list[active]) { event.preventDefault(); activate(list[active]) }
-      else {
-        var target = enterTarget(input.value)
-        if (target) { event.preventDefault(); go({ u: target }, input.value) } else { remember(input.value); close() }
-      }
-    }
   }
 
   function activate(el) {
@@ -426,7 +462,42 @@
       else renderIdle()
     })
     input.addEventListener('input', onInput)
-    input.addEventListener('keydown', onKey)
+    input.addEventListener('keydown', function (event) {
+      if (isEnterKey(event)) {
+        if (event.repeat) { if (event.preventDefault) event.preventDefault(); return }
+        enterDown = true
+        enterHandled = false
+        onEnterKey(event)
+        return
+      }
+      enterDown = false
+      enterHandled = false
+      onKey(event)
+    })
+    input.addEventListener('keypress', onEnterKey)
+    input.addEventListener('keyup', function (event) {
+      if (!isEnterKey(event)) return
+      var wasDown = enterDown
+      enterDown = false
+      if (wasDown || enterHandled) return
+      markEnterHandled()
+      handleEnter(event)
+    })
+    input.addEventListener('search', function (event) {
+      if (event.preventDefault) event.preventDefault()
+      enterDown = true
+      if (enterHandled) return
+      markEnterHandled()
+      handleEnter(event)
+    })
+    var form = input.closest('form')
+    if (form) form.addEventListener('submit', function (event) {
+      event.preventDefault()
+      enterDown = true
+      if (enterHandled) return
+      markEnterHandled()
+      handleEnter(event)
+    })
     input.addEventListener('blur', function () { setTimeout(close, 150) })
     document.addEventListener('click', function (event) {
       if (!panel || panel.hidden) return

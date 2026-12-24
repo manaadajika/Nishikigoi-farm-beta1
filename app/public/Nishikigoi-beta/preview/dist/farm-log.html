@@ -168,7 +168,7 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261221b"></script>
+    <script src="./assets/auth.js?v=20261224a"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261024a"></script>
@@ -291,7 +291,7 @@
           <!-- END NAVBAR LOGO -->
 
           <!-- BEGIN NAVBAR SEARCH -->
-          <div
+          <form
             class="navbar-global-search nishikigoi-navbar-search order-1 order-md-0"
             data-astro-cid-jpfipqhg
           >
@@ -351,7 +351,7 @@
                 <path d="M6 6l12 12" data-astro-cid-jpfipqhg></path>
               </svg>
             </button>
-          </div>
+          </form>
           <!-- END NAVBAR SEARCH -->
 
           <script>
@@ -461,21 +461,80 @@
                 wrapper?.classList.toggle("has-value", Boolean(input.value));
               };
 
+              const isEnterKey = (event) =>
+                event.key === "Enter" ||
+                event.key === "Return" ||
+                event.code === "Enter" ||
+                event.code === "NumpadEnter" ||
+                event.keyCode === 13 ||
+                event.which === 13 ||
+                event.charCode === 13;
+
               const bindSearch = () => {
                 document
                   .querySelectorAll(".navbar-global-search-input")
                   .forEach((input) => {
                     if (input.dataset.globalSearchReady) return;
                     input.dataset.globalSearchReady = "true";
+                    input.setAttribute("enterkeyhint", "search");
+                    let enterHandled = false;
+                    let enterDown = false;
+                    let enterResetTimer = 0;
+                    const markEnterHandled = () => {
+                      enterHandled = true;
+                      window.clearTimeout(enterResetTimer);
+                      enterResetTimer = window.setTimeout(() => {
+                        enterHandled = false;
+                      }, 400);
+                    };
+                    const runSearch = () => {
+                      applyGlobalSearch(input.value);
+                      syncSearchClear(input);
+                    };
+                    const handleEnter = (event) => {
+                      if (!isEnterKey(event)) return;
+                      event.preventDefault();
+                      enterDown = true;
+                      if (enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
+                    };
                     input.addEventListener("input", () => {
+                      enterHandled = false;
+                      enterDown = false;
                       syncSearchClear(input);
                     });
                     input.addEventListener("keydown", (event) => {
-                      if (event.key === "Enter") {
+                      if (isEnterKey(event) && event.repeat) {
                         event.preventDefault();
-                        applyGlobalSearch(input.value);
-                        syncSearchClear(input);
+                        return;
                       }
+                      enterDown = isEnterKey(event);
+                      enterHandled = false;
+                      handleEnter(event);
+                    });
+                    input.addEventListener("keypress", handleEnter);
+                    input.addEventListener("keyup", (event) => {
+                      if (!isEnterKey(event)) return;
+                      const wasDown = enterDown;
+                      enterDown = false;
+                      if (wasDown || enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
+                    });
+                    input.addEventListener("search", (event) => {
+                      event.preventDefault();
+                      enterDown = true;
+                      if (enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
+                    });
+                    input.closest("form")?.addEventListener("submit", (event) => {
+                      event.preventDefault();
+                      enterDown = true;
+                      if (enterHandled) return;
+                      markEnterHandled();
+                      runSearch();
                     });
                     input.addEventListener("nk-apply-search", () => {
                       applyGlobalSearch(input.value);
@@ -1623,7 +1682,9 @@
                         >: Pencarian utama (navbar global, halaman Data Ikan,
                         dan pencarian cepat dashboard) kini dijalankan setelah
                         pengguna menekan tombol
-                        <strong data-astro-cid-wo3rl45g>Enter</strong>. Tombol
+                        <strong data-astro-cid-wo3rl45g>Enter</strong>,
+                        termasuk tombol Enter/Search pada papan ketik HP, dan
+                        pencarian pada jendela Pindahkan Foto Progress. Tombol
                         hapus (X) tetap langsung mengosongkan hasil pencarian.
                       </li>
                       <li data-astro-cid-wo3rl45g>
@@ -2964,8 +3025,11 @@
                       <li data-astro-cid-wo3rl45g>
                         <strong data-astro-cid-wo3rl45g
                           >Mencari dan menyaring</strong
-                        >: gunakan kolom pencarian pada bilah atas serta
-                        penyaring Varietas, Lokasi, Bloodline, Ternakan, tombol
+                        >: gunakan kolom pencarian pada bilah atas (tekan
+                        <strong data-astro-cid-wo3rl45g>Enter</strong> atau
+                        tombol Search pada papan ketik HP untuk menjalankan
+                        pencarian) serta penyaring Varietas, Lokasi, Bloodline,
+                        Ternakan, tombol
                         Status, tombol dropdown Sex (Unknown, Male, Female)
                         untuk jenis kelamin, serta tombol indukan. Rentang
                         ukuran bisa dicari dengan menulis, misalnya, 50-100 atau

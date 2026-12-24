@@ -2726,9 +2726,22 @@
     var globalInput = document.querySelector('.navbar-global-search-input')
     if (!globalInput || !/\/(farm-ponds|farm-breeding|farm-reports|farm-gallery|farm-log|farm-archive|farm-sell|farm-invoice|farm-inventory)(\.html)?$/.test(path)) return
 
+    var isEnterKey = function (event) {
+      return event.key === 'Enter' || event.key === 'Return' || event.code === 'Enter' || event.code === 'NumpadEnter' || event.keyCode === 13 || event.which === 13 || event.charCode === 13
+    }
+    var rememberSearch = function () { write(searchKey, globalInput.value) }
     globalInput.addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') write(searchKey, globalInput.value)
+      if (isEnterKey(event)) rememberSearch()
     })
+    globalInput.addEventListener('keypress', function (event) {
+      if (isEnterKey(event)) rememberSearch()
+    })
+    globalInput.addEventListener('keyup', function (event) {
+      if (isEnterKey(event)) rememberSearch()
+    })
+    globalInput.addEventListener('search', rememberSearch)
+    var searchForm = globalInput.closest('form')
+    if (searchForm) searchForm.addEventListener('submit', rememberSearch)
     // the X button empties the box by code (no input event), so forget the remembered text here too
     var clearButton = globalInput.closest('.navbar-global-search') && globalInput.closest('.navbar-global-search').querySelector('[data-navbar-search-clear]')
     if (clearButton) clearButton.addEventListener('click', function () { write(searchKey, '') })
@@ -3134,7 +3147,7 @@
     document.head.appendChild(script)
   }
   function start() {
-    load('/assets/global-search.js?v=20261029b')
+    load('/assets/global-search.js?v=20261224a')
     load('/assets/field-suggest.js?v=20261101b')
     load('/assets/list-pager.js?v=20261021c')
     load('/assets/user-menu.js?v=20261025a')
