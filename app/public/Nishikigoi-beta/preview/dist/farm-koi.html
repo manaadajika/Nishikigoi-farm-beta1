@@ -1534,39 +1534,6 @@
                     </svg>
                   </button>
                   <button
-                    class="btn btn-outline-success btn-icon d-none"
-                    type="button"
-                    data-selected-action
-                    data-edit-selected-koi
-                    data-role-required="database-write"
-                    aria-label="Edit/Aksi masal ikan terpilih"
-                    title="Edit/Aksi masal ikan terpilih"
-                  >
-                    <!-- Download SVG icon from http://tabler.io/icons/icon/edit -->
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                      focusable="false"
-                      class="icon"
-                    >
-                      <path
-                        d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"
-                      />
-                      <path
-                        d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"
-                      />
-                      <path d="M16 5l3 3" />
-                    </svg>
-                  </button>
-                  <button
                     class="btn btn-outline-primary btn-icon d-none"
                     type="button"
                     data-selected-action
@@ -1595,6 +1562,35 @@
                       <path
                         d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"
                       />
+                    </svg>
+                  </button>
+                  <button
+                    class="btn btn-primary btn-icon"
+                    type="button"
+                    data-open-add-koi
+                    data-role-required="database-write"
+                    data-bs-toggle="modal"
+                    data-bs-target="#add-koi-modal"
+                    aria-label="Tambah ikan"
+                    title="Tambah ikan"
+                  >
+                    <!-- Download SVG icon from http://tabler.io/icons/icon/plus -->
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                      class="icon"
+                    >
+                      <path d="M12 5l0 14" />
+                      <path d="M5 12l14 0" />
                     </svg>
                   </button>
                   <button
@@ -1627,39 +1623,6 @@
                       <path d="M15 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
                       <path d="M7 8l0 8" />
                       <path d="M7 8a4 4 0 0 0 4 4h4" />
-                    </svg>
-                  </button>
-                  <button
-                    class="btn btn-outline-danger btn-icon d-none"
-                    type="button"
-                    data-delete-selected-koi
-                    data-dock-group
-                    data-role-required="database-write"
-                    aria-label="Hapus terpilih"
-                    title="Hapus terpilih"
-                  >
-                    <!-- Download SVG icon from http://tabler.io/icons/icon/trash -->
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                      focusable="false"
-                      class="icon"
-                    >
-                      <path d="M4 7l16 0" />
-                      <path d="M10 11l0 6" />
-                      <path d="M14 11l0 6" />
-                      <path
-                        d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"
-                      />
-                      <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" />
                     </svg>
                   </button>
                   <button
@@ -1787,6 +1750,50 @@
                     </svg>
                   </button>
                   <button
+                    class="btn btn-outline-primary btn-icon koi-sort-toggle"
+                    type="button"
+                    data-koi-sequence-toggle
+                    data-dock-group
+                    aria-pressed="true"
+                    aria-label="Urutan Z ke A"
+                    title="Urutan Z ke A"
+                  >
+                    Z/A
+                  </button>
+                  <button
+                    class="btn btn-outline-success btn-icon d-none"
+                    type="button"
+                    data-selected-action
+                    data-edit-selected-koi
+                    data-role-required="database-write"
+                    aria-label="Edit/Aksi masal ikan terpilih"
+                    title="Edit/Aksi masal ikan terpilih"
+                  >
+                    <!-- Download SVG icon from http://tabler.io/icons/icon/edit -->
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                      class="icon"
+                    >
+                      <path
+                        d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"
+                      />
+                      <path
+                        d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415"
+                      />
+                      <path d="M16 5l3 3" />
+                    </svg>
+                  </button>
+                  <button
                     class="btn btn-outline-success btn-icon"
                     type="button"
                     data-koi-macro-open
@@ -1813,46 +1820,6 @@
                       <path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6"></path>
                       <path d="M17 18l2 -3l2 3"></path>
                       <path d="M11.5 15h2.5"></path>
-                    </svg>
-                  </button>
-                  <button
-                    class="btn btn-outline-primary btn-icon koi-sort-toggle"
-                    type="button"
-                    data-koi-sequence-toggle
-                    data-dock-group
-                    aria-pressed="true"
-                    aria-label="Urutan Z ke A"
-                    title="Urutan Z ke A"
-                  >
-                    Z/A
-                  </button>
-                  <button
-                    class="btn btn-primary btn-icon"
-                    type="button"
-                    data-open-add-koi
-                    data-role-required="database-write"
-                    data-bs-toggle="modal"
-                    data-bs-target="#add-koi-modal"
-                    aria-label="Tambah ikan"
-                    title="Tambah ikan"
-                  >
-                    <!-- Download SVG icon from http://tabler.io/icons/icon/plus -->
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                      focusable="false"
-                      class="icon"
-                    >
-                      <path d="M12 5l0 14" />
-                      <path d="M5 12l14 0" />
                     </svg>
                   </button>
                   <button
@@ -1885,6 +1852,39 @@
                       />
                       <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-10" />
                       <path d="M10 12l4 0" />
+                    </svg>
+                  </button>
+                  <button
+                    class="btn btn-outline-danger btn-icon d-none"
+                    type="button"
+                    data-delete-selected-koi
+                    data-dock-group
+                    data-role-required="database-write"
+                    aria-label="Hapus terpilih"
+                    title="Hapus terpilih"
+                  >
+                    <!-- Download SVG icon from http://tabler.io/icons/icon/trash -->
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                      class="icon"
+                    >
+                      <path d="M4 7l16 0" />
+                      <path d="M10 11l0 6" />
+                      <path d="M14 11l0 6" />
+                      <path
+                        d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"
+                      />
+                      <path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" />
                     </svg>
                   </button>
                   <button

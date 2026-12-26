@@ -1932,17 +1932,14 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-hide-selected-koi aria-label="Sembunyikan yang dipilih" aria-pressed="false" title="Sembunyikan yang dipilih">
           <Icon name="eye-off" />
         </button>
-        <button class="btn btn-outline-success btn-icon d-none" type="button" data-selected-action data-edit-selected-koi data-role-required="database-write" aria-label="Edit/Aksi masal ikan terpilih" title="Edit/Aksi masal ikan terpilih">
-          <Icon name="edit" />
-        </button>
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-copy-selected-koi-ids aria-label="Salin ID ikan terpilih" title="Salin ID ikan terpilih">
           <Icon name="copy" />
         </button>
+        <button class="btn btn-primary btn-icon" type="button" data-open-add-koi data-role-required="database-write" data-bs-toggle="modal" data-bs-target="#add-koi-modal" aria-label="Tambah ikan" title="Tambah ikan">
+          <Icon name="plus" />
+        </button>
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-merge-selected-koi data-dock-group data-role-required="database-write" aria-label="Gabungkan ikan terpilih" title="Gabungkan ikan terpilih">
           <Icon name="git-merge" />
-        </button>
-        <button class="btn btn-outline-danger btn-icon d-none" type="button" data-delete-selected-koi data-dock-group data-role-required="database-write" aria-label="Hapus terpilih" title="Hapus terpilih">
-          <Icon name="trash" />
         </button>
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-bulk-note-append data-dock-group data-role-required="database-write" aria-label="Catatan masal" title="Catatan masal">
           <Icon name="note" />
@@ -1956,13 +1953,16 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-success btn-icon" type="button" data-download-selected-images data-dock-group aria-label="Unduh ZIP (xlsx + foto) data ikan" title="Unduh ZIP xlsx + foto data ikan (yang dipilih, atau semua hasil pencarian dan filter)">
           <Icon name="download" />
         </button>
-        <button class="btn btn-outline-success btn-icon" type="button" data-koi-macro-open data-dock-group data-role-required="database-write" aria-label="Edit masal dari Excel atau ZIP" title="Edit masal dari Excel atau ZIP"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4"/><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6"/><path d="M17 18l2 -3l2 3"/><path d="M11.5 15h2.5"/></svg></button>
         <button class="btn btn-outline-primary btn-icon koi-sort-toggle" type="button" data-koi-sequence-toggle data-dock-group aria-pressed="true" aria-label="Urutan Z ke A" title="Urutan Z ke A">Z/A</button>
-        <button class="btn btn-primary btn-icon" type="button" data-open-add-koi data-role-required="database-write" data-bs-toggle="modal" data-bs-target="#add-koi-modal" aria-label="Tambah ikan" title="Tambah ikan">
-          <Icon name="plus" />
+        <button class="btn btn-outline-success btn-icon d-none" type="button" data-selected-action data-edit-selected-koi data-role-required="database-write" aria-label="Edit/Aksi masal ikan terpilih" title="Edit/Aksi masal ikan terpilih">
+          <Icon name="edit" />
         </button>
+        <button class="btn btn-outline-success btn-icon" type="button" data-koi-macro-open data-dock-group data-role-required="database-write" aria-label="Edit masal dari Excel atau ZIP" title="Edit masal dari Excel atau ZIP"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4"/><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6"/><path d="M17 18l2 -3l2 3"/><path d="M11.5 15h2.5"/></svg></button>
         <button class="btn btn-outline-success btn-icon d-none" type="button" data-selected-action data-archive-selected-koi data-dock-group data-role-required="database-write" aria-label="Arsipkan ikan terpilih" title="Arsipkan ikan terpilih">
           <Icon name="archive" />
+        </button>
+        <button class="btn btn-outline-danger btn-icon d-none" type="button" data-delete-selected-koi data-dock-group data-role-required="database-write" aria-label="Hapus terpilih" title="Hapus terpilih">
+          <Icon name="trash" />
         </button>
         <button class="btn btn-outline-orange btn-icon d-none" type="button" data-selected-action data-clear-selected-koi aria-label="Batal pilih" title="Batal pilih">
           <Icon name="x" />
