@@ -68,13 +68,15 @@
       '.koi-btree-overlay{position:fixed;inset:0;z-index:4800;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(2,6,23,.72)}',
       '.koi-btree{width:min(1120px,100%);height:min(92vh,940px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--tblr-bg-surface,#fff);color:var(--tblr-body-color,#1d273b);border:1px solid var(--tblr-border-color,#dce1e7);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.45);overflow:hidden}',
       '.koi-btree [hidden]{display:none!important}',
-      '.koi-btree-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--tblr-border-color,#dce1e7);background:var(--tblr-bg-surface,#fff)}',
-      '.koi-btree-title-wrap{min-width:0;flex:1 1 260px}',
+      '.koi-btree-head{display:flex;flex-direction:column;gap:10px;padding:14px 16px 12px;border-bottom:1px solid var(--tblr-border-color,#dce1e7);background:var(--tblr-bg-surface,#fff)}',
+      '.koi-btree-head-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}',
+      '.koi-btree-title-wrap{min-width:0;flex:1 1 auto}',
       '.koi-btree-title{margin:0;font-size:1.05rem;line-height:1.25;font-weight:700}',
-      '.koi-btree-sub{font-size:.78rem;line-height:1.4;color:var(--tblr-secondary,#6c7a91);margin-top:2px}',
+      '.koi-btree-sub{font-size:.78rem;line-height:1.45;color:var(--tblr-secondary,#6c7a91);margin-top:3px;max-width:960px}',
+      '.koi-btree-head .btn-close{flex:0 0 auto;margin-top:2px}',
       '.koi-btree-readonly{font-weight:600}',
-      '.koi-btree-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 420px;justify-content:flex-end}',
-      '.koi-btree-search{flex:1 1 190px;min-width:160px;max-width:340px}',
+      '.koi-btree-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}',
+      '.koi-btree-search{flex:1 1 280px;min-width:0;max-width:560px;margin-right:auto}',
       '.koi-btree-search input{width:100%}',
       '.koi-btree-body{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 20px;background:var(--tblr-bg-surface-secondary,#f6f8fb)}',
       '.koi-btree-count{font-size:.78rem;margin-bottom:8px}',
@@ -129,7 +131,7 @@
       '.koi-btree-result.is-ok{color:#2fb344}',
       '.koi-btree-result.is-error{color:var(--tblr-danger,#d63939)}',
       '.koi-btree-result.is-saving,.koi-btree-result.is-pending{color:var(--tblr-secondary,#6c7a91)}',
-      '@media (max-width:640px){.koi-btree-overlay{padding:0}.koi-btree{width:100%;height:100%;max-height:none;border-radius:0;border-left:0;border-right:0}.koi-btree-head{padding:10px 12px}.koi-btree-body{padding:10px 12px 18px}.koi-btree-tools{flex-basis:100%;justify-content:flex-start}.koi-btree-search{max-width:none;flex-basis:100%}.koi-btree-session-head{padding:10px}.koi-btree-session-body{padding:9px 10px 10px}.koi-btree-branches{padding-left:9px}.koi-btree-branch::before{left:-9px;width:7px}.koi-btree-card{padding:7px;gap:8px}.koi-btree-photo{width:72px;height:108px}}'
+      '@media (max-width:640px){.koi-btree-overlay{padding:0}.koi-btree{width:100%;height:100%;max-height:none;border-radius:0;border-left:0;border-right:0}.koi-btree-head{padding:10px 12px;gap:9px}.koi-btree-sub{font-size:.76rem}.koi-btree-body{padding:10px 12px 18px}.koi-btree-tools{gap:6px;justify-content:flex-start}.koi-btree-search{max-width:none;flex-basis:100%;margin-right:0}.koi-btree-session-head{padding:10px}.koi-btree-session-body{padding:9px 10px 10px}.koi-btree-branches{padding-left:9px}.koi-btree-branch::before{left:-9px;width:7px}.koi-btree-card{padding:7px;gap:8px}.koi-btree-photo{width:72px;height:108px}}'
     ].join('\n')
     document.head.appendChild(style)
   }
@@ -848,15 +850,17 @@
     overlay.innerHTML =
       '<div class="koi-btree" role="dialog" aria-modal="true" aria-labelledby="koi-btree-title">' +
         '<div class="koi-btree-head">' +
-          '<div class="koi-btree-title-wrap">' +
-            '<h5 class="koi-btree-title" id="koi-btree-title">Breeding Tree</h5>' +
-            '<div class="koi-btree-sub">Bagan sesi breeding dengan indukan Female dan Male. Klik bagian sesi untuk menampilkan atau menyembunyikan isinya. Foto berukuran 2:3 dan dapat diklik untuk pratinjau zoom.' + (canEdit ? '' : ' <span class="koi-btree-readonly">Mode lihat saja.</span>') + '</div>' +
+          '<div class="koi-btree-head-top">' +
+            '<div class="koi-btree-title-wrap">' +
+              '<h5 class="koi-btree-title" id="koi-btree-title">Breeding Tree</h5>' +
+              '<div class="koi-btree-sub">Bagan sesi breeding dengan indukan Female dan Male. Klik bagian sesi untuk menampilkan atau menyembunyikan isinya. Foto berukuran 2:3 dan dapat diklik untuk pratinjau zoom.' + (canEdit ? '' : ' <span class="koi-btree-readonly">Mode lihat saja.</span>') + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn-close" data-btree-close aria-label="Tutup Breeding Tree"></button>' +
           '</div>' +
           '<div class="koi-btree-tools">' +
             '<div class="koi-btree-search"><input type="search" class="form-control form-control-sm" data-btree-search-input placeholder="Cari sesi, kode, nama, varietas..." aria-label="Cari di Breeding Tree" autocomplete="off"></div>' +
             (canEdit ? '<button type="button" class="btn btn-sm btn-primary" data-btree-mass-toggle aria-expanded="false">Entri Massal</button>' : '') +
             '<button type="button" class="btn btn-sm btn-outline-primary" data-btree-refresh title="Muat ulang data breeding">Muat ulang</button>' +
-            '<button type="button" class="btn-close" data-btree-close aria-label="Tutup Breeding Tree"></button>' +
           '</div>' +
         '</div>' +
         '<div class="koi-btree-body" data-btree-body>' +
