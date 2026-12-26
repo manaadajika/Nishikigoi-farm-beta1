@@ -34,6 +34,7 @@ const calendarIcon = iconSvg('calendar')
     [data-koi-action-dock] [data-export-selected-spreadsheet],[data-koi-action-dock] [data-download-selected-images]{display:none!important}
     [data-koi-action-dock] [data-export-selected-spreadsheet],[data-koi-action-dock] [data-download-selected-images]{display:none!important}
     [data-koi-action-dock].is-group-open [data-dock-scroll-top],[data-koi-action-dock].is-group-open [data-dock-scroll-bottom],[data-koi-action-dock].is-group-open [data-dock-nav]{display:none!important}
+    [data-koi-action-dock].is-group-open [data-koi-action-dock-hide]{order:1}
     .koi-list-actions:has([data-open-add-koi]:not(.koi-selection-hidden):not(.d-none)) [data-open-add-koi-extra]{display:none!important}
 
     .koi-card-preview {
@@ -1967,11 +1968,11 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-orange btn-icon d-none" type="button" data-selected-action data-clear-selected-koi aria-label="Batal pilih" title="Batal pilih">
           <Icon name="x" />
         </button>
-        <button class="btn btn-outline-pink btn-icon" type="button" data-dock-group-toggle aria-pressed="false" aria-label="Aksi lainnya" title="Aksi lainnya">
-          <Icon name="dots" />
-        </button>
         <button class="btn btn-outline-warning btn-icon koi-action-dock-hide" type="button" data-koi-action-dock-hide aria-label="Sembunyikan tombol aksi" title="Sembunyikan tombol aksi">
           <Icon name="chevron-right" />
+        </button>
+        <button class="btn btn-outline-pink btn-icon" type="button" data-dock-group-toggle aria-pressed="false" aria-label="Aksi lainnya" title="Aksi lainnya">
+          <Icon name="dots" />
         </button>
         <button class="btn btn-outline-primary btn-icon" type="button" data-dock-nav aria-label="Pindah menu" title="Pindah menu">
           <Icon name="menu-2" />
