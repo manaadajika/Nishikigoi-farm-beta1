@@ -172,7 +172,7 @@
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261024a"></script>
-    <script src="./assets/action-dock.js?v=20261029b"></script>
+    <script src="./assets/action-dock.js?v=20261225a"></script>
     <!-- END APP AUTH SCRIPT -->
 
     <div class="page">
@@ -1618,17 +1618,67 @@
                       <h4 data-astro-cid-wo3rl45g>
                         Versi
                         <span data-app-version data-astro-cid-wo3rl45g
-                          >V2-261221</span
+                          >V2-261225</span
                         >
                       </h4>
                       <span class="badge bg-green-lt" data-astro-cid-wo3rl45g
                         >Terbaru</span
                       >
                       <span class="text-secondary" data-astro-cid-wo3rl45g
-                        >Rilis 21 Desember 2026</span
+                        >Rilis 25 Desember 2026</span
                       >
                     </div>
                     <ul data-astro-cid-wo3rl45g>
+                      <li data-astro-cid-wo3rl45g>
+                        <strong data-astro-cid-wo3rl45g
+                          >Dashboard — Pertambahan ikan per bulan &amp; Tanpa
+                          foto progress</strong
+                        >: Kartu
+                        <em data-astro-cid-wo3rl45g
+                          >Pertambahan ikan per bulan (12 bulan)</em
+                        >
+                        kini menampilkan bulan terbaru di urutan paling atas.
+                        Kartu
+                        <em data-astro-cid-wo3rl45g>Tanpa foto progress</em>
+                        kini menghitung ikan aktif yang belum memiliki foto
+                        progress dalam 12 bulan terakhir (sebelumnya 30 hari),
+                        halaman rinciannya ikut memakai batas 12 bulan, dan
+                        kartu tetap tampil dengan angka 0 serta keterangan semua
+                        ikan aktif sudah memiliki foto progress bila tidak ada
+                        yang tertinggal.
+                      </li>
+                      <li data-astro-cid-wo3rl45g>
+                        <strong data-astro-cid-wo3rl45g
+                          >Breeding Tree - sesi lipat, ganti nama sesi &amp;
+                          entri massal</strong
+                        >: Menu Breeding kini memiliki tombol
+                        <strong data-astro-cid-wo3rl45g>Breeding Tree</strong>
+                        berikon pohon hijau di dock yang selalu tampil tanpa perlu
+                        memilih kartu. Jendela Breeding Tree menampilkan sesi
+                        breeding tersusun ke bawah (kode batch, status, tanggal
+                        Awal Pijah, dan nama sesi); setiap sesi tersembunyi
+                        secara default dan isinya dapat ditampilkan atau
+                        disembunyikan dengan mengklik bagian sesi. Isi sesi
+                        memuat indukan Female dan Male yang disusun vertikal ke
+                        bawah dengan foto preview berukuran 2:3 yang dapat
+                        diklik untuk zoom, Varietas, nama ikan (bila ada),
+                        Bloodline, dan Ternakan, serta pencarian sesi/ikan (sesi
+                        yang cocok otomatis terbuka saat mencari). Nama sesi dan
+                        nama sesi khusus setiap male dapat diubah langsung dari
+                        bagan lalu disimpan dengan Enter atau tombol
+                        <em data-astro-cid-wo3rl45g>Simpan</em> (Esc membatalkan
+                        perubahan). Untuk Operator ke atas tersedia panel
+                        <strong data-astro-cid-wo3rl45g>Entri Massal</strong>
+                        dengan format satu baris satu sesi:
+                        <code data-astro-cid-wo3rl45g
+                          >Kode Batch (opsional) | Nama Sesi | Tanggal Awal
+                          Pijah (YYYY-MM-DD) | Female (kode/ID) | Male
+                          (pisahkan koma)</code
+                        >; nama sesi khusus male ditulis setelah tanda
+                        <code data-astro-cid-wo3rl45g>=</code>, kode batch
+                        kosong dibuat otomatis, dan baris kosong atau diawali
+                        <code data-astro-cid-wo3rl45g>#</code> diabaikan.
+                      </li>
                       <li data-astro-cid-wo3rl45g>
                         <strong data-astro-cid-wo3rl45g
                           >Perbaikan rename gambar Data Ikan</strong
@@ -3267,6 +3317,39 @@
                       </li>
                       <li data-astro-cid-wo3rl45g>
                         <strong data-astro-cid-wo3rl45g
+                          >Breeding Tree (sesi lipat &amp; entri
+                          massal)</strong
+                        >: tekan tombol berikon pohon hijau di dock (selalu tersedia
+                        tanpa memilih kartu) untuk membuka bagan sesi breeding.
+                        Setiap sesi tampil tersusun ke bawah dan awalnya
+                        tertutup; klik bagian sesi untuk menampilkan atau
+                        menyembunyikan isinya. Di dalam sesi, indukan Female dan
+                        Male tersusun vertikal ke bawah beserta foto preview 2:3
+                        yang dapat diklik untuk zoom, Varietas, nama ikan (bila
+                        ada), Bloodline, dan Ternakan. Kolom pencarian di bagian
+                        atas menyaring sesi, kode, dan nama ikan; sesi yang
+                        cocok terbuka otomatis saat mencari. Nama sesi dan nama
+                        sesi khusus male dapat diubah langsung pada kolomnya
+                        lalu disimpan dengan Enter atau tombol
+                        <em data-astro-cid-wo3rl45g>Simpan</em> (Esc membatalkan
+                        perubahan). Tombol
+                        <strong data-astro-cid-wo3rl45g>Entri Massal</strong>
+                        (Operator ke atas) membuka kotak isian dengan format
+                        satu baris satu sesi:
+                        <code data-astro-cid-wo3rl45g
+                          >Kode Batch (opsional) | Nama Sesi | Tanggal Awal
+                          Pijah (YYYY-MM-DD) | Female (kode/ID) | Male
+                          (pisahkan koma)</code
+                        >; tulis nama sesi khusus male setelah tanda
+                        <code data-astro-cid-wo3rl45g>=</code>, baris kosong
+                        atau diawali
+                        <code data-astro-cid-wo3rl45g>#</code> diabaikan, kode
+                        batch kosong dibuat otomatis, dan Ctrl+Enter menyimpan
+                        semua baris. Hasil tiap baris ditampilkan berhasil atau
+                        gagal beserta alasannya.
+                      </li>
+                      <li data-astro-cid-wo3rl45g>
+                        <strong data-astro-cid-wo3rl45g
                           >Nama sesi khusus male</strong
                         >: pada setiap baris Indukan Male, isi kolom
                         <em data-astro-cid-wo3rl45g
@@ -4469,7 +4552,7 @@
                   <li class="list-inline-item">
                     Copyright &copy; 2026
                     <span data-brand-owner>Nishikigoi Farm</span>. All rights
-                    reserved. <span data-app-version>V2-261221</span>
+                    reserved. <span data-app-version>V2-261225</span>
                   </li>
                 </ul>
               </div>

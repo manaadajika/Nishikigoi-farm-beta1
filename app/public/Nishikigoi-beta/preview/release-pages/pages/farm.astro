@@ -178,7 +178,8 @@ keys.forEach((key) => {
         .filter(([, count]) => Number(count) > 0)
         .map(([label, count]) => `<div class="d-flex justify-content-between small mt-1"><span>${label}</span><strong>${numberText(count)}</strong></div>`)
       if (incLines.length) bottom.push(extraCard('Perlu dilengkapi', `<div class="mt-2">${incLines.join('')}</div>`))
-      if (extra.no_progress_30d > 0) bottom.push(extraCard('Tanpa foto progress 30 hari', bigNumber(extra.no_progress_30d, 'text-warning') + smallLine('ikan aktif belum ada foto progress dalam 30 hari terakhir'), 'col-sm-6 col-lg-3', 'no_progress'))
+      const noProgress = Number(extra.no_progress_30d || 0)
+      bottom.push(extraCard('Tanpa foto progress 12 bulan', bigNumber(noProgress, noProgress > 0 ? 'text-warning' : 'text-success') + smallLine(noProgress > 0 ? 'ikan aktif belum ada foto progress dalam 12 bulan terakhir' : 'semua ikan aktif sudah ada foto progress dalam 12 bulan terakhir'), 'col-sm-6 col-lg-3', noProgress > 0 ? 'no_progress' : ''))
       if (extra.ponds_empty?.count > 0) {
         const names = extra.ponds_empty.names.map(escapeText).join(', ')
         const more = extra.ponds_empty.count - extra.ponds_empty.names.length
@@ -232,6 +233,7 @@ keys.forEach((key) => {
         cards.push(extraCard('Nilai stok ikan', lines, 'col-sm-6 col-lg-6', 'stock_value'))
       }
       const months = (extra.monthly || []).filter((month) => month.count > 0).map((month) => ({ label: dateText(`${month.month}-01`).replace(/ - 01$/, ''), count: month.count }))
+      months.reverse()
       if (months.length) cards.push(extraCard('Pertambahan ikan per bulan (12 bulan)', `<div class="mt-2">${barRows(months)}</div>`, 'col-sm-6 col-lg-6'))
       box.innerHTML = cards.concat(bottom).join('')
       box.querySelectorAll('[data-photo-zoom]').forEach((button) => button.addEventListener('click', () => {

@@ -58,11 +58,11 @@ route('GET', '/summary-extra', function () {
     ];
     $out['regular_total'] = (int)$inc['regular_total'];
 
-    // active fish without a progress photo / entry in the last 30 days
+    // active fish without a progress photo / entry in the last 12 months
     $out['no_progress_30d'] = (int)(query_one(
         "SELECT COUNT(*) AS c FROM koi k
          WHERE k.archived_at IS NULL AND k.status = 'active'
-           AND NOT EXISTS (SELECT 1 FROM koi_growth_logs g WHERE g.koi_id = k.id AND g.measured_at >= (NOW() - INTERVAL 30 DAY))"
+           AND NOT EXISTS (SELECT 1 FROM koi_growth_logs g WHERE g.koi_id = k.id AND g.measured_at >= (NOW() - INTERVAL 12 MONTH))"
     )['c'] ?? 0);
 
     // ponds: empty ones and the fullest ones
@@ -317,17 +317,17 @@ route('GET', '/summary-more', function () {
     }
 
     if ($kind === 'no_progress') {
-        $total = (int)(query_one("SELECT COUNT(*) AS c FROM koi k WHERE k.archived_at IS NULL AND k.status = 'active' AND NOT EXISTS (SELECT 1 FROM koi_growth_logs g WHERE g.koi_id = k.id AND g.measured_at >= (NOW() - INTERVAL 30 DAY))")['c'] ?? 0);
+        $total = (int)(query_one("SELECT COUNT(*) AS c FROM koi k WHERE k.archived_at IS NULL AND k.status = 'active' AND NOT EXISTS (SELECT 1 FROM koi_growth_logs g WHERE g.koi_id = k.id AND g.measured_at >= (NOW() - INTERVAL 12 MONTH))")['c'] ?? 0);
         // the ones waiting longest first: no progress entry at all, then the oldest last entry
         $rows = query(
             "SELECT k.code, k.name, k.variety, k.bloodline, k.gender, k.current_length_cm, k.image_url, ponds.name AS pond_name, (SELECT MAX(g2.measured_at) FROM koi_growth_logs g2 WHERE g2.koi_id = k.id) AS last_at
              FROM koi k LEFT JOIN ponds ON ponds.id = k.pond_id
              WHERE k.archived_at IS NULL AND k.status = 'active'
-               AND NOT EXISTS (SELECT 1 FROM koi_growth_logs g WHERE g.koi_id = k.id AND g.measured_at >= (NOW() - INTERVAL 30 DAY))
+               AND NOT EXISTS (SELECT 1 FROM koi_growth_logs g WHERE g.koi_id = k.id AND g.measured_at >= (NOW() - INTERVAL 12 MONTH))
              ORDER BY last_at IS NOT NULL, last_at ASC, k.code ASC LIMIT $limit"
         );
         send_json(200, [
-            'title' => 'Tanpa foto progress 30 hari (' . $total . ')',
+            'title' => 'Tanpa foto progress 12 bulan (' . $total . ')',
             'note' => $total > $limit ? "Menampilkan $limit ikan yang paling lama belum ada progress." : '',
             'rows' => array_map(fn($r) => [
                 'title' => (string)$r['code'] . ' ' . (string)($r['name'] ?: $r['variety'] ?: ''),

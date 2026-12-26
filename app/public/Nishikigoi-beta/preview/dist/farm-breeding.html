@@ -130,7 +130,7 @@
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261024a"></script>
-    <script src="./assets/action-dock.js?v=20261029b"></script>
+    <script src="./assets/action-dock.js?v=20261225a"></script>
     <!-- END APP AUTH SCRIPT -->
 
     <div class="page">
@@ -1915,6 +1915,7 @@
             <script src="/assets/zip-kit.js?v=20261103a"></script>
             <script src="/assets/macro-edit.js?v=20261102q"></script>
             <script src="/assets/koi-picker.js?v=20261101a"></script>
+            <script src="/assets/breeding-tree.js?v=20261226a"></script>
             <script>
               (function () {
                 const editIcon =
@@ -3681,6 +3682,26 @@
                       role: "farm-operate",
                       show: (count) => count === 1,
                       onClick: (ids) => openEditForm(ids[0]),
+                    },
+                    {
+                      key: "tree",
+                      icon: "tree",
+                      variant: "success",
+                      title: "Breeding Tree (sesi lipat & entri massal)",
+                      always: true,
+                      onClick: () =>
+                        window.KoiBreedingTree?.open({
+                          apiUrl,
+                          getItems: () => breedingItems,
+                          reload: async () => {
+                            await keepScroll(() => loadBreeding(true));
+                            return breedingItems;
+                          },
+                          canEdit: () =>
+                            Boolean(
+                              window.KoiAuth?.canAccess?.("farm-operate"),
+                            ),
+                        }),
                     },
                     {
                       key: "copy",
@@ -5668,7 +5689,7 @@
                   <li class="list-inline-item">
                     Copyright &copy; 2026
                     <span data-brand-owner>Nishikigoi Farm</span>. All rights
-                    reserved. <span data-app-version>V2-261221</span>
+                    reserved. <span data-app-version>V2-261225</span>
                   </li>
                 </ul>
               </div>
