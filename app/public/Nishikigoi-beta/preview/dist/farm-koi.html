@@ -12692,18 +12692,51 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
             return
           }
           if (field === 'pond_name') {
-            let pond = findPondByNameOrArea(value, row.fields.area)
-            if (!pond) {
-              const pair = value.split(/\s+[-—–]\s+/)
-              if (pair.length === 2) pond = findPondByNameOrArea(pair[1], pair[0])
+            // Lokasi must be unambiguous: "Area - Nama Kolam" (like the Data Kolam list) or the area alone.
+            // A bare pond name is refused even when unique, because the same pond name usually exists in several areas.
+            const oldPondLabel = existing.pond_name ? `${existing.pond_location || existing.area || ''}${existing.pond_location || existing.area ? ' - ' : ''}${existing.pond_name}`.trim() : (existing.pond_location || existing.area || '(kosong)')
+            const areaByLower = new Map(pondsList.map((pond) => [String(pond.location || '').trim().toLowerCase(), String(pond.location || '').trim()]).filter(([key]) => key))
+            const matchesFor = (pondName, areaText = '') => {
+              let matches = findPondsByName(pondName)
+              if (!matches.length) matches = pondsList.filter((pond) => pondSearchNorm(pond.name) === pondSearchNorm(pondName))
+              if (areaText) matches = matches.filter((pond) => String(pond.location || '').trim().toLowerCase() === String(areaText).trim().toLowerCase())
+              return matches
             }
-            if (pond) {
-              add('Lokasi', existing.pond_name || existing.pond_location || existing.area || '(kosong)', pond.name, { pond_id: pond.id })
-            } else if (areas.has(value)) {
-              add('Lokasi', existing.pond_name || existing.pond_location || existing.area || '(kosong)', `${value} (area)`, { pond_id: null, area: value })
+            const fullLabel = (pond) => `${String(pond.location || '').trim()} - ${pond.name}`
+            let pond = null
+            if (areaByLower.has(value.toLowerCase())) {
+              const areaName = areaByLower.get(value.toLowerCase())
+              add('Lokasi', oldPondLabel, `${areaName} (area)`, { pond_id: null, area: areaName })
+              return
+            }
+            const segments = value.split(/\s+[-—–]\s+/)
+            if (segments.length > 1) {
+              const found = new Map()
+              segments.forEach((_, splitAt) => {
+                if (!splitAt) return
+                const areaPart = segments.slice(0, splitAt).join(' - ')
+                const pondPart = segments.slice(splitAt).join(' - ')
+                matchesFor(pondPart, areaPart).forEach((match) => found.set(String(match.id), match))
+                const restArea = segments.slice(0, -splitAt).join(' - ')
+                const lastPond = segments[segments.length - splitAt]
+                if (restArea && lastPond) matchesFor(lastPond, restArea).forEach((match) => found.set(String(match.id), match))
+              })
+              const foundList = [...found.values()]
+              if (foundList.length === 1) pond = foundList[0]
+              else if (foundList.length > 1) rowProblems.push(`Lokasi "${value}" rancu, cocok dengan: ${foundList.map(fullLabel).join(', ')}`)
+              else rowProblems.push(`Lokasi "${value}" tidak ada di Data Kolam (tulis lengkap "Area - Nama Kolam", contoh: Bangunan Pertama - Vat 01)`)
+            } else if (row.fields.area) {
+              const found = matchesFor(value, row.fields.area)
+              if (found.length === 1) pond = found[0]
+              else if (found.length > 1) rowProblems.push(`Lokasi "${value}" di area "${row.fields.area}" rancu, cocok dengan: ${found.map(fullLabel).join(', ')}`)
+              else rowProblems.push(`Lokasi "${row.fields.area} - ${value}" tidak ada di Data Kolam`)
             } else {
-              rowProblems.push(`Lokasi "${value}" tidak ada di Data Kolam`)
+              const bareMatches = matchesFor(value)
+              rowProblems.push(bareMatches.length
+                ? `Lokasi "${value}" harus ditulis lengkap dengan areanya, karena ada di area: ${bareMatches.map(fullLabel).join(', ')} (atau tulis areanya saja)`
+                : `Lokasi "${value}" harus ditulis lengkap dengan areanya, contoh: Bangunan Pertama - Vat 01 (atau tulis areanya saja)`)
             }
+            if (pond) add('Lokasi', oldPondLabel, fullLabel(pond), { pond_id: pond.id })
             return
           }
           if (field === 'area') {
@@ -12769,57 +12802,54 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
         }
         ready.push(readyRow)
       })
-      // Nomor urut: a target that duplicates another row's, exceeds the fish count, or is held by a
-      // fish outside the set (or by a set fish that is not itself moving) is reported and not applied.
+      // Nomor urut follows the Data Ikan rule: moving a fish onto a taken number shifts the others.
+      // Inside this bulk form the only conflict is the same target number written on two rows.
+      const seqAssignments = []
+      let seqShifted = 0
       if (seqCandidates.length) {
         const scopes = [...new Set(seqCandidates.map((candidate) => candidate.seqScope))]
-        const seqMaps = {}
+        const seqLists = {}
         await Promise.all(scopes.map(async (scope) => {
           const response = await fetch(`${apiUrl}/koi/seq-map?scope=${scope}`)
           const data = await response.json().catch(() => ({}))
           if (!response.ok) throw new Error(data.error || 'Nomor urut ikan gagal dimuat')
-          const items = data.items || []
-          seqMaps[scope] = {
-            count: items.length,
-            bySeq: new Map(items.map((item) => [Number(item.seq), item])),
-          }
+          seqLists[scope] = (data.items || []).slice().sort((a, b) => Number(a.seq) - Number(b.seq) || Number(a.id) - Number(b.id))
         }))
-        const candidateById = new Map(seqCandidates.map((candidate) => [String(candidate.id), candidate]))
         const seenSeqTargets = new Set()
         seqCandidates.forEach((candidate) => {
           const key = `${candidate.seqScope}:${candidate.seqTarget}`
-          if (seenSeqTargets.has(key)) candidate.seqBlocked = `Nomor urut ${candidate.seqTarget} ditulis dua kali`
+          if (seenSeqTargets.has(key)) candidate.seqBlocked = `Nomor urut ${candidate.seqTarget} ditulis dua kali di bulk rename`
           else seenSeqTargets.add(key)
         })
-        let changed = true
-        while (changed) {
-          changed = false
-          seqCandidates.forEach((candidate) => {
-            if (candidate.seqBlocked) return
-            const map = seqMaps[candidate.seqScope]
-            if (candidate.seqTarget > map.count) {
-              candidate.seqBlocked = `Nomor urut ${candidate.seqTarget} melebihi jumlah ikan (${map.count})`
-              changed = true
-              return
-            }
-            const occupant = map.bySeq.get(candidate.seqTarget)
-            if (occupant && String(occupant.id) !== String(candidate.id)) {
-              const occupantCandidate = candidateById.get(String(occupant.id))
-              if (!occupantCandidate || occupantCandidate.seqBlocked) {
-                candidate.seqBlocked = `Nomor urut ${candidate.seqTarget} sudah dipakai ikan ${occupant.code}`
-                changed = true
-              }
-            }
+        const candidateById = new Map(seqCandidates.map((candidate) => [String(candidate.id), candidate]))
+        scopes.forEach((scope) => {
+          const list = seqLists[scope].map((item) => String(item.id))
+          const candidates = seqCandidates
+            .filter((candidate) => candidate.seqScope === scope && !candidate.seqBlocked)
+            .sort((a, b) => a.seqTarget - b.seqTarget)
+          candidates.forEach((candidate) => {
+            const at = list.indexOf(String(candidate.id))
+            if (at < 0) return
+            list.splice(at, 1)
+            list.splice(Math.min(Math.max(candidate.seqTarget - 1, 0), list.length), 0, String(candidate.id))
           })
-        }
+          const before = new Map(seqLists[scope].map((item) => [String(item.id), Number(item.seq)]))
+          list.forEach((id, index) => {
+            const finalSeq = index + 1
+            if (before.get(id) === finalSeq) return
+            seqAssignments.push({ id: Number(id), seq: finalSeq })
+            const candidate = candidateById.get(id)
+            if (candidate && !candidate.seqBlocked) candidate.seqAssignment = { id: candidate.id, seq: finalSeq }
+            else seqShifted++
+          })
+        })
         seqCandidates.forEach((candidate) => {
           if (candidate.seqBlocked) {
             problems.push({ lineNo: candidate.seqRow.lineNo, text: candidate.seqRow.text, reason: `${candidate.code}: ${candidate.seqBlocked} — nomor urut tidak diubah` })
             return
           }
-          if (candidate.seqTarget !== Number(candidate.existing.seq)) {
-            candidate.diffs.push({ label: 'Nomor urut', oldText: String(candidate.existing.seq ?? ''), newText: String(candidate.seqTarget) })
-            candidate.seqAssignment = { id: candidate.id, seq: candidate.seqTarget }
+          if (candidate.seqAssignment) {
+            candidate.diffs.push({ label: 'Nomor urut', oldText: String(candidate.existing.seq ?? ''), newText: String(candidate.seqAssignment.seq) })
           }
         })
         for (let i = ready.length - 1; i >= 0; i--) {
@@ -12829,7 +12859,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
           }
         }
       }
-      return { ready, missing, problems, unchanged }
+      return { ready, missing, problems, unchanged, seqAssignments, seqShifted }
     }
     let bulkRenameModalEl = null
     let bulkRenamePlan = null
@@ -12853,12 +12883,13 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
               Tempel satu ikan per baris dengan format rename gambar. Bagian pertama adalah Kode Koi yang ada (diawali <code>=</code>);
               <code>id koi=</code> (juga boleh ditulis <code>id=</code>, <code>code=</code>, atau <code>id barcode=</code>) mengganti Kode Koi ikan itu.
               ID harus selalu di awal baris; nomor urut ikan diganti lewat field <code>urut=</code> (juga boleh <code>no=</code>, <code>nomor=</code>, atau <code>seq=</code>, boleh dengan spasi misalnya <code>urut =100</code>) di tengah baris;
-              nomor urut yang ditulis dua kali atau sudah dipakai ikan di luar daftar akan disebutkan dan tidak diterapkan. Field lain yang boleh ditulis:
+              nomor urut yang ditulis dua kali di bulk rename akan disebutkan dan tidak diterapkan; nomor yang sudah dipakai ikan lain membuat ikan-ikan itu bergeser nomor urutnya seperti di Data Ikan.
+              <code>lokasi=</code> wajib lengkap dengan areanya, contoh <code>Bangunan Pertama - Vat 01</code>, atau areanya saja; nama kolam tanpa area ditolak karena bisa ada di banyak area. Field lain yang boleh ditulis:
               <code>sex=</code>, <code>lokasi=</code>, <code>sesi=</code>, <code>size=</code>, <code>jenis=</code>, <code>nama=</code>, <code>status=</code>,
               <code>bloodline=</code>, <code>ternakan=</code>, <code>owner=</code>, <code>typ=</code>, <code>catatan=</code> (catatan menggantikan isi lama).
               Baris yang formatnya salah, ID-nya tidak ada, atau id koi barunya sudah dipakai akan disebutkan dan tidak diterapkan.
             </div>
-            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • urut =100 • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • no=10 • lokasi=Konkret 03 • sesi=BR260905"></textarea>
+            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • urut =100 • sex=Female • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • no=10 • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905"></textarea>
             <div data-bulk-rename-status class="small text-secondary mb-2"></div>
             <div data-bulk-rename-preview></div>
           </div>
@@ -12901,6 +12932,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       let html = `<div class="d-flex flex-wrap gap-2 mb-2">
         <span class="badge bg-green-lt">Siap diterapkan: ${plan.ready.length} ikan</span>
         <span class="badge bg-secondary-lt">Tanpa perubahan: ${plan.unchanged}</span>
+        ${plan.seqShifted ? `<span class="badge bg-blue-lt">Ikut bergeser nomor urutnya: ${plan.seqShifted} ikan</span>` : ''}
         <span class="badge bg-orange-lt">ID tidak ditemukan: ${plan.missing.length}</span>
         <span class="badge bg-red-lt">Bermasalah: ${formatProblems.length}</span></div>`
       html += bulkRenameProblemList('ID tidak ditemukan', plan.missing)
@@ -12952,13 +12984,14 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
         }
       }
       const seqRows = bulkRenamePlan.ready.filter((row) => row.seqAssignment)
-      if (seqRows.length) {
+      const seqAssignments = bulkRenamePlan.seqAssignments?.length ? bulkRenamePlan.seqAssignments : seqRows.map((row) => row.seqAssignment)
+      if (seqAssignments.length) {
         bulkRenameStatus('Menerapkan nomor urut...')
         try {
           const response = await fetch(`${apiUrl}/koi/bulk-seq`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ assignments: seqRows.map((row) => row.seqAssignment) }),
+            body: JSON.stringify({ assignments: seqAssignments }),
           })
           const data = await response.json().catch(() => ({}))
           if (!response.ok) throw new Error(data.error || 'Nomor urut gagal diterapkan')
