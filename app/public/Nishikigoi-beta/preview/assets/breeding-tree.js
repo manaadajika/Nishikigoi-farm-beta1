@@ -22,6 +22,11 @@
     failed: { label: 'Failed', cls: 'bg-red-lt' }
   }
 
+  var METHOD = {
+    alami: { label: 'Alami', cls: 'bg-green-lt' },
+    stripping: { label: 'Stripping', cls: 'bg-orange-lt' }
+  }
+
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
@@ -220,6 +225,7 @@
       sessionNameRaw: item.session_name == null ? '' : String(item.session_name),
       date: formatDate(item.spawning_started_at || item.breeding_date),
       status: status,
+      method: METHOD[text(item.spawning_method).toLowerCase()] || { label: text(item.spawning_method) || '-', cls: 'bg-secondary-lt' },
       females: females,
       males: males
     }
@@ -312,7 +318,8 @@
     }
     var haystack = [
       model.item.batch_code, model.item.session_name, model.item.breeding_date,
-      model.item.spawning_started_at, model.item.status, model.item.notes
+      model.item.spawning_started_at, model.item.status, model.item.notes,
+      model.method.label, model.item.spawning_method
     ]
     model.females.forEach(function (female) {
       haystack.push(female.fish.code, female.fish.name, female.fish.variety, female.fish.bloodline, female.fish.farm_name, female.fish.label)
@@ -339,6 +346,7 @@
           '<div class="koi-btree-session-top">' +
             '<span class="koi-btree-batch">' + escapeHtml(model.batchCode) + '</span>' +
             '<span class="badge ' + model.status.cls + '">' + escapeHtml(model.status.label) + '</span>' +
+            '<span class="badge ' + model.method.cls + '" title="Tipe breeding">' + escapeHtml(model.method.label) + '</span>' +
             '<span class="small text-secondary">Awal Pijah: ' + escapeHtml(model.date) + '</span>' +
           '</div>' +
           nameBlock +
