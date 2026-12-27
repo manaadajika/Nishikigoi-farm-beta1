@@ -12591,31 +12591,11 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
         const line = rawLine.trim()
         if (!line || line.startsWith('#')) return
         const fail = (reason) => problems.push({ lineNo, text: line, reason })
-        let parts = line.split('•').map((part) => part.trim()).filter(Boolean)
-        // Optional nomor urut prefix before =KODE: "[7]", "7", "=7", "7=", "urut=7", "no=7", "nomor=7".
-        // It sets that fish's sequence number (checked for conflicts in the plan step).
-        let seqTarget = null
-        const seqPrefixOf = (seg) => {
-          const match = /^\[(\d+)\]$/.exec(seg) || /^=(\d+)$/.exec(seg) || /^(\d+)=$/.exec(seg) || /^(\d+)$/.exec(seg) || /^(?:urut|no|nomor|nomor_urut|seq)\s*=\s*(\d+)$/i.exec(seg)
-          return match ? Number(match[1]) : null
-        }
-        const isCodeSegment = (seg) => /^=\s*\S+$/.test(seg) || /^\[\d+\]\s*=\s*\S+$/.test(seg)
-        while (parts.length > 1) {
-          const prefixNumber = seqPrefixOf(parts[0])
-          if (prefixNumber === null) break
-          // A code segment ("=26QUBZ") also starts with "=", but a pure number segment ("=9") is the seq prefix.
-          if (isCodeSegment(parts[0]) && !/^=\d+$/.test(parts[0].trim())) break
-          if (seqTarget === null) seqTarget = prefixNumber
-          parts = parts.slice(1)
-        }
+        const parts = line.split('•').map((part) => part.trim()).filter(Boolean)
+        // The Kode Koi is always the first segment ("=KODE …"); nomor urut is a field after it
+        // (urut=/no=/nomor=/seq=), never a prefix before the code.
         if (!parts.length) { fail('baris kosong'); return }
-        let first = parts[0]
-        const bracketCode = /^\[(\d+)\]\s*(=\s*\S+)$/.exec(first)
-        if (bracketCode) {
-          if (seqTarget === null) seqTarget = Number(bracketCode[1])
-          first = bracketCode[2]
-          parts[0] = first
-        }
+        const first = parts[0]
         const codeMatch = /^=\s*(\S+)$/.exec(first)
         if (!codeMatch) { fail('harus diawali =Kode Koi, contoh: =26QUBZ • sex=Female'); return }
         const code = codeMatch[1].trim().toUpperCase()
@@ -12638,6 +12618,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
             const value = part.slice(sepIdx + sepLen).trim()
             if (['urut', 'no', 'nomor', 'nomor_urut', 'seq'].includes(rawKey)) {
               if (!/^\d+$/.test(value) || Number(value) < 1) { fail(`nomor urut "${value}" harus angka 1 atau lebih`); lineBad = true; return }
+              if (fields.seq && fields.seq !== String(Number(value))) { fail(`nomor urut ditulis dua kali (${fields.seq} dan ${Number(value)})`); lineBad = true; return }
               fields.seq = String(Number(value))
               return
             }
@@ -12660,12 +12641,6 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
           if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(target)) { fail(`id koi baru "${fields.code}" mengandung karakter yang tidak boleh`); lineBad = true }
           else if (target !== code && seenTargets.has(target)) { fail(`id koi baru ${target} dipakai dua baris`); lineBad = true }
           else if (target !== code) seenTargets.add(target)
-        }
-        if (seqTarget !== null && fields.seq && Number(fields.seq) !== seqTarget) {
-          fail(`nomor urut ditulis dua kali (${seqTarget} dan ${fields.seq})`)
-          lineBad = true
-        } else if (seqTarget !== null && !fields.seq) {
-          fields.seq = String(seqTarget)
         }
         rows.push({ lineNo, text: line, code, fields, bad: lineBad })
       })
@@ -12877,13 +12852,13 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
             <div class="small text-secondary mb-2">
               Tempel satu ikan per baris dengan format rename gambar. Bagian pertama adalah Kode Koi yang ada (diawali <code>=</code>);
               <code>id koi=</code> (juga boleh ditulis <code>id=</code>, <code>code=</code>, atau <code>id barcode=</code>) mengganti Kode Koi ikan itu.
-              Baris boleh diawali nomor urut (<code>7 •</code>, <code>[7] •</code>, <code>urut=7 •</code>, <code>no=7 •</code>, <code>nomor=7 •</code>) atau field <code>seq=</code>/<code>urut=</code>/<code>no=</code>/<code>nomor=</code> untuk mengganti nomor urut ikan itu;
+              ID harus selalu di awal baris; nomor urut ikan diganti lewat field <code>urut=</code> (juga boleh <code>no=</code>, <code>nomor=</code>, atau <code>seq=</code>, boleh dengan spasi misalnya <code>urut =100</code>) di tengah baris;
               nomor urut yang ditulis dua kali atau sudah dipakai ikan di luar daftar akan disebutkan dan tidak diterapkan. Field lain yang boleh ditulis:
               <code>sex=</code>, <code>lokasi=</code>, <code>sesi=</code>, <code>size=</code>, <code>jenis=</code>, <code>nama=</code>, <code>status=</code>,
               <code>bloodline=</code>, <code>ternakan=</code>, <code>owner=</code>, <code>typ=</code>, <code>catatan=</code> (catatan menggantikan isi lama).
               Baris yang formatnya salah, ID-nya tidak ada, atau id koi barunya sudah dipakai akan disebutkan dan tidak diterapkan.
             </div>
-            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;urut=7 • =26QUBY • id barcode=30zzzz • sex=Male"></textarea>
+            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • urut =100 • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • no=10 • lokasi=Konkret 03 • sesi=BR260905"></textarea>
             <div data-bulk-rename-status class="small text-secondary mb-2"></div>
             <div data-bulk-rename-preview></div>
           </div>
