@@ -108,6 +108,63 @@ route('POST', '/koi/move-seq', function () {
     send_json(200, ['ok' => true, 'id' => $id, 'seq' => $new, 'from' => $old, 'total' => $count, 'clamped' => $new !== $target]);
 });
 
+// Every fish's current nomor urut (seq) in a scope, for the bulk-rename conflict check.
+route('GET', '/koi/seq-map', function () {
+    $scope = (string)($_GET['scope'] ?? 'active');
+    $where = $scope === 'archived' ? 'archived_at IS NOT NULL' : ($scope === 'all' ? '1 = 1' : 'archived_at IS NULL');
+    send_json(200, ['items' => query("SELECT id, code, seq, archived_at FROM koi WHERE $where ORDER BY seq ASC, id ASC")]);
+});
+
+// Sets nomor urut directly for the listed fish (bulk rename). Refuses when a target number is
+// duplicated in the request or is held by a fish outside the listed ids of the same scope.
+route('POST', '/koi/bulk-seq', function () {
+    require_account();
+    $body = read_json_body();
+    $list = $body['assignments'] ?? null;
+    if (!is_array($list) || !$list) send_error(422, 'Assignments kosong');
+    $assignments = [];
+    foreach ($list as $entry) {
+        $id = (int)($entry['id'] ?? 0);
+        $seq = (int)($entry['seq'] ?? 0);
+        if ($id <= 0 || $seq < 1) send_error(422, 'Assignments harus berisi id ikan dan nomor urut 1 atau lebih');
+        $assignments[] = [$id, $seq];
+    }
+    db()->beginTransaction();
+    try {
+        $ids = array_column($assignments, 0);
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $fish = [];
+        foreach (query("SELECT id, code, seq, archived_at FROM koi WHERE id IN ($marks)", $ids) as $row) {
+            $fish[(int)$row['id']] = $row;
+        }
+        if (count($fish) !== count(array_unique($ids))) send_error(404, 'Sebagian ikan tidak ditemukan');
+        $seen = [];
+        $conflicts = [];
+        foreach ($assignments as [$id, $seq]) {
+            $scope = $fish[$id]['archived_at'] ? 'archived' : 'active';
+            $key = $scope . ':' . $seq;
+            if (isset($seen[$key])) $conflicts[] = "Nomor urut $seq dipakai dua baris";
+            $seen[$key] = true;
+            $holder = query_one(
+                "SELECT id, code FROM koi WHERE seq = ? AND " . ($scope === 'archived' ? 'archived_at IS NOT NULL' : 'archived_at IS NULL') . ' LIMIT 1',
+                [$seq]
+            );
+            if ($holder && !in_array((int)$holder['id'], $ids, true)) {
+                $conflicts[] = "Nomor urut $seq sudah dipakai ikan " . $holder['code'];
+            }
+        }
+        if ($conflicts) send_error(409, implode('; ', array_unique($conflicts)));
+        foreach ($assignments as [$id, $seq]) {
+            execute('UPDATE koi SET seq = ? WHERE id = ?', [$seq, $id]);
+        }
+        db()->commit();
+    } catch (Throwable $e) {
+        if (db()->inTransaction()) db()->rollBack();
+        throw $e;
+    }
+    send_json(200, ['ok' => true, 'updated' => count($assignments)]);
+});
+
 route('POST', '/koi/archive', function () {
     require_account();
     [$ids] = archive_request_ids();

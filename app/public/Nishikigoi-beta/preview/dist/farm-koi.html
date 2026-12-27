@@ -7250,6 +7250,7 @@ const varietySearchMatches = (value) => {
                   kode: "code",
                   code: "code",
                   id_koi: "code",
+                  id_barcode: "code",
                   id: "code",
                   lokasi: "pond_name",
                   lok: "pond_name",
@@ -12577,9 +12578,9 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
     const bulkRenameLabels = {
       code: 'Kode Koi (id koi)', name: 'Nama', variety: 'Varietas', bloodline: 'Bloodline', farm_name: 'Ternakan',
       breeder: 'Owner', gender: 'Sex', parent_type: 'Typ', status: 'Status', current_length_cm: 'Size (cm)',
-      pond_name: 'Lokasi', area: 'Area', parent_info: 'Sesi Breeding', notes: 'Catatan',
+      pond_name: 'Lokasi', area: 'Area', parent_info: 'Sesi Breeding', notes: 'Catatan', seq: 'Nomor urut',
     }
-    const bulkRenameSupported = new Set(['code', 'name', 'variety', 'bloodline', 'farm_name', 'breeder', 'gender', 'parent_type', 'status', 'current_length_cm', 'pond_name', 'area', 'parent_info', 'parent_female', 'parent_male', 'notes'])
+    const bulkRenameSupported = new Set(['code', 'name', 'variety', 'bloodline', 'farm_name', 'breeder', 'gender', 'parent_type', 'status', 'current_length_cm', 'pond_name', 'area', 'parent_info', 'parent_female', 'parent_male', 'notes', 'seq'])
     const parseBulkRenameLines = (text) => {
       const rows = []
       const problems = []
@@ -12591,11 +12592,30 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
         if (!line || line.startsWith('#')) return
         const fail = (reason) => problems.push({ lineNo, text: line, reason })
         let parts = line.split('•').map((part) => part.trim()).filter(Boolean)
-        // An optional progress-number prefix ("[1] • =KODE …") is not a field, like in photo file names.
-        if (parts.length > 1 && /^\[\d+\]$/.test(parts[0])) parts = parts.slice(1)
+        // Optional nomor urut prefix before =KODE: "[7]", "7", "=7", "7=", "urut=7", "no=7", "nomor=7".
+        // It sets that fish's sequence number (checked for conflicts in the plan step).
+        let seqTarget = null
+        const seqPrefixOf = (seg) => {
+          const match = /^\[(\d+)\]$/.exec(seg) || /^=(\d+)$/.exec(seg) || /^(\d+)=$/.exec(seg) || /^(\d+)$/.exec(seg) || /^(?:urut|no|nomor|nomor_urut|seq)\s*=\s*(\d+)$/i.exec(seg)
+          return match ? Number(match[1]) : null
+        }
+        const isCodeSegment = (seg) => /^=\s*\S+$/.test(seg) || /^\[\d+\]\s*=\s*\S+$/.test(seg)
+        while (parts.length > 1) {
+          const prefixNumber = seqPrefixOf(parts[0])
+          if (prefixNumber === null) break
+          // A code segment ("=26QUBZ") also starts with "=", but a pure number segment ("=9") is the seq prefix.
+          if (isCodeSegment(parts[0]) && !/^=\d+$/.test(parts[0].trim())) break
+          if (seqTarget === null) seqTarget = prefixNumber
+          parts = parts.slice(1)
+        }
         if (!parts.length) { fail('baris kosong'); return }
         let first = parts[0]
-        if (/^\[\d+\]/.test(first)) first = first.replace(/^\[\d+\]\s*/, '')
+        const bracketCode = /^\[(\d+)\]\s*(=\s*\S+)$/.exec(first)
+        if (bracketCode) {
+          if (seqTarget === null) seqTarget = Number(bracketCode[1])
+          first = bracketCode[2]
+          parts[0] = first
+        }
         const codeMatch = /^=\s*(\S+)$/.exec(first)
         if (!codeMatch) { fail('harus diawali =Kode Koi, contoh: =26QUBZ • sex=Female'); return }
         const code = codeMatch[1].trim().toUpperCase()
@@ -12616,6 +12636,11 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
           if (sepIdx > 0) {
             const rawKey = part.slice(0, sepIdx).trim().toLowerCase().replace(/\s+/g, '_')
             const value = part.slice(sepIdx + sepLen).trim()
+            if (['urut', 'no', 'nomor', 'nomor_urut', 'seq'].includes(rawKey)) {
+              if (!/^\d+$/.test(value) || Number(value) < 1) { fail(`nomor urut "${value}" harus angka 1 atau lebih`); lineBad = true; return }
+              fields.seq = String(Number(value))
+              return
+            }
             const field = renameFieldAliases[rawKey]
             if (!field) { fail(`field "${part.slice(0, sepIdx).trim()}" tidak dikenal`); lineBad = true; return }
             if (!bulkRenameSupported.has(field)) { fail(`field "${part.slice(0, sepIdx).trim()}" belum didukung di bulk rename`); lineBad = true; return }
@@ -12635,6 +12660,12 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
           if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(target)) { fail(`id koi baru "${fields.code}" mengandung karakter yang tidak boleh`); lineBad = true }
           else if (target !== code && seenTargets.has(target)) { fail(`id koi baru ${target} dipakai dua baris`); lineBad = true }
           else if (target !== code) seenTargets.add(target)
+        }
+        if (seqTarget !== null && fields.seq && Number(fields.seq) !== seqTarget) {
+          fail(`nomor urut ditulis dua kali (${seqTarget} dan ${fields.seq})`)
+          lineBad = true
+        } else if (seqTarget !== null && !fields.seq) {
+          fields.seq = String(seqTarget)
         }
         rows.push({ lineNo, text: line, code, fields, bad: lineBad })
       })
@@ -12657,6 +12688,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       const byCode = new Map((found || []).map((item) => [String(item.code || '').trim().toUpperCase(), item]))
       const takenTargets = new Map((foundTargets || []).map((item) => [String(item.code || '').trim().toUpperCase(), item]))
       const areas = new Set(pondsList.map((pond) => String(pond.location || '').trim()).filter(Boolean))
+      const seqCandidates = []
       usable.forEach((row) => {
         const existing = byCode.get(row.code)
         if (!existing) { missing.push(`${row.code} (baris ${row.lineNo})`); return }
@@ -12714,7 +12746,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
             add('Sesi Breeding', existing.parent_info || '(kosong)', enriched, { parent_info: enriched })
             return
           }
-          if (field === 'parent_female' || field === 'parent_male') return
+          if (field === 'parent_female' || field === 'parent_male' || field === 'seq') return
           if (field === 'current_length_cm') {
             const cleaned = value.replace(/cm$/i, '').replace(',', '.').trim()
             if (!cleaned || isNaN(Number(cleaned))) { rowProblems.push(`Size "${value}" bukan angka`); return }
@@ -12750,9 +12782,78 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
           rowProblems.forEach((reason) => problems.push({ lineNo: row.lineNo, text: row.text, reason: `${row.code}: ${reason}` }))
           return
         }
-        if (!Object.keys(patch).length) { unchanged++; return }
-        ready.push({ id: existing.id, code: existing.code, patch, diffs })
+        const hasSeq = Boolean(row.fields.seq)
+        if (!Object.keys(patch).length && !hasSeq) { unchanged++; return }
+        const readyRow = { id: existing.id, code: existing.code, patch, diffs, seqAssignment: null }
+        if (hasSeq) {
+          readyRow.seqTarget = Number(row.fields.seq)
+          readyRow.seqScope = existing.archived_at ? 'archived' : 'active'
+          readyRow.seqRow = row
+          readyRow.existing = existing
+          seqCandidates.push(readyRow)
+        }
+        ready.push(readyRow)
       })
+      // Nomor urut: a target that duplicates another row's, exceeds the fish count, or is held by a
+      // fish outside the set (or by a set fish that is not itself moving) is reported and not applied.
+      if (seqCandidates.length) {
+        const scopes = [...new Set(seqCandidates.map((candidate) => candidate.seqScope))]
+        const seqMaps = {}
+        await Promise.all(scopes.map(async (scope) => {
+          const response = await fetch(`${apiUrl}/koi/seq-map?scope=${scope}`)
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok) throw new Error(data.error || 'Nomor urut ikan gagal dimuat')
+          const items = data.items || []
+          seqMaps[scope] = {
+            count: items.length,
+            bySeq: new Map(items.map((item) => [Number(item.seq), item])),
+          }
+        }))
+        const candidateById = new Map(seqCandidates.map((candidate) => [String(candidate.id), candidate]))
+        const seenSeqTargets = new Set()
+        seqCandidates.forEach((candidate) => {
+          const key = `${candidate.seqScope}:${candidate.seqTarget}`
+          if (seenSeqTargets.has(key)) candidate.seqBlocked = `Nomor urut ${candidate.seqTarget} ditulis dua kali`
+          else seenSeqTargets.add(key)
+        })
+        let changed = true
+        while (changed) {
+          changed = false
+          seqCandidates.forEach((candidate) => {
+            if (candidate.seqBlocked) return
+            const map = seqMaps[candidate.seqScope]
+            if (candidate.seqTarget > map.count) {
+              candidate.seqBlocked = `Nomor urut ${candidate.seqTarget} melebihi jumlah ikan (${map.count})`
+              changed = true
+              return
+            }
+            const occupant = map.bySeq.get(candidate.seqTarget)
+            if (occupant && String(occupant.id) !== String(candidate.id)) {
+              const occupantCandidate = candidateById.get(String(occupant.id))
+              if (!occupantCandidate || occupantCandidate.seqBlocked) {
+                candidate.seqBlocked = `Nomor urut ${candidate.seqTarget} sudah dipakai ikan ${occupant.code}`
+                changed = true
+              }
+            }
+          })
+        }
+        seqCandidates.forEach((candidate) => {
+          if (candidate.seqBlocked) {
+            problems.push({ lineNo: candidate.seqRow.lineNo, text: candidate.seqRow.text, reason: `${candidate.code}: ${candidate.seqBlocked} — nomor urut tidak diubah` })
+            return
+          }
+          if (candidate.seqTarget !== Number(candidate.existing.seq)) {
+            candidate.diffs.push({ label: 'Nomor urut', oldText: String(candidate.existing.seq ?? ''), newText: String(candidate.seqTarget) })
+            candidate.seqAssignment = { id: candidate.id, seq: candidate.seqTarget }
+          }
+        })
+        for (let i = ready.length - 1; i >= 0; i--) {
+          if (!Object.keys(ready[i].patch).length && !ready[i].seqAssignment) {
+            ready.splice(i, 1)
+            unchanged++
+          }
+        }
+      }
       return { ready, missing, problems, unchanged }
     }
     let bulkRenameModalEl = null
@@ -12775,12 +12876,14 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
           <div class="modal-body">
             <div class="small text-secondary mb-2">
               Tempel satu ikan per baris dengan format rename gambar. Bagian pertama adalah Kode Koi yang ada (diawali <code>=</code>);
-              <code>id koi=</code> mengganti Kode Koi ikan itu. Field lain yang boleh ditulis:
+              <code>id koi=</code> (juga boleh ditulis <code>id=</code>, <code>code=</code>, atau <code>id barcode=</code>) mengganti Kode Koi ikan itu.
+              Baris boleh diawali nomor urut (<code>7 •</code>, <code>[7] •</code>, <code>urut=7 •</code>, <code>no=7 •</code>, <code>nomor=7 •</code>) atau field <code>seq=</code>/<code>urut=</code>/<code>no=</code>/<code>nomor=</code> untuk mengganti nomor urut ikan itu;
+              nomor urut yang ditulis dua kali atau sudah dipakai ikan di luar daftar akan disebutkan dan tidak diterapkan. Field lain yang boleh ditulis:
               <code>sex=</code>, <code>lokasi=</code>, <code>sesi=</code>, <code>size=</code>, <code>jenis=</code>, <code>nama=</code>, <code>status=</code>,
               <code>bloodline=</code>, <code>ternakan=</code>, <code>owner=</code>, <code>typ=</code>, <code>catatan=</code> (catatan menggantikan isi lama).
               Baris yang formatnya salah, ID-nya tidak ada, atau id koi barunya sudah dipakai akan disebutkan dan tidak diterapkan.
             </div>
-            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • lokasi=Konkret 03 • sesi=BR260905"></textarea>
+            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;urut=7 • =26QUBY • id barcode=30zzzz • sex=Male"></textarea>
             <div data-bulk-rename-status class="small text-secondary mb-2"></div>
             <div data-bulk-rename-preview></div>
           </div>
@@ -12854,9 +12957,12 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       const applyButton = bulkRenameModalEl.querySelector('[data-bulk-rename-apply]')
       applyButton.disabled = true
       const failed = []
-      let done = 0
+      const failedCodes = new Set()
+      let step = 0
       for (const row of bulkRenamePlan.ready) {
-        bulkRenameStatus(`Menerapkan ${done + 1} dari ${bulkRenamePlan.ready.length} ikan (${row.code})...`)
+        step++
+        if (!Object.keys(row.patch).length) continue
+        bulkRenameStatus(`Menerapkan ${step} dari ${bulkRenamePlan.ready.length} ikan (${row.code})...`)
         try {
           const response = await fetch(`${apiUrl}/koi/${row.id}`, {
             method: 'PATCH',
@@ -12865,11 +12971,30 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
           })
           const data = await response.json().catch(() => ({}))
           if (!response.ok) throw new Error(data.error || 'Gagal memperbarui ikan')
-          done++
         } catch (error) {
           failed.push(`${row.code}: ${error.message || 'gagal'}`)
+          failedCodes.add(row.code)
         }
       }
+      const seqRows = bulkRenamePlan.ready.filter((row) => row.seqAssignment)
+      if (seqRows.length) {
+        bulkRenameStatus('Menerapkan nomor urut...')
+        try {
+          const response = await fetch(`${apiUrl}/koi/bulk-seq`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ assignments: seqRows.map((row) => row.seqAssignment) }),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok) throw new Error(data.error || 'Nomor urut gagal diterapkan')
+        } catch (error) {
+          seqRows.forEach((row) => {
+            failed.push(`${row.code}: nomor urut — ${error.message || 'gagal'}`)
+            failedCodes.add(row.code)
+          })
+        }
+      }
+      const done = bulkRenamePlan.ready.filter((row) => !failedCodes.has(row.code)).length
       bulkRenamePlan = null
       applyButton.hidden = true
       bulkRenameModalEl.querySelector('[data-bulk-rename-preview]').innerHTML = failed.length
