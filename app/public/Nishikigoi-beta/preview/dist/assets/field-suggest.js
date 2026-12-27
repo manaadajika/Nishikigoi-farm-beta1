@@ -40,7 +40,8 @@
     style.textContent =
       panels + '{background:var(--tblr-bg-surface,#fff)!important;color:var(--tblr-body-color,#1d273b);border:1px solid var(--tblr-border-color,#dce1e7)!important;border-radius:12px!important;' +
       'box-shadow:0 12px 32px rgba(0,0,0,.38)!important;padding:6px!important;max-height:17rem!important;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:thin}' +
-      '.fs-panel{position:fixed;z-index:2300}' +
+      '.fs-panel{position:absolute;top:100%;left:0;transform:translateY(4px);z-index:2300}' +
+      '.fs-panel.is-flipped{top:auto;bottom:100%;transform:translateY(-4px)}' +
       '.fs-area{font-weight:700!important;display:flex!important;justify-content:space-between;align-items:center;gap:.5rem}' +
       '.fs-area small{font-weight:400;color:var(--tblr-secondary,#667382)}' +
       '.fs-sub{padding-left:1.6rem!important}' +
@@ -208,19 +209,26 @@
     return starts.concat(contains).slice(0, 8)
   }
 
-  function ensurePanel() {
-    if (panel) return panel
-    installMenuStyle()
-    panel = document.createElement('div')
-    panel.className = 'fs-panel'
-    panel.hidden = true
-    panel.setAttribute('role', 'listbox')
-    panel.addEventListener('mousedown', function (event) { event.preventDefault() })
-    panel.addEventListener('click', function (event) {
-      var item = event.target.closest('[data-fs-value]')
-      if (item) choose(item.getAttribute('data-fs-value'))
-    })
-    document.body.appendChild(panel)
+  function ensurePanel(input) {
+    if (!panel) {
+      installMenuStyle()
+      panel = document.createElement('div')
+      panel.className = 'fs-panel'
+      panel.hidden = true
+      panel.setAttribute('role', 'listbox')
+      panel.addEventListener('mousedown', function (event) { event.preventDefault() })
+      panel.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-fs-value]')
+        if (item) choose(item.getAttribute('data-fs-value'))
+      })
+    }
+    // The panel lives right after its field and is attached with CSS (top:100% + transform),
+    // so it moves together with the field when the page/modal scrolls instead of chasing it.
+    if (input && panel.parentElement !== input.parentElement) {
+      var parent = input.parentElement
+      if (parent && window.getComputedStyle(parent).position === 'static') parent.style.position = 'relative'
+      input.insertAdjacentElement('afterend', panel)
+    }
     return panel
   }
 
@@ -230,18 +238,14 @@
 
   function place() {
     if (!panel || !current) return
+    // Attached to the field by CSS; only the width and the upward flip are decided here.
     var rect = current.getBoundingClientRect()
-    var width = Math.max(rect.width, 200)
-    panel.style.left = Math.round(Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))) + 'px'
-    panel.style.width = Math.round(Math.min(width, window.innerWidth - 16)) + 'px'
+    panel.style.width = Math.round(Math.min(Math.max(rect.width, 200), window.innerWidth - 16)) + 'px'
+    panel.style.left = '0px'
+    panel.style.top = ''
+    panel.style.bottom = ''
     var below = window.innerHeight - rect.bottom
-    if (below < 160 && rect.top > below) {
-      panel.style.top = ''
-      panel.style.bottom = Math.round(window.innerHeight - rect.top + 4) + 'px'
-    } else {
-      panel.style.bottom = ''
-      panel.style.top = Math.round(rect.bottom + 4) + 'px'
-    }
+    panel.classList.toggle('is-flipped', below < 180 && rect.top > below)
   }
 
   function hide() {
@@ -259,7 +263,7 @@
       var rows = placeRows(query)
       shown = rows.values
       if (!shown.length) return hide()
-      ensurePanel()
+      ensurePanel(current)
       panel.innerHTML = rows.html
       active = -1
       panel.hidden = false
@@ -268,7 +272,7 @@
     }
     shown = valuesFor(key, query)
     if (!shown.length) return hide()
-    ensurePanel()
+    ensurePanel(current)
     var q = query.trim().toLowerCase()
     panel.innerHTML = '<div class="fs-head">' + (q ? 'Pilihan yang cocok' : key.indexOf('list:') === 0 ? 'Pilihan' : 'Pernah dipakai') + '</div>' + shown.map(function (value, index) {
       var text = escapeHtml(value)

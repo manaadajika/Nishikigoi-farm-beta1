@@ -553,7 +553,10 @@ const calendarIcon = iconSvg('calendar')
     .koi-parent-search-menu,
     .koi-pond-search-menu,
     .koi-variety-search-menu {
-      position: fixed;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      transform: translateY(4px);
       z-index: 5200;
       max-height: 260px;
       overflow: auto;
@@ -563,8 +566,19 @@ const calendarIcon = iconSvg('calendar')
       box-shadow: var(--tblr-shadow-dropdown);
     }
 
+    .koi-parent-search-menu.is-flipped,
+    .koi-pond-search-menu.is-flipped,
+    .koi-variety-search-menu.is-flipped {
+      top: auto;
+      bottom: 100%;
+      transform: translateY(-4px);
+    }
+
     .koi-text-suggest-menu {
-      position: fixed;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      transform: translateY(4px);
       z-index: 2000;
       max-height: 220px;
       overflow: auto;
@@ -572,6 +586,12 @@ const calendarIcon = iconSvg('calendar')
       border-radius: var(--tblr-border-radius);
       background: var(--tblr-bg-surface);
       box-shadow: var(--tblr-shadow-dropdown);
+    }
+
+    .koi-text-suggest-menu.is-flipped {
+      top: auto;
+      bottom: 100%;
+      transform: translateY(-4px);
     }
 
     .koi-text-suggest-item {
@@ -2730,12 +2750,12 @@ const calendarIcon = iconSvg('calendar')
         })
 
         closeTextSuggestMenu()
-        document.body.appendChild(menu)
+        const textParent = input.parentElement
+        if (textParent && getComputedStyle(textParent).position === 'static') textParent.style.position = 'relative'
+        input.insertAdjacentElement('afterend', menu)
         const rect = input.getBoundingClientRect()
-        const width = Math.max(rect.width, 200)
-        menu.style.left = `${Math.min(rect.left, window.innerWidth - width - 8)}px`
-        menu.style.top = `${rect.bottom + 4}px`
-        menu.style.width = `${width}px`
+        menu.style.width = `${Math.max(rect.width, 200)}px`
+        menu.classList.toggle('is-flipped', window.innerHeight - rect.bottom < 180 && rect.top > window.innerHeight - rect.bottom)
         activeTextSuggestMenu = menu
       }
       if (Array.isArray(koiFacets[key])) {
@@ -3188,16 +3208,17 @@ const calendarIcon = iconSvg('calendar')
     const positionFloatingSearchMenu = (input, menu) => {
       menu._floatingInput = input
       input._floatingMenu = menu
-      // Move the menu to <body> so position: fixed is measured against the real viewport,
-      // not a transformed/scrolling modal ancestor (which made the menu drift on HP).
-      if (menu.parentElement !== document.body) {
-        document.body.appendChild(menu)
+      // The menu stays inside its field wrapper, attached with CSS (top:100% + transform),
+      // so it moves together with the field inside scrolling modals — no per-frame repositioning.
+      if (menu.parentElement !== input.parentElement) {
+        const parent = input.parentElement
+        if (parent && getComputedStyle(parent).position === 'static') parent.style.position = 'relative'
+        input.insertAdjacentElement('afterend', menu)
       }
       if (!menu._floatingClickBound) {
         menu._floatingClickBound = true
         menu.addEventListener('click', (event) => {
-          // The menu lives outside the form containers now, so stop the click here and
-          // route picks to the same handlers as before.
+          // Stop the click here and route picks to the same handlers as before.
           event.stopPropagation()
           const parentPick = event.target.closest('[data-parent-search-pick]')
           if (parentPick) {
@@ -3215,56 +3236,24 @@ const calendarIcon = iconSvg('calendar')
           }
         })
       }
-      if (!menu._floatingFollow) {
-        menu._floatingFollow = true
-        const followFloatingMenu = () => {
-          if (menu.classList.contains('d-none') || !menu._floatingInput) {
-            menu._floatingFollow = false
-            return
-          }
-          positionFloatingSearchMenu(menu._floatingInput, menu)
-          requestAnimationFrame(followFloatingMenu)
-        }
-        requestAnimationFrame(followFloatingMenu)
-      }
-      if (!positionFloatingSearchMenu._scrollBound) {
-        positionFloatingSearchMenu._scrollBound = true
-        const repositionOpenMenus = () => document.querySelectorAll('.koi-parent-search-menu:not(.d-none), .koi-pond-search-menu:not(.d-none), .koi-variety-search-menu:not(.d-none)').forEach((openMenu) => {
-          if (openMenu._floatingInput) positionFloatingSearchMenu(openMenu._floatingInput, openMenu)
-        })
-        window.addEventListener('scroll', repositionOpenMenus, { capture: true, passive: true })
-        window.addEventListener('resize', repositionOpenMenus)
-        if (window.visualViewport) {
-          window.visualViewport.addEventListener('resize', repositionOpenMenus)
-          window.visualViewport.addEventListener('scroll', repositionOpenMenus)
-        }
-      }
+      // Attached by CSS; only the width, height cap and upward flip are decided here, once per open.
       const rect = input.getBoundingClientRect()
-      menu._floatingLastRect = { top: rect.top, left: rect.left, width: rect.width, bottom: rect.bottom }
       const gap = 6
-      const viewportWidth = window.innerWidth
-      const viewportHeight = window.innerHeight
-      const width = Math.max(rect.width, 260)
-      const left = Math.min(Math.max(gap, rect.left), Math.max(gap, viewportWidth - width - gap))
-      const roomBelow = viewportHeight - rect.bottom - gap
+      const roomBelow = window.innerHeight - rect.bottom - gap
       const roomAbove = rect.top - gap
       const openAbove = roomBelow < 180 && roomAbove > roomBelow
       const maxHeight = Math.max(120, Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap))
 
-      menu.style.position = 'fixed'
-      menu.style.left = `${left}px`
+      menu.classList.toggle('is-flipped', openAbove)
+      menu.style.position = ''
+      menu.style.left = ''
       menu.style.right = 'auto'
-      menu.style.width = `${width}px`
+      menu.style.top = ''
+      menu.style.width = `${Math.max(rect.width, 260)}px`
       menu.style.maxHeight = `${maxHeight}px`
       menu.style.margin = '0'
       menu.style.zIndex = '5200'
-      menu.style.bottom = 'auto'
-      if (openAbove) {
-        const menuHeight = Math.min(menu.scrollHeight || maxHeight, maxHeight)
-        menu.style.top = `${Math.max(gap, rect.top - gap - menuHeight)}px`
-      } else {
-        menu.style.top = `${rect.bottom + gap}px`
-      }
+      menu.style.bottom = ''
     }
     const closeParentSearchMenus = (exceptInput = null) => {
       const exceptMenu = exceptInput
@@ -6736,12 +6725,12 @@ items.forEach((item) => {
         menu.appendChild(item)
       })
 
-      document.body.appendChild(menu)
+      const textParent = input.parentElement
+      if (textParent && getComputedStyle(textParent).position === 'static') textParent.style.position = 'relative'
+      input.insertAdjacentElement('afterend', menu)
       const rect = input.getBoundingClientRect()
-      const width = Math.max(rect.width, 200)
-      menu.style.left = `${Math.min(rect.left, window.innerWidth - width - 8)}px`
-      menu.style.top = `${rect.bottom + 4}px`
-      menu.style.width = `${width}px`
+      menu.style.width = `${Math.max(rect.width, 200)}px`
+      menu.classList.toggle('is-flipped', window.innerHeight - rect.bottom < 180 && rect.top > window.innerHeight - rect.bottom)
       activeTextSuggestMenu = menu
     }
 

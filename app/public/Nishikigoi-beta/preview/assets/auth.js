@@ -1765,7 +1765,9 @@
       '.koi-native-select-button:focus,.koi-native-select.is-open .koi-native-select-button{border-color:#1688ff;box-shadow:0 0 0 .2rem rgba(22,136,255,.18);outline:0}',
       '.koi-native-select-button:disabled{cursor:not-allowed;opacity:.65}',
       '.koi-native-select-value{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.koi-native-select-menu{position:fixed;z-index:3000;display:none;max-height:min(360px,52vh);overflow:auto;padding:.35rem;background:var(--tblr-bg-surface,#151a1d);color:var(--tblr-body-color,#f4f7fb);border:1px solid var(--tblr-border-color,#2e3a4d);border-radius:var(--tblr-border-radius,.25rem);box-shadow:var(--tblr-shadow-dropdown,0 18px 45px rgba(0,0,0,.42))}',
+      '.koi-native-select-menu{position:absolute;top:100%;left:0;transform:translateY(4px);z-index:3000;display:none;min-width:min(220px,calc(100vw - 16px));width:max(100%,min(220px,calc(100vw - 16px)));max-width:calc(100vw - 16px);max-height:min(360px,52vh);overflow:auto;padding:.35rem;background:var(--tblr-bg-surface,#151a1d);color:var(--tblr-body-color,#f4f7fb);border:1px solid var(--tblr-border-color,#2e3a4d);border-radius:var(--tblr-border-radius,.25rem);box-shadow:var(--tblr-shadow-dropdown,0 18px 45px rgba(0,0,0,.42))}',
+      '.koi-native-select-menu.is-flipped{top:auto;bottom:100%;transform:translateY(-4px)}',
+      '.koi-native-select-menu.is-aligned-right{left:auto;right:0}',
       '.koi-native-select-menu.is-open{display:block}',
       '.koi-native-select-option.is-group-head{font-weight:700;margin-top:.3rem}',
       '.koi-native-select-option.is-group-item{padding-left:1.7rem}',
@@ -1809,27 +1811,23 @@
   }
 
   function positionKoiSelectMenu(state) {
-    // Inside a modal (backdrop-filter) the menu's "fixed" box is anchored to the modal, which scrolls with the
-    // form on a phone. Measure where its top-left corner really is and subtract it, so the list opens under the field.
-    state.menu.style.left = '0px'
-    state.menu.style.top = '0px'
-    var origin = state.menu.getBoundingClientRect()
+    // The menu lives inside the field's wrapper and is attached with CSS (top:100% + transform),
+    // so it moves together with the field when the page/modal scrolls — no measuring on scroll.
+    // Only the flip decisions are made here, once from the field's current rect: open upward when
+    // there is no room below, and align right when the field sits at the right edge of the screen.
+    state.menu.classList.remove('is-flipped', 'is-aligned-right')
+    state.menu.style.maxHeight = ''
     var rect = state.button.getBoundingClientRect()
     var viewportGap = 8
-    var width = Math.max(rect.width, 220)
-    var left = Math.min(Math.max(viewportGap, rect.left), window.innerWidth - width - viewportGap)
-    var top = rect.bottom + 4
     var roomBelow = window.innerHeight - rect.bottom - viewportGap
     var roomAbove = rect.top - viewportGap
     if (roomBelow < 180 && roomAbove > roomBelow) {
+      state.menu.classList.add('is-flipped')
       state.menu.style.maxHeight = Math.min(360, roomAbove - 4) + 'px'
-      top = Math.max(viewportGap, rect.top - state.menu.offsetHeight - 4)
     } else {
-      state.menu.style.maxHeight = Math.min(360, roomBelow - 4) + 'px'
+      state.menu.style.maxHeight = Math.min(360, Math.max(120, roomBelow - 4)) + 'px'
     }
-    state.menu.style.left = (left - origin.left) + 'px'
-    state.menu.style.top = (top - origin.top) + 'px'
-    state.menu.style.width = width + 'px'
+    if (rect.left + 220 > window.innerWidth - viewportGap) state.menu.classList.add('is-aligned-right')
   }
 
   function syncKoiSelect(select) {
@@ -2127,9 +2125,10 @@
     select.parentNode.insertBefore(wrapper, select)
     wrapper.appendChild(select)
     wrapper.appendChild(button)
-    // Inside a modal the menu must live in the modal: Bootstrap's focus trap pulls focus back from
-    // anything outside it, which made the search box in the list unusable.
-    ;(select.closest('.modal') || document.body).appendChild(menu)
+    // The menu lives inside the field wrapper, attached under the button (see the menu CSS):
+    // it scrolls together with the field, and being inside the modal also keeps Bootstrap's
+    // focus trap happy for the search box in the list.
+    wrapper.appendChild(menu)
     select.classList.add('koi-native-select-source')
     var state = { wrapper: wrapper, button: button, value: value, menu: menu, search: null }
     koiSelectStates.set(select, state)

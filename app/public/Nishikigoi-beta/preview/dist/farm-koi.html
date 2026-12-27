@@ -221,7 +221,7 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261224a"></script>
+    <script src="./assets/auth.js?v=20261227a"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261222a"></script>
@@ -4030,12 +4030,17 @@
                     });
 
                     closeTextSuggestMenu();
-                    document.body.appendChild(menu);
+                    const textParent = input.parentElement;
+                    if (textParent && getComputedStyle(textParent).position === "static")
+                      textParent.style.position = "relative";
+                    input.insertAdjacentElement("afterend", menu);
                     const rect = input.getBoundingClientRect();
-                    const width = Math.max(rect.width, 200);
-                    menu.style.left = `${Math.min(rect.left, window.innerWidth - width - 8)}px`;
-                    menu.style.top = `${rect.bottom + 4}px`;
-                    menu.style.width = `${width}px`;
+                    menu.style.width = `${Math.max(rect.width, 200)}px`;
+                    menu.classList.toggle(
+                      "is-flipped",
+                      window.innerHeight - rect.bottom < 180 &&
+                        rect.top > window.innerHeight - rect.bottom,
+                    );
                     activeTextSuggestMenu = menu;
                   };
                   if (Array.isArray(koiFacets[key])) {
@@ -4640,16 +4645,16 @@
                 const positionFloatingSearchMenu = (input, menu) => {
                   menu._floatingInput = input;
                   input._floatingMenu = menu;
-                  // Move the menu to <body> so position: fixed is measured against the real viewport,
-                  // not a transformed/scrolling modal ancestor (which made the menu drift on HP).
-                  if (menu.parentElement !== document.body) {
-                    document.body.appendChild(menu);
+                  if (menu.parentElement !== input.parentElement) {
+                    const parent = input.parentElement;
+                    if (parent && getComputedStyle(parent).position === "static")
+                      parent.style.position = "relative";
+                    input.insertAdjacentElement("afterend", menu);
                   }
                   if (!menu._floatingClickBound) {
                     menu._floatingClickBound = true;
                     menu.addEventListener("click", (event) => {
-                      // The menu lives outside the form containers now, so stop the click here and
-                      // route picks to the same handlers as before.
+                      // Stop the click here and route picks to the same handlers as before.
                       event.stopPropagation();
                       const parentPick = event.target.closest("[data-parent-search-pick]");
                       if (parentPick) {
@@ -4667,55 +4672,9 @@
                       }
                     });
                   }
-                  if (!menu._floatingFollow) {
-                    menu._floatingFollow = true;
-                    const followFloatingMenu = () => {
-                      if (menu.classList.contains("d-none") || !menu._floatingInput) {
-                        menu._floatingFollow = false;
-                        return;
-                      }
-                      positionFloatingSearchMenu(menu._floatingInput, menu);
-                      requestAnimationFrame(followFloatingMenu);
-                    };
-                    requestAnimationFrame(followFloatingMenu);
-                  }
-                  if (!positionFloatingSearchMenu._scrollBound) {
-                    positionFloatingSearchMenu._scrollBound = true;
-                    const repositionOpenMenus = () =>
-                      document
-                        .querySelectorAll(
-                          ".koi-parent-search-menu:not(.d-none), .koi-pond-search-menu:not(.d-none), .koi-variety-search-menu:not(.d-none)",
-                        )
-                        .forEach((openMenu) => {
-                          if (openMenu._floatingInput)
-                            positionFloatingSearchMenu(openMenu._floatingInput, openMenu);
-                        });
-                    window.addEventListener("scroll", repositionOpenMenus, {
-                      capture: true,
-                      passive: true,
-                    });
-                    window.addEventListener("resize", repositionOpenMenus);
-                    if (window.visualViewport) {
-                      window.visualViewport.addEventListener("resize", repositionOpenMenus);
-                      window.visualViewport.addEventListener("scroll", repositionOpenMenus);
-                    }
-                  }
                   const rect = input.getBoundingClientRect();
-                  menu._floatingLastRect = {
-                    top: rect.top,
-                    left: rect.left,
-                    width: rect.width,
-                    bottom: rect.bottom,
-                  };
                   const gap = 6;
-                  const viewportWidth = window.innerWidth;
-                  const viewportHeight = window.innerHeight;
-                  const width = Math.max(rect.width, 260);
-                  const left = Math.min(
-                    Math.max(gap, rect.left),
-                    Math.max(gap, viewportWidth - width - gap),
-                  );
-                  const roomBelow = viewportHeight - rect.bottom - gap;
+                  const roomBelow = window.innerHeight - rect.bottom - gap;
                   const roomAbove = rect.top - gap;
                   const openAbove = roomBelow < 180 && roomAbove > roomBelow;
                   const maxHeight = Math.max(
@@ -4723,20 +4682,16 @@
                     Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap),
                   );
 
-                  menu.style.position = "fixed";
-                  menu.style.left = `${left}px`;
+                  menu.classList.toggle("is-flipped", openAbove);
+                  menu.style.position = "";
+                  menu.style.left = "";
                   menu.style.right = "auto";
-                  menu.style.width = `${width}px`;
+                  menu.style.top = "";
+                  menu.style.width = `${Math.max(rect.width, 260)}px`;
                   menu.style.maxHeight = `${maxHeight}px`;
                   menu.style.margin = "0";
                   menu.style.zIndex = "5200";
-                  menu.style.bottom = "auto";
-                  if (openAbove) {
-                    const menuHeight = Math.min(menu.scrollHeight || maxHeight, maxHeight);
-                    menu.style.top = `${Math.max(gap, rect.top - gap - menuHeight)}px`;
-                  } else {
-                    menu.style.top = `${rect.bottom + gap}px`;
-                  }
+                  menu.style.bottom = "";
                 };
 const renderParentSearchMenu = (input) => {
                   const menu =
@@ -9927,12 +9882,17 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                     menu.appendChild(item);
                   });
 
-                  document.body.appendChild(menu);
+                  const textParent = input.parentElement;
+                  if (textParent && getComputedStyle(textParent).position === "static")
+                    textParent.style.position = "relative";
+                  input.insertAdjacentElement("afterend", menu);
                   const rect = input.getBoundingClientRect();
-                  const width = Math.max(rect.width, 200);
-                  menu.style.left = `${Math.min(rect.left, window.innerWidth - width - 8)}px`;
-                  menu.style.top = `${rect.bottom + 4}px`;
-                  menu.style.width = `${width}px`;
+                  menu.style.width = `${Math.max(rect.width, 200)}px`;
+                  menu.classList.toggle(
+                    "is-flipped",
+                    window.innerHeight - rect.bottom < 180 &&
+                      rect.top > window.innerHeight - rect.bottom,
+                  );
                   activeTextSuggestMenu = menu;
                 };
 
