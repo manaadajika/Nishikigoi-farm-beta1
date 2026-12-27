@@ -8,11 +8,12 @@ require_once __DIR__ . '/../lib/uploads.php';
 // and retry until it's unique against $existingCodes (checked in-memory so a
 // whole batch of blank codes doesn't collide with itself).
 // Letters O, Q, D, I, S, B, C, J, V, W, X and Y are never generated because
-// they are easy to confuse, and E is never generated because Excel/Sheets read
+// they are easy to confuse, Z is never generated because hand-written it looks
+// like the digit 2, and E is never generated because Excel/Sheets read
 // a code such as 26E123 as scientific notation (26E123), corrupting the ID;
 // existing codes that already contain them stay valid.
 function generate_koi_code(): string {
-    $characters = 'AFGHKLMNPRTUZ0123456789';
+    $characters = 'AFGHKLMNPRTU0123456789';
     $random = '';
     for ($i = 0; $i < 4; $i++) {
         $random .= $characters[random_int(0, strlen($characters) - 1)];
