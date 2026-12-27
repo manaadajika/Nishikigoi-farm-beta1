@@ -12647,6 +12647,20 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       return { rows, problems }
     }
     const bulkRenameStatusNames = { active: 'Aktif', non_active: 'Non-Aktif', quarantine: 'Karantina', sold: 'Terjual', dead: 'Mati' }
+    // Area abbreviations in lokasi=: the full area name, its initials (BP = Bangunan Pertama), or a unique prefix.
+    const bulkRenameResolveArea = (text) => {
+      const raw = String(text || '').trim()
+      if (!raw) return ''
+      const areas = [...new Set(pondsList.map((pond) => String(pond.location || '').trim()).filter(Boolean))]
+      const norm = (value) => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
+      const exact = areas.find((area) => norm(area) === norm(raw))
+      if (exact) return exact
+      const initialsOf = (name) => name.split(/\s+/).filter(Boolean).map((word) => word[0].toLowerCase()).join('')
+      const byInitials = areas.filter((area) => initialsOf(area) === norm(raw).replace(/\s+/g, ''))
+      if (byInitials.length === 1) return byInitials[0]
+      const byPrefix = areas.filter((area) => norm(area).startsWith(norm(raw)))
+      return byPrefix.length === 1 ? byPrefix[0] : ''
+    }
     const buildBulkRenamePlan = async (rows) => {
       const usable = rows.filter((row) => !row.bad)
       const missing = []
@@ -12695,7 +12709,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
             // Lokasi must be unambiguous: "Area - Nama Kolam" (like the Data Kolam list) or the area alone.
             // A bare pond name is refused even when unique, because the same pond name usually exists in several areas.
             const oldPondLabel = existing.pond_name ? `${existing.pond_location || existing.area || ''}${existing.pond_location || existing.area ? ' - ' : ''}${existing.pond_name}`.trim() : (existing.pond_location || existing.area || '(kosong)')
-            const areaByLower = new Map(pondsList.map((pond) => [String(pond.location || '').trim().toLowerCase(), String(pond.location || '').trim()]).filter(([key]) => key))
+
             const matchesFor = (pondName, areaText = '') => {
               let matches = findPondsByName(pondName)
               if (!matches.length) matches = pondsList.filter((pond) => pondSearchNorm(pond.name) === pondSearchNorm(pondName))
@@ -12704,9 +12718,9 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
             }
             const fullLabel = (pond) => `${String(pond.location || '').trim()} - ${pond.name}`
             let pond = null
-            if (areaByLower.has(value.toLowerCase())) {
-              const areaName = areaByLower.get(value.toLowerCase())
-              add('Lokasi', oldPondLabel, `${areaName} (area)`, { pond_id: null, area: areaName })
+            const resolvedAreaOnly = bulkRenameResolveArea(value)
+            if (resolvedAreaOnly) {
+              add('Lokasi', oldPondLabel, `${resolvedAreaOnly} (area)`, { pond_id: null, area: resolvedAreaOnly })
               return
             }
             const segments = value.split(/\s+[-—–]\s+/)
@@ -12716,25 +12730,25 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                 if (!splitAt) return
                 const areaPart = segments.slice(0, splitAt).join(' - ')
                 const pondPart = segments.slice(splitAt).join(' - ')
-                matchesFor(pondPart, areaPart).forEach((match) => found.set(String(match.id), match))
+                matchesFor(pondPart, bulkRenameResolveArea(areaPart) || areaPart).forEach((match) => found.set(String(match.id), match))
                 const restArea = segments.slice(0, -splitAt).join(' - ')
                 const lastPond = segments[segments.length - splitAt]
-                if (restArea && lastPond) matchesFor(lastPond, restArea).forEach((match) => found.set(String(match.id), match))
+                if (restArea && lastPond) matchesFor(lastPond, bulkRenameResolveArea(restArea) || restArea).forEach((match) => found.set(String(match.id), match))
               })
               const foundList = [...found.values()]
               if (foundList.length === 1) pond = foundList[0]
               else if (foundList.length > 1) rowProblems.push(`Lokasi "${value}" rancu, cocok dengan: ${foundList.map(fullLabel).join(', ')}`)
               else rowProblems.push(`Lokasi "${value}" tidak ada di Data Kolam (tulis lengkap "Area - Nama Kolam", contoh: Bangunan Pertama - Vat 01)`)
             } else if (row.fields.area) {
-              const found = matchesFor(value, row.fields.area)
+              const found = matchesFor(value, bulkRenameResolveArea(row.fields.area) || row.fields.area)
               if (found.length === 1) pond = found[0]
               else if (found.length > 1) rowProblems.push(`Lokasi "${value}" di area "${row.fields.area}" rancu, cocok dengan: ${found.map(fullLabel).join(', ')}`)
               else rowProblems.push(`Lokasi "${row.fields.area} - ${value}" tidak ada di Data Kolam`)
             } else {
               const bareMatches = matchesFor(value)
               rowProblems.push(bareMatches.length
-                ? `Lokasi "${value}" harus ditulis lengkap dengan areanya, karena ada di area: ${bareMatches.map(fullLabel).join(', ')} (atau tulis areanya saja)`
-                : `Lokasi "${value}" harus ditulis lengkap dengan areanya, contoh: Bangunan Pertama - Vat 01 (atau tulis areanya saja)`)
+                ? `Lokasi "${value}" harus ditulis lengkap dengan areanya, karena ada di area: ${bareMatches.map(fullLabel).join(', ')} (atau tulis areanya saja, boleh disingkat contoh BP - Vat 01)`
+                : `Lokasi "${value}" harus ditulis lengkap dengan areanya, contoh: Bangunan Pertama - Vat 01 atau BP - Vat 01 (atau tulis areanya saja)`)
             }
             if (pond) add('Lokasi', oldPondLabel, fullLabel(pond), { pond_id: pond.id })
             return
@@ -12884,12 +12898,12 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
               <code>id koi=</code> (juga boleh ditulis <code>id=</code>, <code>code=</code>, atau <code>id barcode=</code>) mengganti Kode Koi ikan itu.
               ID harus selalu di awal baris; nomor urut ikan diganti lewat field <code>urut=</code> (juga boleh <code>no=</code>, <code>nomor=</code>, atau <code>seq=</code>, boleh dengan spasi misalnya <code>urut =100</code>) di tengah baris;
               nomor urut yang ditulis dua kali di bulk rename akan disebutkan dan tidak diterapkan; nomor yang sudah dipakai ikan lain membuat ikan-ikan itu bergeser nomor urutnya seperti di Data Ikan.
-              <code>lokasi=</code> wajib lengkap dengan areanya, contoh <code>Bangunan Pertama - Vat 01</code>, atau areanya saja; nama kolam tanpa area ditolak karena bisa ada di banyak area. Field lain yang boleh ditulis:
+              <code>lokasi=</code> wajib lengkap dengan areanya, contoh <code>Bangunan Pertama - Vat 01</code>, atau areanya saja; nama kolam tanpa area ditolak karena bisa ada di banyak area. Area boleh disingkat inisialnya, contoh <code>BP</code> untuk Bangunan Pertama, jadi <code>lokasi=BP - Vat 01</code> juga bisa. Field lain yang boleh ditulis:
               <code>sex=</code>, <code>lokasi=</code>, <code>sesi=</code>, <code>size=</code>, <code>jenis=</code>, <code>nama=</code>, <code>status=</code>,
               <code>bloodline=</code>, <code>ternakan=</code>, <code>owner=</code>, <code>typ=</code>, <code>catatan=</code> (catatan menggantikan isi lama).
               Baris yang formatnya salah, ID-nya tidak ada, atau id koi barunya sudah dipakai akan disebutkan dan tidak diterapkan.
             </div>
-            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • urut =100 • sex=Female • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • no=10 • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905"></textarea>
+            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • urut =100 • sex=Female • lokasi=BP - Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • no=10 • lokasi=Bangunan Pertama - Konkret 03 • sesi=BR260905"></textarea>
             <div data-bulk-rename-status class="small text-secondary mb-2"></div>
             <div data-bulk-rename-preview></div>
           </div>
