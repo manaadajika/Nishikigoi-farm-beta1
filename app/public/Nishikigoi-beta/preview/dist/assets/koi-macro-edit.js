@@ -52,14 +52,15 @@ function koiMacroBoot() {
         '<div class="modal-body">' +
           '<div class="mb-3"><div class="fw-semibold mb-1">1. Unduh data</div>' +
             '<div class="text-secondary small mb-2">Pilih ikan di daftar (atau biarkan kosong untuk semua hasil pencarian dan filter), lalu unduh. Kolom pertama, <strong>Kode Koi</strong>, adalah ID ikan.</div>' +
-            '<div class="d-flex gap-2 flex-wrap"><button class="btn btn-outline-primary" type="button" data-macro-download="xlsx">Unduh Excel</button><button class="btn btn-outline-primary" type="button" data-macro-download="zip">Unduh ZIP (Excel + foto)</button>' +
+            '<div class="d-flex gap-2 flex-wrap"><button class="btn btn-outline-primary" type="button" data-macro-download="xlsx">Unduh Excel</button><button class="btn btn-outline-primary" type="button" data-macro-download="zip">Unduh data ikan terpilih</button>' +
             '<button class="btn btn-outline-primary" type="button" data-macro-blank="xlsx" title="Excel berisi judul kolom saja, untuk ikan baru">Template kosong Excel (entry baru)</button><button class="btn btn-outline-primary" type="button" data-macro-blank="zip" title="Contoh ZIP: Excel kosong dan folder foto, untuk ikan baru">Template kosong ZIP (entry baru)</button>' +
             '<button class="btn btn-outline-primary" type="button" data-macro-import="xlsx">Impor data baru (Excel)</button><button class="btn btn-outline-primary" type="button" data-macro-import="zip">Impor data baru (ZIP)</button></div></div>' +
           '<div class="mb-3"><div class="fw-semibold mb-1">2. Ubah file, lalu unggah</div>' +
             '<ul class="text-secondary small mb-2 ps-3"><li>Hapus kolom yang tidak ingin diubah. Yang wajib hanya <strong>Kode Koi</strong>.</li>' +
             '<li>Sel kosong berarti tidak diubah. Untuk mengosongkan isian, tulis <code>[kosong]</code>.</li>' +
             '<li>Kode Koi yang tidak ada di Data Ikan dilewati (ikan baru: pakai template kosong lalu Impor data baru). Ikan yang tidak ada di file tidak berubah dan tidak dihapus.</li>' +
-            '<li>Di ZIP, foto bernama sama dengan Kode Koi (atau kolom Nama Foto) masuk ke History Progress Foto.</li></ul>' +
+            '<li>Di ZIP, foto bernama sama dengan Kode Koi (atau kolom Nama Foto) masuk ke History Progress Foto.</li>' +
+            '<li>Unduhan data ikan terpilih berisi folder per Kode Koi: foto utama dengan nama rename gambar sesuai data ikan itu, dilanjutkan foto progress yang diawali [1], [2], dan seterusnya.</li></ul>' +
             '<input class="form-control" type="file" accept=".xlsx,.xls,.zip" data-macro-file /></div>' +
           '<div data-macro-status class="small text-secondary mb-2"></div>' +
           '<div data-macro-preview></div>' +

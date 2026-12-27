@@ -1726,8 +1726,8 @@
                     type="button"
                     data-download-selected-images
                     data-dock-group
-                    aria-label="Unduh ZIP (xlsx + foto) data ikan"
-                    title="Unduh ZIP xlsx + foto data ikan (yang dipilih, atau semua hasil pencarian dan filter)"
+                    aria-label="Unduh data ikan terpilih"
+                    title="Unduh data ikan terpilih (ZIP: Excel + folder per Kode Koi berisi foto utama dan foto progress; yang dipilih, atau semua hasil pencarian dan filter)"
                   >
                     <!-- Download SVG icon from http://tabler.io/icons/icon/download -->
                     <svg
@@ -7368,6 +7368,11 @@ const varietySearchMatches = (value) => {
                         /^(\d+(?:[.,]\d+)?)\s*(?:cm)?$/i.test(next);
                       if (nextIsMarker || nextIsFolderSize)
                         parts = parts.slice(1);
+                    }
+
+                    if (parts.length && /^\[\d+\]/.test(parts[0])) {
+                      parts[0] = parts[0].replace(/^\[\d+\]\s*/, "");
+                      if (!parts[0]) parts = parts.slice(1);
                     }
 
                     const first = parts[0] || "";
@@ -13261,20 +13266,6 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                     `template-import-ikan-${new Date().toISOString().slice(0, 10)}.zip`,
                   );
                 };
-                const selectedImageFilename = (item) => {
-                  const parts = [
-                    item.code,
-                    item.variety,
-                    item.current_length_cm
-                      ? `${formatDecimal(item.current_length_cm)} cm`
-                      : "",
-                    item.pond_name,
-                  ].filter((part) => String(part || "").trim());
-                  const label =
-                    parts.join(" - ") || sanitizeFilename(item.code);
-
-                  return label.replace(/[\\/:*?"<>|]+/g, "-").trim();
-                };
                 const downloadSelectedImages = async () => {
                   const items = await exportItems(40);
 
@@ -13285,18 +13276,42 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                   downloadImagesButton.disabled = true;
 
                   try {
-                    // Same layout as the import ZIP (data-ikan.xlsx + photos): the ZIP can be uploaded again as it is.
-                    const usedNames = new Set();
-                    const photoNameOf = (item) => {
-                      const base = selectedImageFilename(item);
-                      let name = base;
-                      let counter = 2;
-                      while (usedNames.has(name.toLowerCase())) {
-                        name = `${base} (${counter})`;
-                        counter += 1;
-                      }
-                      usedNames.add(name.toLowerCase());
-                      return name;
+                    const cleanNamePart = (value) =>
+                      String(value || "")
+                        .replace(/[\\/:*?"<>|•\r\n]+/g, "-")
+                        .replace(/\s+/g, " ")
+                        .trim();
+                    const imageExtensionOf = (url) => {
+                      const match =
+                        /\.(jpe?g|png|webp|gif)(?:\?|#|$)/i.exec(
+                          String(url || ""),
+                        );
+                      return match
+                        ? match[1].toLowerCase().replace("jpeg", "jpg")
+                        : "jpg";
+                    };
+                    const renameFieldsOf = (item, lengthCm) => {
+                      const sex =
+                        item.gender === "female"
+                          ? "Female"
+                          : item.gender === "male"
+                            ? "Male"
+                            : "";
+                      const location = item.pond_name || item.pond_location;
+                      const session = parentBatchCodeFromInfo(
+                        item.parent_info,
+                      );
+                      return [
+                        lengthCm
+                          ? `size=${cleanNamePart(String(lengthCm).replace(",", "."))}`
+                          : "",
+                        item.variety
+                          ? `jenis=${cleanNamePart(item.variety)}`
+                          : "",
+                        sex ? `sex=${sex}` : "",
+                        location ? `lokasi=${cleanNamePart(location)}` : "",
+                        session ? `sesi=${cleanNamePart(session)}` : "",
+                      ].filter(Boolean);
                     };
                     const statusNames = {
                       active: "Aktif",
@@ -13308,20 +13323,72 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                     const rows = [];
                     const files = [];
 
+                    const usedFolders = new Set();
                     for (const item of items) {
                       let photoName = "";
+                      const folderBase = cleanNamePart(item.code) || "koi";
+                      let folder = folderBase;
+                      let folderCounter = 2;
+                      while (usedFolders.has(folder.toLowerCase())) {
+                        folder = `${folderBase}-${folderCounter}`;
+                        folderCounter += 1;
+                      }
+                      usedFolders.add(folder.toLowerCase());
+                      const pushPhoto = async (url, baseName) => {
+                        try {
+                          const response = await fetch(url);
+                          if (!response.ok) return false;
+                          const buffer = await response.arrayBuffer();
+                          files.push({
+                            name: `${folder}/${baseName}.${imageExtensionOf(url)}`,
+                            buffer,
+                          });
+                          return true;
+                        } catch {
+                          return false;
+                        }
+                      };
 
                       if (item.image_url) {
-                        const response = await fetch(item.image_url);
-                        const buffer = await response.arrayBuffer();
-                        const extension =
-                          item.image_url.split(".").pop()?.split("?")[0] ||
-                          "jpg";
-                        photoName = photoNameOf(item);
-                        files.push({
-                          name: `${photoName}.${extension}`,
-                          buffer,
-                        });
+                        photoName = [
+                          `=${cleanNamePart(item.code)}`,
+                          ...renameFieldsOf(item, item.current_length_cm),
+                        ].join(" • ");
+                        if (!(await pushPhoto(item.image_url, photoName)))
+                          photoName = "";
+                      }
+
+                      const historyResponse = await fetch(
+                        `${apiUrl}/koi/${item.id}/photo-history`,
+                      ).catch(() => null);
+                      const history =
+                        historyResponse && historyResponse.ok
+                          ? await historyResponse.json().catch(() => [])
+                          : [];
+                      const progressPhotos = (
+                        Array.isArray(history) ? history : []
+                      ).filter(
+                        (entry) =>
+                          entry.image_url &&
+                          entry.image_url !== item.image_url,
+                      );
+                      let progressNumber = 0;
+                      for (const entry of progressPhotos) {
+                        const notes = cleanNamePart(entry.notes).slice(0, 60);
+                        const extraFields =
+                          notes && !/^(Foto utama|Progress awal)$/i.test(notes)
+                            ? [`catatan=${notes}`]
+                            : [];
+                        const progressName = [
+                          `[${progressNumber + 1}]`,
+                          `=${cleanNamePart(item.code)}`,
+                          ...renameFieldsOf(item, entry.length_cm),
+                          ...extraFields,
+                        ].join(" • ");
+                        if (await pushPhoto(entry.image_url, progressName)) {
+                          progressNumber += 1;
+                          if (!photoName) photoName = progressName;
+                        }
                       }
 
                       const parts = parseParentInfoParts(item.parent_info);
