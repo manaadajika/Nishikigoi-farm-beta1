@@ -1823,6 +1823,17 @@
                     </svg>
                   </button>
                   <button
+                    class="btn btn-outline-success btn-icon"
+                    type="button"
+                    data-bulk-rename-open
+                    data-dock-group
+                    data-role-required="database-write"
+                    aria-label="Bulk rename data ikan"
+                    title="Bulk rename data ikan (=KODE • id koi=… • sex=… • lokasi=… • sesi=…)"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-abc"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M3 16v-6a2 2 0 1 1 4 0v6" /><path d="M3 13h4" /><path d="M10 8v6a2 2 0 1 0 4 0v-1a2 2 0 1 0 -4 0v1" /><path d="M20.732 12a2 2 0 0 0 -3.732 1v1a2 2 0 0 0 3.726 1.01" /></svg>
+                  </button>
+                  <button
                     class="btn btn-outline-success btn-icon d-none"
                     type="button"
                     data-selected-action
@@ -7238,6 +7249,8 @@ const varietySearchMatches = (value) => {
                   name: "name",
                   kode: "code",
                   code: "code",
+                  id_koi: "code",
+                  id: "code",
                   lokasi: "pond_name",
                   lok: "pond_name",
                   pond: "pond_name",
@@ -12557,6 +12570,326 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                     }
                   }
                 };
+
+    // ---- Bulk rename data ikan dari teks: one fish per line, "=KODE • field=nilai • …" (rename format).
+    // "id koi=" (alias code) changes the fish's own Kode Koi. Lines that cannot be read, fish that do not
+    // exist and new codes that are already in use are listed by line/code instead of being applied silently.
+    const bulkRenameLabels = {
+      code: 'Kode Koi (id koi)', name: 'Nama', variety: 'Varietas', bloodline: 'Bloodline', farm_name: 'Ternakan',
+      breeder: 'Owner', gender: 'Sex', parent_type: 'Typ', status: 'Status', current_length_cm: 'Size (cm)',
+      pond_name: 'Lokasi', area: 'Area', parent_info: 'Sesi Breeding', notes: 'Catatan',
+    }
+    const bulkRenameSupported = new Set(['code', 'name', 'variety', 'bloodline', 'farm_name', 'breeder', 'gender', 'parent_type', 'status', 'current_length_cm', 'pond_name', 'area', 'parent_info', 'parent_female', 'parent_male', 'notes'])
+    const parseBulkRenameLines = (text) => {
+      const rows = []
+      const problems = []
+      const seenCodes = new Set()
+      const seenTargets = new Set()
+      String(text || '').split(/\r?\n/).forEach((rawLine, index) => {
+        const lineNo = index + 1
+        const line = rawLine.trim()
+        if (!line || line.startsWith('#')) return
+        const fail = (reason) => problems.push({ lineNo, text: line, reason })
+        let parts = line.split('•').map((part) => part.trim()).filter(Boolean)
+        // An optional progress-number prefix ("[1] • =KODE …") is not a field, like in photo file names.
+        if (parts.length > 1 && /^\[\d+\]$/.test(parts[0])) parts = parts.slice(1)
+        if (!parts.length) { fail('baris kosong'); return }
+        let first = parts[0]
+        if (/^\[\d+\]/.test(first)) first = first.replace(/^\[\d+\]\s*/, '')
+        const codeMatch = /^=\s*(\S+)$/.exec(first)
+        if (!codeMatch) { fail('harus diawali =Kode Koi, contoh: =26QUBZ • sex=Female'); return }
+        const code = codeMatch[1].trim().toUpperCase()
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(code)) { fail(`Kode Koi "${codeMatch[1]}" mengandung karakter yang tidak boleh`); return }
+        if (seenCodes.has(code)) { fail(`Kode Koi ${code} ditulis dua kali`); return }
+        seenCodes.add(code)
+        const fields = {}
+        let lineBad = false
+        parts.slice(1).forEach((part) => {
+          const eqIdx = part.indexOf('=')
+          const dashIdx = part.indexOf(' - ')
+          const colonIdx = part.indexOf(':')
+          let sepIdx = -1
+          let sepLen = 0
+          if (eqIdx > 0 && (dashIdx < 0 || eqIdx < dashIdx) && (colonIdx < 0 || eqIdx < colonIdx)) { sepIdx = eqIdx; sepLen = 1 }
+          else if (dashIdx > 0) { sepIdx = dashIdx; sepLen = 3 }
+          else if (colonIdx > 0) { sepIdx = colonIdx; sepLen = 1 }
+          if (sepIdx > 0) {
+            const rawKey = part.slice(0, sepIdx).trim().toLowerCase().replace(/\s+/g, '_')
+            const value = part.slice(sepIdx + sepLen).trim()
+            const field = renameFieldAliases[rawKey]
+            if (!field) { fail(`field "${part.slice(0, sepIdx).trim()}" tidak dikenal`); lineBad = true; return }
+            if (!bulkRenameSupported.has(field)) { fail(`field "${part.slice(0, sepIdx).trim()}" belum didukung di bulk rename`); lineBad = true; return }
+            if (!value) { fail(`field "${part.slice(0, sepIdx).trim()}" nilainya kosong`); lineBad = true; return }
+            fields[field] = field === 'notes' && fields.notes ? `${fields.notes}\n${value}` : value
+            return
+          }
+          const bareNumber = /^(\d+(?:[.,]\d+)?)\s*(?:cm)?$/i.exec(part)
+          if (bareNumber && !fields.current_length_cm) { fields.current_length_cm = bareNumber[1]; return }
+          if (/^(female|male|unknown|f|m|u|betina|jantan)$/i.test(part) && !fields.gender) { fields.gender = part; return }
+          fail(`bagian "${part}" bukan format field=nilai`)
+          lineBad = true
+        })
+        if (fields.code) {
+          const target = fields.code.trim().toUpperCase()
+          fields.code = target
+          if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(target)) { fail(`id koi baru "${fields.code}" mengandung karakter yang tidak boleh`); lineBad = true }
+          else if (target !== code && seenTargets.has(target)) { fail(`id koi baru ${target} dipakai dua baris`); lineBad = true }
+          else if (target !== code) seenTargets.add(target)
+        }
+        rows.push({ lineNo, text: line, code, fields, bad: lineBad })
+      })
+      return { rows, problems }
+    }
+    const bulkRenameStatusNames = { active: 'Aktif', non_active: 'Non-Aktif', quarantine: 'Karantina', sold: 'Terjual', dead: 'Mati' }
+    const buildBulkRenamePlan = async (rows) => {
+      const usable = rows.filter((row) => !row.bad)
+      const missing = []
+      const problems = []
+      const ready = []
+      let unchanged = 0
+      if (!usable.length) return { ready, missing, problems, unchanged }
+      const codes = usable.map((row) => row.code)
+      const targets = [...new Set(usable.map((row) => row.fields.code).filter((code) => code && !codes.includes(code)))]
+      const [found, foundTargets] = await Promise.all([
+        window.KoiPicker.byCodes(codes, { scope: 'all' }),
+        targets.length ? window.KoiPicker.byCodes(targets, { scope: 'all' }) : Promise.resolve([]),
+      ])
+      const byCode = new Map((found || []).map((item) => [String(item.code || '').trim().toUpperCase(), item]))
+      const takenTargets = new Map((foundTargets || []).map((item) => [String(item.code || '').trim().toUpperCase(), item]))
+      const areas = new Set(pondsList.map((pond) => String(pond.location || '').trim()).filter(Boolean))
+      usable.forEach((row) => {
+        const existing = byCode.get(row.code)
+        if (!existing) { missing.push(`${row.code} (baris ${row.lineNo})`); return }
+        const rowProblems = []
+        const patch = {}
+        const diffs = []
+        const add = (label, oldText, newText, patchPart) => {
+          if (String(oldText ?? '') === String(newText ?? '')) return
+          Object.assign(patch, patchPart)
+          diffs.push({ label, oldText: String(oldText ?? ''), newText: String(newText ?? '') })
+        }
+        const sexNames = { female: 'Female', male: 'Male', unknown: 'Unknown' }
+        const entries = Object.entries(row.fields)
+        entries.forEach(([field, rawValue]) => {
+          const value = String(rawValue || '').trim()
+          if (field === 'code') {
+            if (takenTargets.has(value.toUpperCase())) rowProblems.push(`id koi baru ${value.toUpperCase()} sudah dipakai ikan lain`)
+            else add('Kode Koi (id koi)', existing.code, value.toUpperCase(), { code: value.toUpperCase() })
+            return
+          }
+          if (field === 'gender') {
+            const lower = value.toLowerCase()
+            const mapped = ['male', 'jantan', 'm', '♂'].includes(lower) ? 'male' : (['female', 'betina', 'f', '♀'].includes(lower) ? 'female' : (['unknown', 'u', 'tidak diketahui'].includes(lower) ? 'unknown' : ''))
+            if (!mapped) { rowProblems.push(`Sex "${value}" tidak dikenali (Female/Male/Unknown)`); return }
+            add('Sex', sexNames[existing.gender] || existing.gender || '', sexNames[mapped], { gender: mapped })
+            return
+          }
+          if (field === 'pond_name') {
+            let pond = findPondByNameOrArea(value, row.fields.area)
+            if (!pond) {
+              const pair = value.split(/\s+[-—–]\s+/)
+              if (pair.length === 2) pond = findPondByNameOrArea(pair[1], pair[0])
+            }
+            if (pond) {
+              add('Lokasi', existing.pond_name || existing.pond_location || existing.area || '(kosong)', pond.name, { pond_id: pond.id })
+            } else if (areas.has(value)) {
+              add('Lokasi', existing.pond_name || existing.pond_location || existing.area || '(kosong)', `${value} (area)`, { pond_id: null, area: value })
+            } else {
+              rowProblems.push(`Lokasi "${value}" tidak ada di Data Kolam`)
+            }
+            return
+          }
+          if (field === 'area') {
+            if (row.fields.pond_name) return
+            add('Area', existing.area || '(kosong)', value, { area: value })
+            return
+          }
+          if (field === 'parent_info') {
+            const breeding = findBreedingByValue(value)
+            if (!breeding && breedingItems.length) {
+              rowProblems.push(`Sesi breeding "${value}" tidak ditemukan`)
+              return
+            }
+            const enriched = enrichParentInfoValue(value)
+            add('Sesi Breeding', existing.parent_info || '(kosong)', enriched, { parent_info: enriched })
+            return
+          }
+          if (field === 'parent_female' || field === 'parent_male') return
+          if (field === 'current_length_cm') {
+            const cleaned = value.replace(/cm$/i, '').replace(',', '.').trim()
+            if (!cleaned || isNaN(Number(cleaned))) { rowProblems.push(`Size "${value}" bukan angka`); return }
+            add('Size (cm)', existing.current_length_cm ?? '', cleaned, { current_length_cm: cleaned })
+            return
+          }
+          if (field === 'status') {
+            const statusMap = { aktif: 'active', active: 'active', 'non-aktif': 'non_active', 'non aktif': 'non_active', nonaktif: 'non_active', karantina: 'quarantine', quarantine: 'quarantine', terjual: 'sold', sold: 'sold', mati: 'dead', dead: 'dead' }
+            const mapped = statusMap[value.toLowerCase()]
+            if (!mapped) { rowProblems.push(`Status "${value}" tidak dikenali`); return }
+            add('Status', bulkRenameStatusNames[existing.status] || existing.status || '', bulkRenameStatusNames[mapped], { status: mapped })
+            return
+          }
+          if (field === 'parent_type') {
+            const lower = value.toLowerCase()
+            const mapped = lower === 'indukan' ? 'indukan' : (['bukan indukan', 'non indukan', 'reguler'].includes(lower) ? 'non_indukan' : '')
+            if (!mapped) { rowProblems.push(`Typ "${value}" tidak dikenali (Indukan/Bukan Indukan)`); return }
+            add('Typ', existing.parent_type === 'indukan' ? 'Indukan' : 'Bukan Indukan', mapped === 'indukan' ? 'Indukan' : 'Bukan Indukan', { parent_type: mapped })
+            return
+          }
+          const label = bulkRenameLabels[field] || field
+          const oldValue = field === 'notes' ? (existing.notes || '') : (existing[field] ?? '')
+          add(label, oldValue, value, { [field]: value })
+        })
+        // Female/male khusus mengikuti sesi yang ditulis pada baris yang sama.
+        if ((row.fields.parent_female || row.fields.parent_male) && patch.parent_info) {
+          const parts = parseParentInfoParts(patch.parent_info)
+          const female = String(row.fields.parent_female || parts.female || '').trim()
+          const male = String(row.fields.parent_male || parts.male || 'Mix').trim()
+          patch.parent_info = buildParentInfoFromParts(parts.parent, female, male)
+        }
+        if (rowProblems.length) {
+          rowProblems.forEach((reason) => problems.push({ lineNo: row.lineNo, text: row.text, reason: `${row.code}: ${reason}` }))
+          return
+        }
+        if (!Object.keys(patch).length) { unchanged++; return }
+        ready.push({ id: existing.id, code: existing.code, patch, diffs })
+      })
+      return { ready, missing, problems, unchanged }
+    }
+    let bulkRenameModalEl = null
+    let bulkRenamePlan = null
+    const bulkRenameStatus = (message, bad = false) => {
+      const box = bulkRenameModalEl?.querySelector('[data-bulk-rename-status]')
+      if (!box) return
+      box.textContent = message || ''
+      box.className = `small mb-2 ${bad ? 'text-danger' : 'text-secondary'}`
+    }
+    const ensureBulkRenameModal = () => {
+      if (bulkRenameModalEl) return bulkRenameModalEl
+      bulkRenameModalEl = document.createElement('div')
+      bulkRenameModalEl.className = 'modal modal-blur fade'
+      bulkRenameModalEl.id = 'bulk-rename-modal'
+      bulkRenameModalEl.tabIndex = -1
+      bulkRenameModalEl.innerHTML = `
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+          <div class="modal-header"><h5 class="modal-title">Bulk Rename Data Ikan</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+          <div class="modal-body">
+            <div class="small text-secondary mb-2">
+              Tempel satu ikan per baris dengan format rename gambar. Bagian pertama adalah Kode Koi yang ada (diawali <code>=</code>);
+              <code>id koi=</code> mengganti Kode Koi ikan itu. Field lain yang boleh ditulis:
+              <code>sex=</code>, <code>lokasi=</code>, <code>sesi=</code>, <code>size=</code>, <code>jenis=</code>, <code>nama=</code>, <code>status=</code>,
+              <code>bloodline=</code>, <code>ternakan=</code>, <code>owner=</code>, <code>typ=</code>, <code>catatan=</code> (catatan menggantikan isi lama).
+              Baris yang formatnya salah, ID-nya tidak ada, atau id koi barunya sudah dipakai akan disebutkan dan tidak diterapkan.
+            </div>
+            <textarea class="form-control mb-2" rows="8" data-bulk-rename-text placeholder="=26QUBZ • id koi=30test • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBW • sex=Female • lokasi=Konkret 03 • sesi=BR260905&#10;=26QUBX • id koi=30abcd • sex=Female • lokasi=Konkret 03 • sesi=BR260905"></textarea>
+            <div data-bulk-rename-status class="small text-secondary mb-2"></div>
+            <div data-bulk-rename-preview></div>
+          </div>
+          <div class="modal-footer"><button type="button" class="btn" data-bs-dismiss="modal">Tutup</button><button type="button" class="btn btn-outline-primary" data-bulk-rename-check>Periksa</button><button type="button" class="btn btn-primary" data-bulk-rename-apply hidden>Terapkan</button></div>
+        </div></div>`
+      document.body.appendChild(bulkRenameModalEl)
+      bulkRenameModalEl.querySelector('[data-bulk-rename-text]').addEventListener('input', () => {
+        bulkRenamePlan = null
+        bulkRenameModalEl.querySelector('[data-bulk-rename-preview]').innerHTML = ''
+        bulkRenameModalEl.querySelector('[data-bulk-rename-apply]').hidden = true
+        bulkRenameStatus('')
+      })
+      bulkRenameModalEl.querySelector('[data-bulk-rename-check]').addEventListener('click', checkBulkRename)
+      bulkRenameModalEl.querySelector('[data-bulk-rename-apply]').addEventListener('click', applyBulkRename)
+      return bulkRenameModalEl
+    }
+    const bulkRenameProblemList = (title, items) => {
+      if (!items.length) return ''
+      return `<details class="mb-2" open><summary class="small text-danger">${escapeHtml(title)} (${items.length})</summary><div class="small text-secondary">${items.map((item) => escapeHtml(item)).join('<br>')}</div></details>`
+    }
+    const checkBulkRename = async () => {
+      const text = bulkRenameModalEl.querySelector('[data-bulk-rename-text]').value
+      const { rows, problems } = parseBulkRenameLines(text)
+      if (!rows.length && !problems.length) { bulkRenameStatus('Tempel minimal satu baris rename dulu.', true); return }
+      bulkRenameStatus(`Memeriksa ${rows.length} baris...`)
+      let plan
+      try {
+        plan = await buildBulkRenamePlan(rows)
+      } catch (error) {
+        bulkRenameStatus(error.message || 'Pemeriksaan gagal.', true)
+        return
+      }
+      const formatProblems = [
+        ...problems.map((problem) => `Baris ${problem.lineNo}: ${problem.reason} — ${problem.text}`),
+        ...plan.problems.map((problem) => `Baris ${problem.lineNo}: ${problem.reason}`),
+      ]
+      bulkRenamePlan = plan
+      const preview = bulkRenameModalEl.querySelector('[data-bulk-rename-preview]')
+      const applyButton = bulkRenameModalEl.querySelector('[data-bulk-rename-apply]')
+      let html = `<div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge bg-green-lt">Siap diterapkan: ${plan.ready.length} ikan</span>
+        <span class="badge bg-secondary-lt">Tanpa perubahan: ${plan.unchanged}</span>
+        <span class="badge bg-orange-lt">ID tidak ditemukan: ${plan.missing.length}</span>
+        <span class="badge bg-red-lt">Bermasalah: ${formatProblems.length}</span></div>`
+      html += bulkRenameProblemList('ID tidak ditemukan', plan.missing)
+      html += bulkRenameProblemList('Format salah / nilai tidak dikenal', formatProblems)
+      const cells = plan.ready.reduce((sum, row) => sum + row.diffs.length, 0)
+      if (plan.ready.length) {
+        let shown = 0
+        let body = ''
+        plan.ready.forEach((row) => {
+          row.diffs.forEach((diff) => {
+            if (shown >= 400) return
+            shown++
+            body += `<tr><td><strong>${escapeHtml(row.code)}</strong></td><td>${escapeHtml(diff.label)}</td><td class="text-secondary">${escapeHtml(diff.oldText || '(kosong)')}</td><td>${escapeHtml(diff.newText || '(kosong)')}</td></tr>`
+          })
+        })
+        html += `<div class="table-responsive" style="max-height:340px;overflow:auto"><table class="table table-sm"><thead><tr><th>Kode Koi</th><th>Isian</th><th>Lama</th><th>Baru</th></tr></thead><tbody>${body}</tbody></table></div>`
+        if (cells > 400) html += `<div class="small text-secondary">Menampilkan 400 perubahan pertama dari ${cells}.</div>`
+      } else {
+        html += '<div class="text-secondary">Tidak ada ikan yang bisa diterapkan.</div>'
+      }
+      preview.innerHTML = html
+      applyButton.hidden = !plan.ready.length
+      applyButton.disabled = false
+      applyButton.textContent = `Terapkan ${plan.ready.length} ikan`
+      bulkRenameStatus('')
+    }
+    const applyBulkRename = async () => {
+      if (!bulkRenamePlan?.ready.length) return
+      const applyButton = bulkRenameModalEl.querySelector('[data-bulk-rename-apply]')
+      applyButton.disabled = true
+      const failed = []
+      let done = 0
+      for (const row of bulkRenamePlan.ready) {
+        bulkRenameStatus(`Menerapkan ${done + 1} dari ${bulkRenamePlan.ready.length} ikan (${row.code})...`)
+        try {
+          const response = await fetch(`${apiUrl}/koi/${row.id}`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(row.patch),
+          })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok) throw new Error(data.error || 'Gagal memperbarui ikan')
+          done++
+        } catch (error) {
+          failed.push(`${row.code}: ${error.message || 'gagal'}`)
+        }
+      }
+      bulkRenamePlan = null
+      applyButton.hidden = true
+      bulkRenameModalEl.querySelector('[data-bulk-rename-preview]').innerHTML = failed.length
+        ? `<div class="small text-danger">Gagal: ${failed.map((item) => escapeHtml(item)).join('<br>')}</div>`
+        : ''
+      bulkRenameStatus(`Selesai. ${done} ikan diperbarui${failed.length ? `, ${failed.length} gagal (lihat daftarnya).` : '.'}`, failed.length > 0)
+      if (done) keepScroll(loadKoi)
+    }
+    const openBulkRenameModal = () => {
+      if (!window.KoiPicker) {
+        window.KoiDialog?.alert('Halaman belum siap. Muat ulang halaman lalu coba lagi.')
+        return
+      }
+      ensureBulkRenameModal()
+      const Modal = window.tabler?.bootstrap?.Modal || window.bootstrap?.Modal
+      if (Modal) Modal.getOrCreateInstance(bulkRenameModalEl).show()
+    }
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('[data-bulk-rename-open]')) openBulkRenameModal()
+    })
 
                 // The Excel / ZIP buttons of the dock: the chosen fish, or (nothing chosen) every fish of the current search and filters
                 const exportItems = async (askBeforeMany = 0) => {
