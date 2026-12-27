@@ -307,6 +307,8 @@ function maintenance_build_backup_zip(?callable $emit = null): array {
 //   [2] Breeding/<KodeBatch> - <nama sesi>/<grup>/          offspring of a session; grup is the session name for the Mix
 //                                                           males, or the male-specific session name ("sesi rename male")
 //   [3] Reguler/                                            every other fish (not indukan, not in a session)
+// Inside those group folders every fish has its own folder named after its Kode Koi, holding its renamed
+// main photo and its numbered progress photos.
 // File names follow the entry rename format from that fish's own data ("=KODE • size=… • jenis=… • sex=… • lokasi=… •
 // sesi=…") for the main photo, and "[n] • =KODE • size=<ukuran progress> • …" for its History Progress Foto entries.
 
@@ -425,21 +427,37 @@ function maintenance_build_koi_images_zip(?callable $emit = null): array
         $logsByKoi[(int)$log['koi_id']][] = $log;
     }
 
-    // Every photo that will be written: [koi row, folder, base name (no extension), image url].
+    // Every photo that will be written: [folder (group + the fish's own Kode Koi folder), group folder (for the README
+    // counts), base name (no extension), image url]. Each fish gets its own folder holding its renamed main photo and
+    // its numbered progress photos.
     $work = [];
+    $usedIdFolders = [];
     foreach ($koiRows as $koi) {
-        $folder = maintenance_koi_image_folder($koi, $sessionsByCode, $koiCodes);
+        $groupFolder = maintenance_koi_image_folder($koi, $sessionsByCode, $koiCodes);
+        $idFolder = maintenance_koi_image_clean_part((string)($koi['code'] ?? ''), 60);
+        $folderKey = $groupFolder . '/' . mb_strtolower($idFolder);
+        if (isset($usedIdFolders[$folderKey])) {
+            $counter = 2;
+            $base = $idFolder;
+            do {
+                $idFolder = $base . '-' . $counter;
+                $folderKey = $groupFolder . '/' . mb_strtolower($idFolder);
+                $counter++;
+            } while (isset($usedIdFolders[$folderKey]));
+        }
+        $usedIdFolders[$folderKey] = true;
+        $folder = $groupFolder . '/' . $idFolder;
         $sessionCode = maintenance_koi_image_session_code($koi, $sessionsByCode);
         $mainUrl = trim((string)($koi['image_url'] ?? ''));
         if ($mainUrl !== '') {
-            $work[] = [$folder, maintenance_koi_image_rename_base($koi, $koi['current_length_cm'], $sessionCode), $mainUrl];
+            $work[] = [$folder, $groupFolder, maintenance_koi_image_rename_base($koi, $koi['current_length_cm'], $sessionCode), $mainUrl];
         }
         $number = 0;
         foreach ($logsByKoi[(int)$koi['id']] ?? [] as $log) {
             $url = trim((string)$log['image_url']);
             if ($url === '' || $url === $mainUrl) continue;
             $number++;
-            $work[] = [$folder, maintenance_koi_image_rename_base($koi, $log['length_cm'], $sessionCode, (string)($log['notes'] ?? ''), $number), $url];
+            $work[] = [$folder, $groupFolder, maintenance_koi_image_rename_base($koi, $log['length_cm'], $sessionCode, (string)($log['notes'] ?? ''), $number), $url];
         }
     }
 
@@ -452,7 +470,7 @@ function maintenance_build_koi_images_zip(?callable $emit = null): array
         $zip = new ZipArchive();
         if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new MaintenanceError('ZIP gambar gagal dibuat', 500);
         $total = count($work);
-        foreach ($work as $index => [$folder, $baseName, $url]) {
+        foreach ($work as $index => [$folder, $groupFolder, $baseName, $url]) {
             $rel = maintenance_koi_image_rel($url);
             $fetched = $rel !== null ? storage_fetch_to_file($rel) : null;
             if (!$fetched) {
@@ -464,7 +482,7 @@ function maintenance_build_koi_images_zip(?callable $emit = null): array
                 if ($ext === 'jpeg') $ext = 'jpg';
                 if ($zip->addFile($fetched[0], $folder . '/' . $baseName . '.' . $ext)) {
                     $photoCount++;
-                    $folderCounts[$folder] = ($folderCounts[$folder] ?? 0) + 1;
+                    $folderCounts[$groupFolder] = ($folderCounts[$groupFolder] ?? 0) + 1;
                 } else {
                     $skipped++;
                 }
@@ -480,6 +498,8 @@ function maintenance_build_koi_images_zip(?callable $emit = null): array
             '- [2] Breeding: anakan per sesi breeding. Folder sesi "<Kode Batch> - <nama sesi>", di dalamnya folder grup:',
             '  nama sesi untuk male Mix, atau nama sesi khusus male ("sesi rename male") untuk male tertentu.',
             '- [3] Reguler: semua ikan lain yang tidak masuk indukan/sesi breeding.',
+            'Di dalam folder kelompok di atas, tiap ikan mempunyai foldernya sendiri yang bernama Kode Koinya, berisi',
+            'foto utama hasil rename dan foto-foto progress ikan itu saja.',
             '',
             'Nama file: foto utama memakai rename gambar "=Kode • size=… • jenis=… • sex=… • lokasi=… • sesi=…" sesuai data ikan;',
             'foto History Progress Foto diawali [1], [2], dan seterusnya dengan ukuran progress masing-masing.',
