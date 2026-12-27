@@ -307,6 +307,7 @@ function maintenance_build_backup_zip(?callable $emit = null): array {
 //   [2] Breeding/<KodeBatch> - <nama sesi>/<grup>/          offspring of a session; grup is the session name for the Mix
 //                                                           males, or the male-specific session name ("sesi rename male")
 //   [3] Reguler/                                            every other fish (not indukan, not in a session)
+//   [4] ikan mati/                                          every fish whose status is Mati (dead), whatever its group above
 // Inside those group folders every fish has its own folder named after its Kode Koi, holding its renamed
 // main photo and its numbered progress photos.
 // File names follow the entry rename format from that fish's own data ("=KODE • size=… • jenis=… • sex=… • lokasi=… •
@@ -369,6 +370,7 @@ function maintenance_koi_image_session_code(array $koi, array $sessionsByCode): 
 
 function maintenance_koi_image_folder(array $koi, array $sessionsByCode, array $koiCodes): string
 {
+    if (($koi['status'] ?? '') === 'dead') return '[4] ikan mati';
     $session = maintenance_koi_image_session($koi, $sessionsByCode);
     if ($session) {
         [, $tail] = koi_split_parent_info((string)($koi['parent_info'] ?? ''));
@@ -412,7 +414,7 @@ function maintenance_build_koi_images_zip(?callable $emit = null): array
     }
 
     $koiRows = query(
-        "SELECT k.id, k.code, k.variety, k.gender, k.parent_type, k.parent_info, k.image_url, k.current_length_cm, k.area, k.bloodline, p.name AS pond_name
+        "SELECT k.id, k.code, k.variety, k.gender, k.parent_type, k.parent_info, k.image_url, k.current_length_cm, k.area, k.bloodline, k.status, p.name AS pond_name
          FROM koi k LEFT JOIN ponds p ON p.id = k.pond_id ORDER BY k.seq DESC, k.id DESC"
     );
     $koiCodes = [];
@@ -498,6 +500,7 @@ function maintenance_build_koi_images_zip(?callable $emit = null): array
             '- [2] Breeding: anakan per sesi breeding. Folder sesi "<Kode Batch> - <nama sesi>", di dalamnya folder grup:',
             '  nama sesi untuk male Mix, atau nama sesi khusus male ("sesi rename male") untuk male tertentu.',
             '- [3] Reguler: semua ikan lain yang tidak masuk indukan/sesi breeding.',
+            '- [4] ikan mati: semua ikan berstatus Mati, dari kelompok mana pun sebelumnya.',
             'Di dalam folder kelompok di atas, tiap ikan mempunyai foldernya sendiri yang bernama Kode Koinya, berisi',
             'foto utama hasil rename dan foto-foto progress ikan itu saja.',
             '',
