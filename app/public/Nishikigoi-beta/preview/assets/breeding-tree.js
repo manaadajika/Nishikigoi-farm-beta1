@@ -108,6 +108,11 @@
       '.koi-btree-photo-empty{flex-direction:column;gap:2px;font-size:.64rem;text-align:center;padding:4px}',
       '.koi-btree-photo-empty strong{font-size:.7rem;word-break:break-all}',
       '.koi-btree-zoom-hint{position:absolute;right:3px;bottom:3px;background:rgba(15,23,42,.72);color:#fff;font-size:.6rem;line-height:1.15;padding:2px 5px;border-radius:4px;pointer-events:none}',
+      '.koi-btree-head-females{flex:0 0 auto;display:flex;gap:6px}',
+      '.koi-btree-head-photo{position:relative;width:54px;height:81px;aspect-ratio:2/3;padding:0;border:1px solid var(--tblr-border-color,#dce1e7);border-radius:8px;overflow:hidden;background:var(--tblr-bg-surface-secondary,#eef2f7);color:var(--tblr-secondary,#6c7a91);display:flex;align-items:center;justify-content:center;box-sizing:border-box}',
+      'button.koi-btree-head-photo{cursor:zoom-in}',
+      '.koi-btree-head-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}',
+      '@media (max-width:640px){.koi-btree-head-photo{width:44px;height:66px}}',
       '.koi-btree-info{min-width:0;flex:1 1 auto}',
       '.koi-btree-fish-code{font-weight:700;font-size:.86rem;word-break:break-word}',
       '.koi-btree-fish-name{font-size:.79rem;margin-top:1px;word-break:break-word}',
@@ -330,6 +335,18 @@
     var search = haystack.filter(function (value) {
       return value !== null && value !== undefined && String(value).trim() !== ''
     }).join(' ').toLowerCase()
+    var femalePreviewHtml = '<div class="koi-btree-head-females">' + (model.females.length
+      ? model.females.map(function (female, index) {
+          var fish = female.fish
+          var title = [fish.code, fish.name].filter(Boolean).join(' - ')
+          if (fish.image) {
+            return '<button type="button" class="koi-btree-head-photo" data-btree-zoom-session="' + escapeHtml(model.id) + '" data-btree-zoom-role="female" data-btree-zoom-index="' + index + '" title="Indukan Female ' + escapeHtml(title) + ' — klik untuk memperbesar" aria-label="Perbesar foto indukan Female ' + escapeHtml(title) + '">' +
+              '<img src="' + escapeHtml(thumbUrl(fish.image, 240)) + '" alt="' + escapeHtml(title) + '" loading="lazy" decoding="async">' +
+            '</button>'
+          }
+          return '<div class="koi-btree-head-photo koi-btree-photo-empty"><strong>' + escapeHtml(fish.code || (fish.id ? 'ID ' + fish.id : '-')) + '</strong><span>Female<br>Tanpa foto</span></div>'
+        }).join('')
+      : '<div class="koi-btree-head-photo koi-btree-photo-empty"><span>Female<br>Belum ada</span></div>') + '</div>'
     var femaleCards = model.females.length
       ? model.females.map(function (female, index) {
           return fishCardHtml(female, { sessionId: model.id, role: 'female', index: index, rename: false, sessionName: model.sessionName })
@@ -342,6 +359,7 @@
       : '<div class="koi-btree-none">Belum ada indukan Male.</div>'
     return '<article class="koi-btree-session' + (isOpen ? ' is-open' : '') + '" data-btree-session="' + escapeHtml(model.id) + '" data-btree-search="' + escapeHtml(search) + '">' +
       '<div class="koi-btree-session-head" data-btree-session-toggle role="button" tabindex="0" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="btree-session-body-' + escapeHtml(model.id) + '" title="Klik untuk menampilkan atau menyembunyikan isi sesi">' +
+        femalePreviewHtml +
         '<div class="koi-btree-session-main">' +
           '<div class="koi-btree-session-top">' +
             '<span class="koi-btree-batch">' + escapeHtml(model.batchCode) + '</span>' +
@@ -861,7 +879,7 @@
           '<div class="koi-btree-head-top">' +
             '<div class="koi-btree-title-wrap">' +
               '<h5 class="koi-btree-title" id="koi-btree-title">Breeding Tree</h5>' +
-              '<div class="koi-btree-sub">Bagan sesi breeding dengan indukan Female dan Male. Klik bagian sesi untuk menampilkan atau menyembunyikan isinya. Foto berukuran 2:3 dan dapat diklik untuk pratinjau zoom.' + (canEdit ? '' : ' <span class="koi-btree-readonly">Mode lihat saja.</span>') + '</div>' +
+              '<div class="koi-btree-sub">Bagan sesi breeding dengan indukan Female dan Male. Foto indukan Female tampil di kepala sesi; klik bagian sesi untuk menampilkan atau menyembunyikan isinya. Foto berukuran 2:3 dan dapat diklik untuk pratinjau zoom.' + (canEdit ? '' : ' <span class="koi-btree-readonly">Mode lihat saja.</span>') + '</div>' +
             '</div>' +
             '<button type="button" class="btn-close" data-btree-close aria-label="Tutup Breeding Tree"></button>' +
           '</div>' +
