@@ -91,7 +91,7 @@ route_pattern('POST', '#^/jobs/(\d+)/run$#', function (array $m) {
 route_pattern('GET', '#^/jobs/(\d+)/file$#', function (array $m) {
     jobs_require_master();
     $job = job_get((int)$m[1]);
-    if (!$job || !in_array($job['type'], ['backup', 'backup-accounts'], true) || $job['status'] !== 'completed' || empty($job['result']['stored'])) send_error(404, 'File backup tidak tersedia');
+    if (!$job || !in_array($job['type'], ['backup', 'backup-accounts', 'koi-images'], true) || $job['status'] !== 'completed' || empty($job['result']['stored'])) send_error(404, 'File hasil pekerjaan tidak tersedia');
     $path = jobs_dir() . '/' . basename((string)$job['result']['stored']);
     if (!is_file($path)) send_error(404, 'File backup sudah dihapus, buat backup lagi.');
     header('Content-Type: application/zip');

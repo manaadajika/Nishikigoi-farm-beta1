@@ -300,6 +300,209 @@ function maintenance_build_backup_zip(?callable $emit = null): array {
     return [$tmpZip, 'nishikigoi-backup-' . format_backup_filename_stamp($exportedAt) . '.zip', count($mediaFiles)];
 }
 
+// ---- all koi photos ZIP: every fish photo, renamed, grouped by breeding structure -------------------------------
+//
+// Layout inside the ZIP (Master Akun > Unduh Semua Gambar Data Ikan):
+//   [1] indukan/                                            parent fish (Typ Indukan) that are not recorded in a breeding session
+//   [2] Breeding/<KodeBatch> - <nama sesi>/<grup>/          offspring of a session; grup is the session name for the Mix
+//                                                           males, or the male-specific session name ("sesi rename male")
+//   [3] Reguler/                                            every other fish (not indukan, not in a session)
+// File names follow the entry rename format from that fish's own data ("=KODE • size=… • jenis=… • sex=… • lokasi=… •
+// sesi=…") for the main photo, and "[n] • =KODE • size=<ukuran progress> • …" for its History Progress Foto entries.
+
+function maintenance_koi_image_clean_part(string $value, int $maxLength = 120): string
+{
+    $value = preg_replace('/[\\\\\/:*?"<>|' . "\u{2022}" . '\r\n]+/u', '-', trim($value)) ?? trim($value);
+    $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
+    $value = trim($value, " \t.");
+    if (mb_strlen($value) > $maxLength) $value = trim(mb_substr($value, 0, $maxLength), " \t.");
+    return $value === '' ? '-' : $value;
+}
+
+function maintenance_koi_image_length_text($value): string
+{
+    if ($value === null || $value === '' || !is_numeric($value)) return '';
+    $text = rtrim(rtrim(number_format((float)$value, 2, '.', ''), '0'), '.');
+    return str_replace(',', '.', $text);
+}
+
+function maintenance_koi_image_rename_base(array $koi, $lengthCm, string $sessionCode = '', ?string $notes = null, ?int $number = null): string
+{
+    $sex = ($koi['gender'] ?? '') === 'female' ? 'Female' : (($koi['gender'] ?? '') === 'male' ? 'Male' : '');
+    $location = trim((string)($koi['pond_name'] ?? '')) !== '' ? (string)$koi['pond_name'] : (string)($koi['area'] ?? '');
+    $fields = [];
+    $size = maintenance_koi_image_length_text($lengthCm);
+    if ($size !== '') $fields[] = 'size=' . maintenance_koi_image_clean_part($size, 30);
+    if (trim((string)($koi['variety'] ?? '')) !== '') $fields[] = 'jenis=' . maintenance_koi_image_clean_part((string)$koi['variety']);
+    if ($sex !== '') $fields[] = 'sex=' . $sex;
+    if (trim($location) !== '') $fields[] = 'lokasi=' . maintenance_koi_image_clean_part($location);
+    if ($sessionCode !== '') $fields[] = 'sesi=' . maintenance_koi_image_clean_part($sessionCode, 40);
+    if ($notes !== null) {
+        $notes = trim(maintenance_koi_image_clean_part($notes, 60));
+        if ($notes !== '' && !preg_match('/^(Foto utama|Progress awal)$/i', $notes)) $fields[] = 'catatan=' . $notes;
+    }
+    $parts = [];
+    if ($number !== null) $parts[] = '[' . $number . ']';
+    $parts[] = '=' . maintenance_koi_image_clean_part((string)($koi['code'] ?? ''), 60);
+    $base = implode(' • ', array_merge($parts, $fields));
+    return mb_strlen($base) > 180 ? trim(mb_substr($base, 0, 180), " \t•") : $base;
+}
+
+// The breeding session of a fish, if its parent_info names one that exists in breeding_batches.
+function maintenance_koi_image_session(array $koi, array $sessionsByCode): ?array
+{
+    $info = (string)($koi['parent_info'] ?? '');
+    if (trim($info) === '') return null;
+    $code = koi_session_code_of($info);
+    return $code !== '' ? ($sessionsByCode[mb_strtolower($code)] ?? null) : null;
+}
+
+function maintenance_koi_image_session_code(array $koi, array $sessionsByCode): string
+{
+    $session = maintenance_koi_image_session($koi, $sessionsByCode);
+    if ($session) return (string)$session['batch_code'];
+    $code = koi_session_code_of((string)($koi['parent_info'] ?? ''));
+    return preg_match('/^[A-Za-z]{2}\d{4,}/', $code) ? $code : '';
+}
+
+function maintenance_koi_image_folder(array $koi, array $sessionsByCode, array $koiCodes): string
+{
+    $session = maintenance_koi_image_session($koi, $sessionsByCode);
+    if ($session) {
+        [, $tail] = koi_split_parent_info((string)($koi['parent_info'] ?? ''));
+        $maleEntry = koi_match_male_entry($session['male_parent_entries'] ?? [], koi_parent_info_male($tail), $koiCodes);
+        $title = trim((string)($session['session_name'] ?? ''));
+        $group = $maleEntry ? trim((string)($maleEntry['session_name'] ?? '')) : '';
+        if ($group === '') $group = $title;
+        if ($group === '') {
+            [$label] = koi_split_parent_info((string)($koi['parent_info'] ?? ''));
+            $group = preg_match('/^\S+\s*-\s*(.+)$/u', $label, $m) ? trim($m[1]) : trim((string)($koi['bloodline'] ?? ''));
+        }
+        if ($group === '') $group = 'Mix';
+        $sessionFolder = (string)$session['batch_code'] . ($title !== '' ? ' - ' . $title : ($group !== 'Mix' ? ' - ' . $group : ''));
+        return '[2] Breeding/' . maintenance_koi_image_clean_part($sessionFolder) . '/' . maintenance_koi_image_clean_part($group);
+    }
+    return ($koi['parent_type'] ?? '') === 'indukan' ? '[1] indukan' : '[3] Reguler';
+}
+
+function maintenance_koi_image_rel(string $url): ?string
+{
+    $url = trim($url);
+    foreach (['/api/uploads/', 'uploads/', '/uploads/'] as $prefix) {
+        if (str_starts_with($url, $prefix)) {
+            $rel = substr($url, strlen($prefix));
+            return $rel !== '' ? $rel : null;
+        }
+    }
+    return null;
+}
+
+// Builds the "all koi photos" ZIP in a temporary file. Returns [zip path, file name, fish count, photo count, skipped count].
+function maintenance_build_koi_images_zip(?callable $emit = null): array
+{
+    $emit = $emit ?? function (array $event) {};
+    $exportedAt = date('c');
+
+    $sessionsByCode = [];
+    foreach (query('SELECT batch_code, session_name, male_parent_entries FROM breeding_batches') as $row) {
+        $row['male_parent_entries'] = koi_decode_parent_entries($row['male_parent_entries'] ?? '');
+        $sessionsByCode[mb_strtolower((string)$row['batch_code'])] = $row;
+    }
+
+    $koiRows = query(
+        "SELECT k.id, k.code, k.variety, k.gender, k.parent_type, k.parent_info, k.image_url, k.current_length_cm, k.area, k.bloodline, p.name AS pond_name
+         FROM koi k LEFT JOIN ponds p ON p.id = k.pond_id ORDER BY k.seq DESC, k.id DESC"
+    );
+    $koiCodes = [];
+    foreach ($koiRows as $row) $koiCodes[(string)$row['id']] = (string)$row['code'];
+
+    $logsByKoi = [];
+    foreach (query(
+        "SELECT koi_id, image_url, length_cm, notes FROM koi_growth_logs
+         WHERE image_url IS NOT NULL AND image_url <> ''
+         ORDER BY koi_id, sort_order DESC, measured_at DESC, created_at DESC, id DESC"
+    ) as $log) {
+        $logsByKoi[(int)$log['koi_id']][] = $log;
+    }
+
+    // Every photo that will be written: [koi row, folder, base name (no extension), image url].
+    $work = [];
+    foreach ($koiRows as $koi) {
+        $folder = maintenance_koi_image_folder($koi, $sessionsByCode, $koiCodes);
+        $sessionCode = maintenance_koi_image_session_code($koi, $sessionsByCode);
+        $mainUrl = trim((string)($koi['image_url'] ?? ''));
+        if ($mainUrl !== '') {
+            $work[] = [$folder, maintenance_koi_image_rename_base($koi, $koi['current_length_cm'], $sessionCode), $mainUrl];
+        }
+        $number = 0;
+        foreach ($logsByKoi[(int)$koi['id']] ?? [] as $log) {
+            $url = trim((string)$log['image_url']);
+            if ($url === '' || $url === $mainUrl) continue;
+            $number++;
+            $work[] = [$folder, maintenance_koi_image_rename_base($koi, $log['length_cm'], $sessionCode, (string)($log['notes'] ?? ''), $number), $url];
+        }
+    }
+
+    $tmpZip = tempnam(sys_get_temp_dir(), 'koi_images_') . '.zip';
+    $downloaded = [];
+    $photoCount = 0;
+    $skipped = 0;
+    $folderCounts = [];
+    try {
+        $zip = new ZipArchive();
+        if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new MaintenanceError('ZIP gambar gagal dibuat', 500);
+        $total = count($work);
+        foreach ($work as $index => [$folder, $baseName, $url]) {
+            $rel = maintenance_koi_image_rel($url);
+            $fetched = $rel !== null ? storage_fetch_to_file($rel) : null;
+            if (!$fetched) {
+                $skipped++;
+            } else {
+                if ($fetched[1]) $downloaded[] = $fetched[0];
+                $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+                if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) $ext = 'jpg';
+                if ($ext === 'jpeg') $ext = 'jpg';
+                if ($zip->addFile($fetched[0], $folder . '/' . $baseName . '.' . $ext)) {
+                    $photoCount++;
+                    $folderCounts[$folder] = ($folderCounts[$folder] ?? 0) + 1;
+                } else {
+                    $skipped++;
+                }
+            }
+            if ($index % 20 === 0 || $index === $total - 1) $emit(['type' => 'progress', 'current' => $index + 1, 'total' => max(1, $total)]);
+        }
+        $readme = [
+            'SEMUA GAMBAR DATA IKAN - Nishikigoi',
+            'Dibuat: ' . $exportedAt,
+            '',
+            'Isi ZIP:',
+            '- [1] indukan: foto ikan bertanda Indukan (Typ) yang tidak tercatat di sesi breeding.',
+            '- [2] Breeding: anakan per sesi breeding. Folder sesi "<Kode Batch> - <nama sesi>", di dalamnya folder grup:',
+            '  nama sesi untuk male Mix, atau nama sesi khusus male ("sesi rename male") untuk male tertentu.',
+            '- [3] Reguler: semua ikan lain yang tidak masuk indukan/sesi breeding.',
+            '',
+            'Nama file: foto utama memakai rename gambar "=Kode • size=… • jenis=… • sex=… • lokasi=… • sesi=…" sesuai data ikan;',
+            'foto History Progress Foto diawali [1], [2], dan seterusnya dengan ukuran progress masing-masing.',
+            'Ikan arsip (Arsip) ikut disertakan.',
+            '',
+            'Jumlah foto per folder:',
+        ];
+        ksort($folderCounts);
+        foreach ($folderCounts as $folder => $count) $readme[] = '- ' . $folder . ': ' . $count . ' foto';
+        $readme[] = '';
+        $readme[] = 'Total: ' . $photoCount . ' foto dari ' . count($koiRows) . ' ikan' . ($skipped > 0 ? '; ' . $skipped . ' foto dilewati karena berkasnya tidak ditemukan di server.' : '.');
+        $zip->addFromString('README.txt', implode("\r\n", $readme) . "\r\n");
+        $emit(['type' => 'compressing']);
+        $zip->close();
+    } catch (Throwable $e) {
+        if (file_exists($tmpZip)) @unlink($tmpZip);
+        throw $e;
+    } finally {
+        foreach ($downloaded as $path) @unlink($path);
+    }
+    return [$tmpZip, 'gambar-data-ikan-' . format_backup_filename_stamp($exportedAt) . '.zip', count($koiRows), $photoCount, $skipped];
+}
+
 // Puts every uploads/... file of a backup ZIP into the storage (zip-slip checked, dangerous extensions neutered). Returns how many were restored.
 function maintenance_restore_zip_media(ZipArchive $zip, string $zipPath, callable $emit): int {
         $entries = [];

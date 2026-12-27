@@ -1676,6 +1676,15 @@
                           >
                             Backup Akun
                           </button>
+                          <button
+                            type="button"
+                            class="btn btn-primary"
+                            data-action="download-koi-images"
+                            title="Mengunduh foto semua ikan (utama + progress) dengan nama rename gambar, terpisah per folder: [1] indukan, [2] Breeding per sesi dan male, [3] Reguler"
+                            data-astro-cid-pprc2rdg
+                          >
+                            Unduh Semua Gambar Data Ikan
+                          </button>
                           <input
                             type="file"
                             class="d-none"
@@ -2589,13 +2598,16 @@
                         kind = "system",
                       ) => {
                         const accounts = kind === "accounts";
+                        const koiImages = kind === "koi-images";
                         const idleLabel = button.textContent;
                         button.disabled = true;
                         button.textContent = "Membuat...";
                         const card = taskCard(
-                          accounts
-                            ? "Membuat backup akun"
-                            : "Membuat backup sistem",
+                          koiImages
+                            ? "Menyiapkan gambar ikan"
+                            : accounts
+                              ? "Membuat backup akun"
+                              : "Membuat backup sistem",
                           [
                             "Mengumpulkan data",
                             "Menyusun file ZIP",
@@ -2617,12 +2629,18 @@
 
                         try {
                           const job = await runSystemJob(
-                            { type: accounts ? "backup-accounts" : "backup" },
+                            {
+                              type: koiImages
+                                ? "koi-images"
+                                : accounts
+                                  ? "backup-accounts"
+                                  : "backup",
+                            },
                             (current) => {
                               const counted = countedFiles(current);
                               if (counted) {
                                 setBackupProgress(counted.percent);
-                                stageLabel = `Tahap 1/3: mengumpulkan ${accounts ? "foto dan logo akun" : "file media"} ${counted.done} dari ${counted.total} MB${counted.filesTotal ? `, ${counted.filesDone} dari ${counted.filesTotal} file` : ""} (${counted.percent}%)`;
+                                stageLabel = `Tahap 1/3: mengumpulkan ${koiImages ? "gambar ikan" : accounts ? "foto dan logo akun" : "file media"} ${counted.done} dari ${counted.total} MB${counted.filesTotal ? `, ${counted.filesDone} dari ${counted.filesTotal} file` : ""} (${counted.percent}%)`;
                               } else if (current.progress >= 95) {
                                 setBackupProgress(null);
                                 stageLabel = "Tahap 2/3: menyusun file ZIP...";
@@ -2694,13 +2712,15 @@
                           downloadBlob(
                             blob,
                             job.result?.file ||
-                              (accounts
-                                ? "nishikigoi-backup-akun.zip"
-                                : "nishikigoi-backup.zip"),
+                              (koiImages
+                                ? "gambar-data-ikan.zip"
+                                : accounts
+                                  ? "nishikigoi-backup-akun.zip"
+                                  : "nishikigoi-backup.zip"),
                           );
                           card.finish();
                           showBackupMessage(
-                            `${accounts ? `Backup akun berhasil dibuat dan diunduh: ${numberLabel(job.result?.accounts)} akun, ${numberLabel(job.result?.settings)} setingan dan tema (${megabytesLabel(blob.size)} MB).` : `Backup lengkap berhasil dibuat dan diunduh (${megabytesLabel(blob.size)} MB).`} (${elapsedLabel()})`,
+                            `${koiImages ? `Semua gambar data ikan berhasil diunduh: ${numberLabel(job.result?.photos)} foto dari ${numberLabel(job.result?.fish)} ikan (${megabytesLabel(blob.size)} MB)${Number(job.result?.skipped) ? `, ${numberLabel(job.result?.skipped)} foto dilewati karena berkasnya tidak ditemukan` : ""}.` : accounts ? `Backup akun berhasil dibuat dan diunduh: ${numberLabel(job.result?.accounts)} akun, ${numberLabel(job.result?.settings)} setingan dan tema (${megabytesLabel(blob.size)} MB).` : `Backup lengkap berhasil dibuat dan diunduh (${megabytesLabel(blob.size)} MB).`} (${elapsedLabel()})`,
                             "success",
                           );
                         } catch (error) {
@@ -3624,6 +3644,10 @@
 
                         if (action === "download-account-backup") {
                           await downloadSystemBackup(button, "accounts");
+                        }
+
+                        if (action === "download-koi-images") {
+                          await downloadSystemBackup(button, "koi-images");
                         }
 
                         if (action === "pick-system-restore") {

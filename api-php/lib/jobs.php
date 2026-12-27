@@ -17,6 +17,7 @@ const JOB_TYPES = [
     'backup' => 'Backup data',
     'restore' => 'Restore backup sistem',
     'backup-accounts' => 'Backup akun dan setingan',
+    'koi-images' => 'Unduh semua gambar data ikan',
     'restore-accounts' => 'Restore akun dan setingan',
     'cleanup' => 'Bersihkan file tidak terpakai',
     'storage-migrate' => 'Pindahkan media ke penyimpanan S3',
@@ -167,6 +168,16 @@ function job_run(int $id): void {
                     @unlink($tmpZip);
                 }
                 job_finish($id, 'completed', "Backup akun selesai ($accountCount akun, $settingCount setingan dan tema).", ['file' => $filename, 'stored' => basename($target), 'size_bytes' => filesize($target), 'accounts' => $accountCount, 'settings' => $settingCount]);
+                break;
+
+            case 'koi-images':
+                [$tmpZip, $filename, $fishCount, $photoCount, $skippedCount] = maintenance_build_koi_images_zip($emit);
+                $target = jobs_dir() . '/koi-images-' . $id . '.zip';
+                if (!@rename($tmpZip, $target)) {
+                    copy($tmpZip, $target);
+                    @unlink($tmpZip);
+                }
+                job_finish($id, 'completed', "Gambar ikan selesai ($photoCount foto dari $fishCount ikan" . ($skippedCount > 0 ? ", $skippedCount dilewati" : '') . ').', ['file' => $filename, 'stored' => basename($target), 'size_bytes' => filesize($target), 'fish' => $fishCount, 'photos' => $photoCount, 'skipped' => $skippedCount]);
                 break;
 
             case 'restore-accounts':
