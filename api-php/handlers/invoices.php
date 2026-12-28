@@ -111,10 +111,20 @@ function invoice_discount_from_text(string $text, float $subtotal): ?array {
             $left -= $left * $percent / 100;
             $parts[] = str_replace('.', ',', rtrim(rtrim(number_format($percent, 1, ',', ''), '0'), ',')) . '%';
         } elseif (preg_match('/^[\d.,]+$/', $token)) {
-            $digits = preg_replace('/\D/', '', $token);
-            if ($digits === '') return null;
-            $left -= (float)$digits;
-            $parts[] = number_format((float)$digits, 0, ',', '.');
+            // Nominal rupiah: dots are thousand separators in "50.000"/"1.234.567", but a single dot/comma
+            // followed by decimals is a decimal point ("50000.00", "10,5") — stripping every non-digit
+            // would turn those into values 100x too large.
+            if (preg_match('/^\d{1,3}(\.\d{3})+(,\d+)?$/', $token)) {
+                $amountText = str_replace('.', '', $token);
+                $amountText = str_replace(',', '.', $amountText);
+            } elseif (preg_match('/^\d+[.,]\d+$/', $token)) {
+                $amountText = str_replace(',', '.', $token);
+            } else {
+                $amountText = preg_replace('/\D/', '', $token);
+            }
+            if ($amountText === '' || $amountText === null) return null;
+            $left -= (float)$amountText;
+            $parts[] = number_format((float)$amountText, 0, ',', '.');
         } else {
             return null;
         }
@@ -142,7 +152,8 @@ function invoice_next_number(string $date): string {
     // INV-YYMM-001; a date known only by its year (2025-00-00) keeps the month position as 00: INV-2500-001
     [$year, $month] = koi_date_parts($date);
     $prefix = 'INV-' . substr((string)$year, -2) . str_pad((string)$month, 2, '0', STR_PAD_LEFT) . '-';
-    $last = query_one('SELECT invoice_no FROM invoices WHERE invoice_no LIKE ? ORDER BY invoice_no DESC LIMIT 1', [$prefix . '%']);
+    // Numeric suffix order: lexicographic ORDER BY would pick ...-999 over ...-1000 and repeat 1000 forever.
+    $last = query_one('SELECT invoice_no FROM invoices WHERE invoice_no LIKE ? ORDER BY CAST(SUBSTRING(invoice_no, ?) AS UNSIGNED) DESC LIMIT 1', [$prefix . '%', strlen($prefix) + 1]);
     $number = $last ? ((int)substr((string)$last['invoice_no'], strlen($prefix)) + 1) : 1;
     return $prefix . str_pad((string)$number, 3, '0', STR_PAD_LEFT);
 }
@@ -212,6 +223,9 @@ function invoice_fields(array $body, bool $partial, ?array $existing): array {
     if ($textGiven) {
         $text = trim((string)blank_to_null($body['discount_text']));
         $fields['discount_text'] = $text === '' ? null : $text;
+        // Clearing the discount text without giving a new discount amount clears the discount itself,
+        // instead of silently keeping the previously stored amount for the total below.
+        if ($text === '' && !$discountGiven) $fields['discount'] = 0;
     } elseif ($discountGiven) {
         $fields['discount_text'] = null;
     }

@@ -608,18 +608,20 @@ function koi_join_ponds(string $sql): string {
     return strpos($sql, 'ponds.') !== false ? ' LEFT JOIN ponds ON ponds.id = koi.pond_id' : '';
 }
 
-// Walks the fish of a scope that pass $where, in (created_at, id) order, a chunk at a time (keyset: no OFFSET, constant
-// memory). $each($row) returns false to stop.
+// Walks the fish of a scope that pass $where, in (seq, id) order — the list order — a chunk at a time
+// (keyset: no OFFSET, constant memory). The cursor must key on the same columns as the ORDER BY:
+// keying on (created_at, id) while ordering by seq skips/duplicates rows once chunks span a seq
+// reorder. $each($row) returns false to stop.
 function koi_scan(string $scope, string $where, array $params, bool $desc, string $columns, callable $each, int $chunk = 1000): void {
     $cmp = $desc ? '<' : '>';
     $dir = $desc ? 'DESC' : 'ASC';
     $cursor = null;
     while (true) {
-        $sql = "SELECT $columns FROM koi LEFT JOIN ponds ON ponds.id = koi.pond_id WHERE " . koi_scope_where($scope) . ($where !== '' ? " AND ($where)" : '');
+        $sql = "SELECT $columns, koi.seq AS _koi_scan_seq FROM koi LEFT JOIN ponds ON ponds.id = koi.pond_id WHERE " . koi_scope_where($scope) . ($where !== '' ? " AND ($where)" : '');
         $bind = $params;
         if ($cursor !== null) {
-            // (created_at, id) past the cursor, written out so MySQL starts the index range at the cursor
-            $sql .= " AND (koi.created_at $cmp ? OR (koi.created_at = ? AND koi.id $cmp ?))";
+            // (seq, id) past the cursor, written out so MySQL can start the index range at the cursor (idx_koi_scope_seq)
+            $sql .= " AND (koi.seq $cmp ? OR (koi.seq = ? AND koi.id $cmp ?))";
             array_push($bind, $cursor[0], $cursor[0], $cursor[1]);
         }
         $rows = query_read($sql . " ORDER BY koi.seq $dir, koi.id $dir LIMIT $chunk", $bind);
@@ -628,7 +630,7 @@ function koi_scan(string $scope, string $where, array $params, bool $desc, strin
         }
         if (count($rows) < $chunk) return;
         $last = end($rows);
-        $cursor = [$last['created_at'], (int)$last['id']];
+        $cursor = [(int)$last['_koi_scan_seq'], (int)$last['id']];
     }
 }
 

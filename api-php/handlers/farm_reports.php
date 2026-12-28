@@ -160,6 +160,9 @@ $farmReportUpdateHandler = function (array $m) {
                 $params[] = report_number($body[$col], $col === 'qty' ? 'Jumlah' : ($col === 'average_length_cm' ? 'Rata-rata ukuran' : 'Rata-rata berat'));
             } elseif (in_array($col, $numericCols, true)) {
                 $params[] = blank_to_null($body[$col]);
+            } elseif ($col === 'report_date') {
+                // Store the cleaned date, not the raw input (partial dates like "2026 - [09] September - 21").
+                $params[] = koi_clean_partial_date($body[$col], 'Tanggal laporan') ?? '';
             } else {
                 $params[] = $body[$col];
             }

@@ -188,7 +188,7 @@ route('GET', '/suggestions', function () {
     foreach ($sources as $key => $columns) {
         $counts = [];
         foreach ($columns as [$table, $column]) {
-            foreach (query("SELECT TRIM($column) AS v, COUNT(*) AS n FROM $table WHERE $column IS NOT NULL AND TRIM($column) <> '' GROUP BY TRIM($column) LIMIT 400") as $row) {
+            foreach (query("SELECT TRIM($column) AS v, COUNT(*) AS n FROM $table WHERE $column IS NOT NULL AND TRIM($column) <> '' GROUP BY TRIM($column) ORDER BY n DESC LIMIT 400") as $row) {
                 // A Panen report keeps several ponds in one field, separated by commas ("Mudpond 03, Mudpond 02"):
                 // each place is offered on its own.
                 $parts = $key === 'location' ? explode(',', (string)$row['v']) : [(string)$row['v']];

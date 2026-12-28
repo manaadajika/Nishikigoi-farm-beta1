@@ -62,8 +62,9 @@ function job_update(int $id, int $progress, string $message): void {
 }
 
 function job_finish(int $id, string $status, string $message, ?array $result = null): void {
+    // Only a running job can finish: a late/stale reporter must never overwrite a completed result.
     execute(
-        'UPDATE system_jobs SET status = ?, message = ?, progress = 100, result = ?, heartbeat_at = NOW(), finished_at = NOW() WHERE id = ?',
+        "UPDATE system_jobs SET status = ?, message = ?, progress = 100, result = ?, heartbeat_at = NOW(), finished_at = NOW() WHERE id = ? AND status = 'running'",
         [$status, mb_substr($message, 0, 1000), $result === null ? null : json_encode($result, JSON_UNESCAPED_UNICODE), $id]
     );
 }
@@ -76,6 +77,13 @@ function job_get(int $id): ?array {
         $seen = strtotime((string)($row['heartbeat_at'] ?: $row['started_at'])) ?: 0;
         if ($seen > 0 && time() - $seen > JOB_STALE_SECONDS) {
             job_finish($id, 'failed', 'Pekerjaan terhenti di tengah jalan (tidak ada kabar lebih dari ' . intdiv(JOB_STALE_SECONDS, 60) . ' menit).');
+            $row = query_one('SELECT id, type, title, status, message, progress, payload, result, started_at, finished_at, created_at, heartbeat_at FROM system_jobs WHERE id = ?', [$id]);
+        }
+    }
+    if (($row['status'] ?? '') === 'queued') {
+        $created = strtotime((string)($row['created_at'] ?? '')) ?: 0;
+        if ($created > 0 && time() - $created > JOB_STALE_SECONDS) {
+            execute("UPDATE system_jobs SET status = 'failed', message = 'Pekerjaan tidak sempat dimulai.', finished_at = NOW() WHERE id = ? AND status = 'queued'", [$id]);
             $row = query_one('SELECT id, type, title, status, message, progress, payload, result, started_at, finished_at, created_at, heartbeat_at FROM system_jobs WHERE id = ?', [$id]);
         }
     }

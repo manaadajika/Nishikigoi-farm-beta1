@@ -101,6 +101,11 @@ route_pattern('PATCH', '#^/accounts/(\d+)$#', function (array $m) {
         throw $e;
     }
 
+    // Deactivating an account ends its sign-ins at once (the sessions are not left to expire on their own).
+    if (array_key_exists('status', $body) && strcasecmp((string)$body['status'], 'Active') !== 0) {
+        execute("UPDATE account_sessions SET status = 'revoked' WHERE account_id = ? AND status = 'active'", [$m[1]]);
+    }
+
     $account = query_one('SELECT id, username, name, email, phone, role, status, avatar, cover FROM accounts WHERE id = ?', [$m[1]]);
     if (!$account) send_error(404, 'Akun tidak ditemukan');
     $stale = [];
@@ -122,6 +127,7 @@ route_pattern('POST', '#^/accounts/(\d+)/unlock$#', function (array $m) {
 
 route_pattern('DELETE', '#^/accounts/(\d+)$#', function (array $m) {
     require_account();
+    execute("UPDATE account_sessions SET status = 'revoked' WHERE account_id = ? AND status = 'active'", [$m[1]]);
     execute('DELETE FROM accounts WHERE id = ?', [$m[1]]);
     send_json(200, ['ok' => true]);
 });

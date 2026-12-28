@@ -26,15 +26,15 @@ const MAINTENANCE_TABLE_COLUMNS = [
         'id', 'pond_id', 'code', 'name', 'variety', 'farm_name', 'breeder', 'bloodline', 'gender',
         'parent_type', 'image_url', 'birth_date', 'purchase_date', 'purchase_price', 'current_length_cm',
         'current_weight_g', 'status', 'notes', 'sale_price', 'parent_info', 'created_at', 'updated_at',
-        'archived_at', 'archive_location',
+        'archived_at', 'archive_location', 'seq', 'area',
     ],
-    'koi_growth_logs' => ['id', 'koi_id', 'measured_at', 'length_cm', 'weight_g', 'image_url', 'notes', 'sort_order', 'created_at'],
+    'koi_growth_logs' => ['id', 'koi_id', 'measured_at', 'length_cm', 'weight_g', 'image_url', 'notes', 'sort_order', 'created_at', 'updated_at'],
     'pond_note_history' => ['id', 'pond_id', 'previous_notes', 'new_notes', 'created_at'],
     'pond_kanban' => ['id', 'pond_id', 'title', 'body', 'note_date', 'qty', 'sort_order', 'color', 'images', 'created_by', 'deleted_at', 'deleted_by', 'created_at', 'updated_at'],
     'pond_kanban_qty_log' => ['id', 'kanban_id', 'delta', 'qty_after', 'log_date', 'notes', 'actor', 'created_at'],
     'pond_documentation' => [
         'id', 'pond_id', 'image_url', 'media_type', 'thumbnail_url', 'display_name', 'status', 'notes',
-        'moved_to_gallery_at', 'created_at',
+        'moved_to_gallery_at', 'created_at', 'updated_at',
     ],
     'farm_reports' => [
         'id', 'report_type', 'report_date', 'pond_id', 'koi_id', 'reporter', 'qty', 'average_length_cm',
@@ -42,6 +42,7 @@ const MAINTENANCE_TABLE_COLUMNS = [
         'pond_entries', 'breeding_entries', 'koi_entries', 'reporter_entries', 'dominant_variety',
         'spectrum_sizes', 'spectrum_summary', 'validation_checks', 'media_entries', 'report_title',
         'batch_code', 'created_at', 'activity_data', 'destination_location', 'condition_entries', 'sorting_entries',
+        'updated_at',
     ],
     'breeding_batches' => [
         'id', 'batch_code', 'session_name', 'breeding_date', 'male_koi_id', 'female_koi_id',
@@ -58,7 +59,7 @@ const MAINTENANCE_TABLE_COLUMNS = [
         'id', 'type', 'title', 'message', 'status', 'actor', 'role', 'action', 'target_id', 'target_label',
         'details', 'created_at', 'read_at', 'notification_cleared_at',
     ],
-    'system_jobs' => ['id', 'type', 'title', 'status', 'message', 'progress', 'started_at', 'finished_at', 'created_at'],
+    'system_jobs' => ['id', 'type', 'title', 'status', 'message', 'progress', 'started_at', 'finished_at', 'created_at', 'payload', 'result', 'heartbeat_at'],
     'account_sessions' => [
         'id', 'account_id', 'username', 'name', 'role', 'remember_device', 'ip_address', 'user_agent',
         'status', 'created_at', 'last_seen_at', 'expires_at', 'logged_out_at',
@@ -82,7 +83,7 @@ const MAINTENANCE_TABLE_COLUMNS = [
     ],
     'invoices' => [
         'id', 'invoice_no', 'title', 'client_name', 'client_contact', 'invoice_date', 'due_date', 'status', 'items',
-        'discount', 'total', 'sales_contact', 'bank_account', 'notes', 'payment_proofs', 'media_entries', 'created_by', 'created_at', 'updated_at',
+        'discount', 'discount_percent', 'discount_text', 'total', 'sales_contact', 'bank_account', 'notes', 'payment_proofs', 'media_entries', 'created_by', 'created_at', 'updated_at',
     ],
 ];
 
@@ -136,7 +137,7 @@ function create_system_job(string $type, string $title, string $message, int $pr
 function finish_system_job(int $id, string $status, string $message): void {
     if ($id <= 0) return;
     execute(
-        'UPDATE system_jobs SET status = ?, message = ?, progress = 100, finished_at = CURRENT_TIMESTAMP WHERE id = ?',
+        "UPDATE system_jobs SET status = ?, message = ?, progress = 100, finished_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'running'",
         [$status, mb_substr($message, 0, 1000), $id]
     );
 }
@@ -669,6 +670,8 @@ function maintenance_restore_account_zip_file(string $zipPath, ?callable $emit =
             execute('SET FOREIGN_KEY_CHECKS=0');
             try {
                 execute('DELETE FROM accounts');
+                // Every existing sign-in belonged to the replaced accounts: end them all.
+                execute('DELETE FROM account_sessions');
                 execute('DELETE FROM app_settings WHERE ' . maintenance_account_setting_where());
                 foreach (['accounts' => $accounts, 'app_settings' => $settings] as $table => $rows) {
                     $allowed = MAINTENANCE_TABLE_COLUMNS[$table] ?? [];

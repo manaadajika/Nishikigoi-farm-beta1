@@ -123,7 +123,21 @@ function pond_kanban_apply_plain_notes(int $pondId, string $notes, ?string $date
     if (trim($notes) === trim($current)) return;
     $card = query_one("SELECT id FROM pond_kanban WHERE pond_id = ? AND deleted_at IS NULL AND title = 'Catatan' ORDER BY sort_order, id LIMIT 1", [$pondId]);
     if ($card) {
-        execute('UPDATE pond_kanban SET body = ?, note_date = COALESCE(?, note_date) WHERE id = ?', [$notes, $date, $card['id']]);
+        // The incoming plain notes may be the pond's whole combined text (all cards). Putting that verbatim into this
+        // one card would duplicate the other cards on the next sync, so take their blocks back out first: what
+        // remains (minus this card's own title line) is this card's new body.
+        $body = trim($notes);
+        foreach (query('SELECT title, body FROM pond_kanban WHERE pond_id = ? AND deleted_at IS NULL AND id <> ? ORDER BY sort_order, id', [$pondId, $card['id']]) as $other) {
+            $otherTitle = trim((string)$other['title']);
+            $otherBody = trim((string)$other['body']);
+            if ($otherTitle === '' && $otherBody === '') continue;
+            $block = $otherTitle !== '' && $otherBody !== '' ? $otherTitle . "\n" . $otherBody : ($otherTitle !== '' ? $otherTitle : $otherBody);
+            $at = strpos($body, $block);
+            if ($at !== false) $body = trim(substr($body, 0, $at) . substr($body, $at + strlen($block)));
+        }
+        $body = trim((string)preg_replace("/\n{3,}/", "\n\n", $body));
+        if (str_starts_with($body, "Catatan\n")) $body = trim(substr($body, strlen("Catatan\n")));
+        execute('UPDATE pond_kanban SET body = ?, note_date = COALESCE(?, note_date) WHERE id = ?', [$body, $date, $card['id']]);
     } elseif (trim($notes) !== '') {
         $next = (int)(query_one('SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM pond_kanban WHERE pond_id = ?', [$pondId])['n'] ?? 0);
         execute("INSERT INTO pond_kanban (pond_id, title, body, note_date, sort_order, color, created_by) VALUES (?, 'Catatan', ?, ?, ?, ?, 'Sistem')", [$pondId, $notes, $date, $next, pond_kanban_random_color()]);
@@ -239,9 +253,8 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/qty$#', function (array $m) {
     $body = read_json_body();
     $delta = (int)($body['delta'] ?? 0);
     $setTo = array_key_exists('set', $body) && $body['set'] !== '' && $body['set'] !== null ? (int)$body['set'] : null;
-    if ($setTo !== null) {
-        $delta = $setTo - (int)$card['qty'];
-        if ($delta === 0) send_json(200, ['kanban' => $card, 'pond_qty' => pond_kanban_total_qty((int)$card['pond_id'])]);
+    if ($setTo !== null && $setTo - (int)$card['qty'] === 0) {
+        send_json(200, ['kanban' => $card, 'pond_qty' => pond_kanban_total_qty((int)$card['pond_id'])]);
     }
     if ($delta === 0) send_error(422, 'Isi jumlah yang ditambah atau dikurangi.');
     $date = trim((string)($body['log_date'] ?? '')) ?: date('Y-m-d');
@@ -250,6 +263,13 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/qty$#', function (array $m) {
     $pdo->beginTransaction();
     try {
         $fresh = query_one('SELECT qty FROM pond_kanban WHERE id = ? FOR UPDATE', [$card['id']]);
+        // A "set" qty must be recomputed from the locked row: the delta from the earlier read goes stale
+        // when another request changed the card in between (80 -> set 100 twice must stay 100, not 120).
+        if ($setTo !== null) $delta = $setTo - (int)$fresh['qty'];
+        if ($delta === 0) {
+            $pdo->commit();
+            send_json(200, ['kanban' => query_one('SELECT * FROM pond_kanban WHERE id = ?', [$card['id']]), 'pond_qty' => pond_kanban_total_qty((int)$card['pond_id'])]);
+        }
         $after = (int)$fresh['qty'] + $delta;
         execute('UPDATE pond_kanban SET qty = ? WHERE id = ?', [$after, $card['id']]);
         execute(

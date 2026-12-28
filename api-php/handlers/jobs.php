@@ -43,7 +43,7 @@ route('POST', '/jobs', function () {
     }
 
     // only one of the heavy kinds at a time: a second backup or restore while one is running would fight over the same data
-    $busy = query_one("SELECT id FROM system_jobs WHERE type = ? AND status IN ('queued', 'running') AND (heartbeat_at IS NULL OR heartbeat_at > NOW() - INTERVAL " . JOB_STALE_SECONDS . ' SECOND) ORDER BY id DESC LIMIT 1', [$type]);
+    $busy = query_one("SELECT id FROM system_jobs WHERE type = ? AND status IN ('queued', 'running') AND COALESCE(heartbeat_at, created_at) > NOW() - INTERVAL " . JOB_STALE_SECONDS . ' SECOND ORDER BY id DESC LIMIT 1', [$type]);
     if ($busy) send_json(200, ['id' => (int)$busy['id'], 'already_running' => true]);
 
     $id = job_enqueue($type, $payload);
@@ -69,6 +69,7 @@ route('POST', '/jobs/upload', function () {
 });
 
 route_pattern('GET', '#^/jobs/(\d+)$#', function (array $m) {
+    jobs_require_master();
     $job = job_get((int)$m[1]);
     if (!$job) send_error(404, 'Pekerjaan tidak ditemukan');
     unset($job['payload']);

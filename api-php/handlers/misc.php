@@ -21,6 +21,7 @@ route('GET', '/media-assets', function () {
 });
 
 route('GET', '/jobs', function () {
+    if (role_level(current_session_role()) < 3) send_error(403, 'Hanya Master Admin yang boleh melihat daftar pekerjaan sistem.');
     send_json(200, query(
         'SELECT id, type, title, status, message, progress, started_at, finished_at, created_at
          FROM system_jobs ORDER BY id DESC LIMIT 100'

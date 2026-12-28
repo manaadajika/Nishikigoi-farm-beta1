@@ -39,6 +39,7 @@ CREATE TABLE koi (
   archived_at DATETIME NULL,
   archive_location VARCHAR(255) NULL,
   seq INT UNSIGNED NOT NULL DEFAULT 0,
+  area VARCHAR(255) NULL,
   INDEX idx_koi_archived_at (archived_at),
   INDEX idx_koi_scope_order (archived_at, created_at, id),
   INDEX idx_koi_scope_seq (archived_at, seq),
@@ -56,6 +57,7 @@ CREATE TABLE koi_growth_logs (
   notes TEXT,
   sort_order INT NOT NULL DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (koi_id) REFERENCES koi(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -79,6 +81,7 @@ CREATE TABLE pond_documentation (
   notes TEXT,
   moved_to_gallery_at DATETIME,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (pond_id) REFERENCES ponds(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -113,6 +116,7 @@ CREATE TABLE farm_reports (
   condition_entries TEXT NULL,
   sorting_entries TEXT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (pond_id) REFERENCES ponds(id) ON DELETE SET NULL,
   FOREIGN KEY (koi_id) REFERENCES koi(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -313,6 +317,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   status VARCHAR(20) NOT NULL DEFAULT 'unpaid',
   items MEDIUMTEXT NULL,
   discount DECIMAL(14,2) NOT NULL DEFAULT 0,
+  discount_percent DECIMAL(5,1) NULL,
+  discount_text VARCHAR(120) NULL,
   total DECIMAL(14,2) NOT NULL DEFAULT 0,
   sales_contact TEXT NULL,
   bank_account TEXT NULL,

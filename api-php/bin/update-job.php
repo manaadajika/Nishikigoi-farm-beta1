@@ -124,10 +124,23 @@ if ($job === 'apply') {
         return $num($done) . ' dari ' . $num($total) . ' berkas' . ($bytesTotal > 0 ? ', ' . $mbOf($bytesDone) . ' dari ' . $mbOf($bytesTotal) : '') . ' (' . ($total > 0 ? (int)floor(100 * $done / $total) : 100) . '%)';
     };
     $report(3, 'memasang berkas', 0, $detail(), true);
+    // The chunked checkout below puts the new files in place a few at a time, so a failure halfway would
+    // leave a mix of old and new files (and a dirty tree that blocks every later update). Roll the whole
+    // tree back to HEAD on any failure: abort a partial merge, drop files the update added, reset hard.
+    $rollback = function () use ($present) {
+        update_git(['merge', '--abort'], 15);
+        foreach ($present as $path) {
+            [$exists] = update_git(['cat-file', '-e', 'HEAD:' . $path], 10);
+            $absolute = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path);
+            if ($exists !== 0 && is_file($absolute)) @unlink($absolute);
+        }
+        update_git(['reset', '--hard', '-q', 'HEAD'], 120);
+    };
     $batch = max(8, (int)ceil(count($present) / 40));
     foreach (array_chunk($present, $batch) as $chunk) {
         [$code, $out] = update_git(array_merge(['checkout', '@{u}', '--'], $chunk), 120);
         if ($code !== 0) {
+            $rollback();
             update_write(update_apply_file(), ['state' => 'error', 'started_at' => $started, 'finished_at' => time(), 'message' => 'Pembaruan gagal dipasang: ' . strtok($out, "\n")]);
             exit(1);
         }
@@ -138,6 +151,7 @@ if ($job === 'apply') {
     [$code, $out] = update_git(['merge', '--ff-only', '@{u}'], 120);
     $state = update_read(update_state_file()) ?? [];
     if ($code !== 0) {
+        $rollback();
         update_write(update_apply_file(), ['state' => 'error', 'started_at' => $started, 'finished_at' => time(), 'message' => 'Pembaruan gagal dipasang: ' . strtok($out, "\n")]);
         exit(1);
     }

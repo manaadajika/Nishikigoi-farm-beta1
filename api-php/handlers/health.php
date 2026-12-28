@@ -55,8 +55,9 @@ route('GET', '/health/detail', function () {
     $replica = ['configured' => !empty($config['db_read_host'])];
     if ($replica['configured']) {
         $replica += health_timed(function () {
-            $lag = query_one('SHOW REPLICA STATUS');
-            $lag = $lag ?: query_one('SHOW SLAVE STATUS');
+            // The replica status must be asked from the read connection, not the primary.
+            $lag = query_read('SHOW REPLICA STATUS')[0] ?? null;
+            $lag = $lag ?: (query_read('SHOW SLAVE STATUS')[0] ?? null);
             return ['lag_seconds' => $lag ? ($lag['Seconds_Behind_Source'] ?? $lag['Seconds_Behind_Master'] ?? null) : null];
         });
     }

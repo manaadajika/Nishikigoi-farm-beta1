@@ -50,6 +50,7 @@ function load_request_session(): ?array {
          LEFT JOIN accounts ON accounts.id = account_sessions.account_id
          WHERE account_sessions.id = ?
            AND account_sessions.status = 'active'
+           AND accounts.status = 'Active'
            AND (account_sessions.expires_at IS NULL OR account_sessions.expires_at > NOW())",
         [$sessionId]
     );
