@@ -392,15 +392,33 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/images$#', function (array $m) {
     $body = read_json_body();
     $incoming = array_values(array_filter((array)($body['images'] ?? []), fn($data) => is_string($data) && $data !== ''));
     if (!$incoming) send_error(422, 'Pilih gambar yang dilampirkan.');
-    $list = pond_kanban_images_of($card);
+    $saved = [];
     foreach ($incoming as $data) {
         try {
-            $list[] = save_image_data($data, 'pond-kanban');
+            $saved[] = save_image_data($data, 'pond-kanban');
         } catch (InvalidArgumentException $e) {
             send_error(422, 'Gambar tidak valid', $e->getMessage());
         }
     }
-    execute('UPDATE pond_kanban SET images = ? WHERE id = ?', [json_encode($list, JSON_UNESCAPED_SLASHES), $card['id']]);
+    // Merge into the locked card row so two parallel attaches cannot overwrite each other's list.
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $fresh = query_one('SELECT * FROM pond_kanban WHERE id = ? FOR UPDATE', [$card['id']]);
+        if (!$fresh || $fresh['deleted_at']) {
+            $pdo->rollBack();
+            send_error(409, 'Kanban ini sudah dihapus.');
+        }
+        $list = pond_kanban_images_of($fresh);
+        foreach ($saved as $url) {
+            if (!in_array($url, $list, true)) $list[] = $url;
+        }
+        execute('UPDATE pond_kanban SET images = ? WHERE id = ?', [json_encode($list, JSON_UNESCAPED_SLASHES), $card['id']]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
     send_json(200, query_one('SELECT * FROM pond_kanban WHERE id = ?', [$card['id']]));
 });
 
@@ -410,10 +428,26 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/images/remove$#', function (array $
     $card = pond_kanban_find($m[1]);
     $body = read_json_body();
     $url = trim((string)($body['url'] ?? ''));
-    $list = pond_kanban_images_of($card);
-    $left = array_values(array_filter($list, fn($item) => $item !== $url));
-    if (count($left) === count($list)) send_error(404, 'Gambar tidak ditemukan di kanban ini.');
-    execute('UPDATE pond_kanban SET images = ? WHERE id = ?', [$left ? json_encode($left, JSON_UNESCAPED_SLASHES) : null, $card['id']]);
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $fresh = query_one('SELECT * FROM pond_kanban WHERE id = ? FOR UPDATE', [$card['id']]);
+        if (!$fresh) {
+            $pdo->rollBack();
+            send_error(404, 'Gambar tidak ditemukan di kanban ini.');
+        }
+        $list = pond_kanban_images_of($fresh);
+        $left = array_values(array_filter($list, fn($item) => $item !== $url));
+        if (count($left) === count($list)) {
+            $pdo->rollBack();
+            send_error(404, 'Gambar tidak ditemukan di kanban ini.');
+        }
+        execute('UPDATE pond_kanban SET images = ? WHERE id = ?', [$left ? json_encode($left, JSON_UNESCAPED_SLASHES) : null, $card['id']]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
     $deleted = delete_upload_files_if_unused([$url]);
     $row = query_one('SELECT * FROM pond_kanban WHERE id = ?', [$card['id']]);
     $row['deleted_files'] = $deleted;

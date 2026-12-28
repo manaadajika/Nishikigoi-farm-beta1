@@ -156,7 +156,9 @@ function sell_payload(array $body, bool $partial): array {
 }
 
 route('GET', '/sell', function () {
-    $rows = query(SELL_SELECT . " ORDER BY FIELD(sell_items.status, 'available', 'reserved', 'sold'), sell_items.id DESC");
+    $limit = isset($_GET['limit']) ? max(1, min(5000, (int)$_GET['limit'])) : 0;
+    $offset = isset($_GET['offset']) ? max(0, (int)$_GET['offset']) : 0;
+    $rows = query(SELL_SELECT . " ORDER BY FIELD(sell_items.status, 'available', 'reserved', 'sold'), sell_items.id DESC" . ($limit > 0 ? " LIMIT $limit OFFSET $offset" : ''));
     send_json(200, sell_enrich($rows));
 });
 

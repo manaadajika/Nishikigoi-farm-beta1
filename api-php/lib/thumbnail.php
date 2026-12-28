@@ -16,7 +16,7 @@ function thumbnail_generate(string $rel, int $width): ?string {
     [$path, $isTemp] = $fetched;
     try {
         $info = @getimagesize($path);
-        if (!$info || ($info[0] * $info[1]) > 40000000) return null;
+        if (!$info || ($info[0] * $info[1]) > 16000000) return null;
         $source = @imagecreatefromstring((string)file_get_contents($path));
         if (!$source) return null;
 

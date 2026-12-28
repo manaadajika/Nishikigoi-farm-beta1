@@ -16,6 +16,8 @@ function message_storage_dir(): string {
 }
 
 function message_key(): string {
+    static $cachedKey = null;
+    if ($cachedKey !== null) return $cachedKey;
     if (!extension_loaded('openssl') || !in_array('aes-256-gcm', openssl_get_cipher_methods(), true)) {
         send_error(500, 'Enkripsi pesan tidak tersedia', 'Ekstensi PHP openssl dengan aes-256-gcm dibutuhkan');
     }
@@ -23,14 +25,20 @@ function message_key(): string {
     if (!is_dir($dir)) mkdir($dir, 0775, true);
     $file = $dir . '/.message-key';
     if (!is_file($file)) {
-        file_put_contents($file, base64_encode(random_bytes(32)), LOCK_EX);
-        @chmod($file, 0600);
+        // Exclusive-create: when two requests race to make the key, only one wins and the other
+        // falls through to read the winner's key (never overwriting it with a different one).
+        $handle = @fopen($file, 'x');
+        if ($handle) {
+            fwrite($handle, base64_encode(random_bytes(32)));
+            fclose($handle);
+            @chmod($file, 0600);
+        }
     }
-    $key = base64_decode((string)file_get_contents($file), true);
+    $key = base64_decode(trim((string)file_get_contents($file)), true);
     if ($key === false || strlen($key) !== 32) {
         send_error(500, 'Kunci enkripsi pesan rusak', 'Periksa berkas .message-key di folder storage');
     }
-    return $key;
+    return $cachedKey = $key;
 }
 
 function message_encrypt(string $plain): string {

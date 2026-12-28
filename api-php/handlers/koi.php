@@ -53,6 +53,9 @@ route('GET', '/koi', function () {
         $where = 'WHERE koi.archived_at IS NOT NULL';
         $order = 'koi.archived_at DESC, koi.id DESC';
     }
+    // Optional paging (?limit=&offset=); without them the full list is returned as before.
+    $limit = isset($_GET['limit']) ? max(1, min(5000, (int)$_GET['limit'])) : 0;
+    $offset = isset($_GET['offset']) ? max(0, (int)$_GET['offset']) : 0;
     $rows = query(
         "SELECT koi.*, ponds.name AS pond_name, COALESCE(NULLIF(ponds.location, ''), NULLIF(koi.area, '')) AS pond_location,
                 (SELECT growth_logs.length_cm FROM koi_growth_logs growth_logs
@@ -60,7 +63,7 @@ route('GET', '/koi', function () {
                  ORDER BY growth_logs.measured_at DESC, growth_logs.id DESC LIMIT 1) AS latest_length_cm
          FROM koi LEFT JOIN ponds ON ponds.id = koi.pond_id
          $where
-         ORDER BY $order"
+         ORDER BY $order" . ($limit > 0 ? " LIMIT $limit OFFSET $offset" : '')
     );
     // every row carries its stored `seq` ("nomor urut", position in the list, movable) already
     send_json(200, $rows);
@@ -332,6 +335,7 @@ route('POST', '/koi', function () {
     $existingCodes = [];
 
     $created = [];
+    $createdIds = [];
     db()->beginTransaction();
     try {
         foreach ($items as $item) {
@@ -369,13 +373,16 @@ route('POST', '/koi', function () {
                 throw $e;
             }
             $createdId = (int)db()->lastInsertId();
+            $createdIds[] = $createdId;
             koi_append_seq($createdId);
-            koi_facets_cache_clear();
             koi_ensure_initial_history($createdId);
-            koi_sync_session_links(db(), [$createdId]);
             $created[] = query_one('SELECT * FROM koi WHERE id = ?', [$createdId]);
         }
+        // Session-link syncing and facet clearing once for the whole batch (they used to run per fish,
+        // each reloading every breeding session).
+        if ($createdIds) koi_sync_session_links(db(), $createdIds);
         db()->commit();
+        if ($createdIds) koi_facets_cache_clear();
     } catch (Throwable $e) {
         if (db()->inTransaction()) db()->rollBack();
         throw $e;
@@ -694,13 +701,21 @@ route_pattern('PATCH', '#^/koi/(\d+)/photo-history/(\d+)$#', function (array $m)
     if ($raw !== null && $raw !== '' && !is_numeric($raw)) send_error(422, 'Ukuran progress tidak valid');
     $lengthCm = ($raw !== null && $raw !== '') ? (float)$raw : null;
 
-    execute('UPDATE koi_growth_logs SET length_cm = ? WHERE koi_id = ? AND id = ?', [$lengthCm, $koiId, $historyId]);
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $koi = query_one('SELECT image_url FROM koi WHERE id = ? FOR UPDATE', [$koiId]);
+        execute('UPDATE koi_growth_logs SET length_cm = ? WHERE koi_id = ? AND id = ?', [$lengthCm, $koiId, $historyId]);
 
-    // Size of the main photo is also the fish's current size.
-    $koi = query_one('SELECT image_url FROM koi WHERE id = ? LIMIT 1', [$koiId]);
-    $history = query_one('SELECT image_url, length_cm FROM koi_growth_logs WHERE koi_id = ? AND id = ? LIMIT 1', [$koiId, $historyId]);
-    if (!empty($history['image_url']) && ($koi['image_url'] ?? null) === $history['image_url']) {
-        execute('UPDATE koi SET current_length_cm = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [$history['length_cm'], $koiId]);
+        // Size of the main photo is also the fish's current size.
+        $history = query_one('SELECT image_url, length_cm FROM koi_growth_logs WHERE koi_id = ? AND id = ? LIMIT 1', [$koiId, $historyId]);
+        if (!empty($history['image_url']) && ($koi['image_url'] ?? null) === $history['image_url']) {
+            execute('UPDATE koi SET current_length_cm = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [$history['length_cm'], $koiId]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
     }
 
     send_json(200, ['ok' => true]);
@@ -710,29 +725,38 @@ route_pattern('DELETE', '#^/koi/(\d+)/photo-history/(\d+)$#', function (array $m
     require_account();
     $koiId = (int)$m[1];
     $historyId = (int)$m[2];
-    $deleted = query_one('SELECT image_url FROM koi_growth_logs WHERE koi_id = ? AND id = ? LIMIT 1', [$koiId, $historyId]);
-    // the first photo of a fish must not disappear by accident: at least one progress photo always stays
-    $remaining = query_one('SELECT COUNT(*) AS n FROM koi_growth_logs WHERE koi_id = ? AND image_url IS NOT NULL', [$koiId]);
-    if (!empty($deleted['image_url']) && (int)($remaining['n'] ?? 0) <= 1) {
-        send_error(409, 'Foto progress terakhir tidak bisa dihapus. Tambahkan foto progress lain dulu, atau ganti foto utama.');
-    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $koi = query_one('SELECT image_url FROM koi WHERE id = ? FOR UPDATE', [$koiId]);
+        $deleted = query_one('SELECT image_url FROM koi_growth_logs WHERE koi_id = ? AND id = ? LIMIT 1', [$koiId, $historyId]);
+        // the first photo of a fish must not disappear by accident: at least one progress photo always stays
+        $remaining = query_one('SELECT COUNT(*) AS n FROM koi_growth_logs WHERE koi_id = ? AND image_url IS NOT NULL', [$koiId]);
+        if (!empty($deleted['image_url']) && (int)($remaining['n'] ?? 0) <= 1) {
+            $pdo->rollBack();
+            send_error(409, 'Foto progress terakhir tidak bisa dihapus. Tambahkan foto progress lain dulu, atau ganti foto utama.');
+        }
 
-    execute('DELETE FROM koi_growth_logs WHERE koi_id = ? AND id = ?', [$koiId, $historyId]);
+        execute('DELETE FROM koi_growth_logs WHERE koi_id = ? AND id = ?', [$koiId, $historyId]);
 
-    // Deleting the main photo: the newest remaining history photo becomes the main photo.
-    $koi = query_one('SELECT image_url FROM koi WHERE id = ? LIMIT 1', [$koiId]);
-    if (!empty($deleted['image_url']) && ($koi['image_url'] ?? null) === $deleted['image_url']) {
-        $latest = query_one(
-            'SELECT image_url, length_cm FROM koi_growth_logs
-             WHERE koi_id = ? AND image_url IS NOT NULL
-             ORDER BY sort_order DESC, measured_at DESC, created_at DESC, id DESC
-             LIMIT 1',
-            [$koiId]
-        );
-        execute(
-            'UPDATE koi SET image_url = ?, current_length_cm = COALESCE(?, current_length_cm), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-            [$latest['image_url'] ?? null, $latest['length_cm'] ?? null, $koiId]
-        );
+        // Deleting the main photo: the newest remaining history photo becomes the main photo.
+        if (!empty($deleted['image_url']) && ($koi['image_url'] ?? null) === $deleted['image_url']) {
+            $latest = query_one(
+                'SELECT image_url, length_cm FROM koi_growth_logs
+                 WHERE koi_id = ? AND image_url IS NOT NULL
+                 ORDER BY sort_order DESC, measured_at DESC, created_at DESC, id DESC
+                 LIMIT 1',
+                [$koiId]
+            );
+            execute(
+                'UPDATE koi SET image_url = ?, current_length_cm = COALESCE(?, current_length_cm), updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+                [$latest['image_url'] ?? null, $latest['length_cm'] ?? null, $koiId]
+            );
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
     }
 
     $deletedFiles = delete_upload_files_if_unused([$deleted['image_url'] ?? null]);
@@ -759,6 +783,13 @@ route_pattern('POST', '#^/koi/(\d+)/photo-history/(\d+)/move$#', function (array
     $existingCodes = [];
     db()->beginTransaction();
     try {
+        // Re-read the photo under lock: it may have been moved or deleted since the check above.
+        $lockedHistory = query_one('SELECT * FROM koi_growth_logs WHERE koi_id = ? AND id = ? FOR UPDATE', [$sourceKoiId, $historyId]);
+        if (!$lockedHistory) {
+            db()->rollBack();
+            send_error(404, 'Foto progress tidak ditemukan');
+        }
+        $history = $lockedHistory;
         if ($targetKoiId <= 0) {
             $newCode = create_koi_code('', $existingCodes);
             execute(
@@ -769,7 +800,7 @@ route_pattern('POST', '#^/koi/(\d+)/photo-history/(\d+)/move$#', function (array
             $targetKoiId = (int)db()->lastInsertId();
             $createdNew = true;
         } else {
-            $targetKoi = query_one('SELECT id, image_url, current_length_cm, current_weight_g FROM koi WHERE id = ? LIMIT 1', [$targetKoiId]);
+            $targetKoi = query_one('SELECT id, image_url, current_length_cm, current_weight_g FROM koi WHERE id = ? FOR UPDATE', [$targetKoiId]);
             if (!$targetKoi) {
                 db()->rollBack();
                 send_error(404, 'Ikan tujuan tidak ditemukan');
@@ -792,7 +823,7 @@ route_pattern('POST', '#^/koi/(\d+)/photo-history/(\d+)/move$#', function (array
         }
 
         // Update source fish main photo if the moved photo was its main photo.
-        $sourceKoi = query_one('SELECT image_url FROM koi WHERE id = ? LIMIT 1', [$sourceKoiId]);
+        $sourceKoi = query_one('SELECT image_url FROM koi WHERE id = ? FOR UPDATE', [$sourceKoiId]);
         if (!empty($history['image_url']) && ($sourceKoi['image_url'] ?? null) === $history['image_url']) {
             $latest = query_one(
                 'SELECT image_url, length_cm, weight_g FROM koi_growth_logs

@@ -70,7 +70,7 @@ function sync_source_gallery(string $sourceType, int $sourceId, bool $show, arra
     return $galleryId;
 }
 
-function get_gallery_collections(): array {
+function get_gallery_collections(int $limit = 0, int $offset = 0): array {
     // Archived collections are included (archived_at set); the page shows them under "Arsip".
     $collections = query(
         "SELECT gallery_collections.*, ponds.name AS pond_name,
@@ -86,9 +86,11 @@ function get_gallery_collections(): array {
          LEFT JOIN ponds AS source_ponds ON gallery_collections.source_type = 'pond' AND source_ponds.id = gallery_collections.source_id
          LEFT JOIN invoices AS source_invoices ON gallery_collections.source_type = 'invoice' AND source_invoices.id = gallery_collections.source_id
          LEFT JOIN sell_items AS source_sell ON gallery_collections.source_type = 'sell' AND source_sell.id = gallery_collections.source_id
-         ORDER BY gallery_collections.gallery_date DESC, gallery_collections.created_at DESC"
+         ORDER BY gallery_collections.gallery_date DESC, gallery_collections.created_at DESC" . ($limit > 0 ? " LIMIT $limit OFFSET $offset" : '')
     );
-    $images = query('SELECT * FROM gallery_images ORDER BY sort_order ASC, id ASC');
+    $images = $collections
+        ? query('SELECT * FROM gallery_images WHERE gallery_id IN (' . implode(',', array_map('intval', array_column($collections, 'id'))) . ') ORDER BY sort_order ASC, id ASC')
+        : [];
     $byCollection = [];
     foreach ($images as $img) $byCollection[(int)$img['gallery_id']][] = $img;
 
@@ -113,7 +115,9 @@ function backfill_gallery_sources_once(): void {
 
 route('GET', '/gallery', function () {
     backfill_gallery_sources_once();
-    send_json(200, get_gallery_collections());
+    $limit = isset($_GET['limit']) ? max(1, min(5000, (int)$_GET['limit'])) : 0;
+    $offset = isset($_GET['offset']) ? max(0, (int)$_GET['offset']) : 0;
+    send_json(200, get_gallery_collections($limit, $offset));
 });
 
 route('GET', '/gallery-sources', function () {

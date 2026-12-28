@@ -139,6 +139,8 @@ function breeding_promote_existing_parents(): void {
 route('GET', '/breeding', function () {
     breeding_promote_existing_parents();
     breeding_auto_reset_year();
+    $limit = isset($_GET['limit']) ? max(1, min(5000, (int)$_GET['limit'])) : 0;
+    $offset = isset($_GET['offset']) ? max(0, (int)$_GET['offset']) : 0;
     send_json(200, breeding_attach_parent_koi(query(
         'SELECT breeding_batches.*,
                 male.code AS male_koi_code, male.name AS male_koi_name, male.image_url AS male_koi_image_url,
@@ -151,7 +153,7 @@ route('GET', '/breeding', function () {
          LEFT JOIN koi AS male ON male.id = breeding_batches.male_koi_id
          LEFT JOIN koi AS female ON female.id = breeding_batches.female_koi_id
          LEFT JOIN ponds ON ponds.id = breeding_batches.pond_id
-         ORDER BY breeding_batches.breeding_date DESC, breeding_batches.created_at DESC'
+         ORDER BY breeding_batches.breeding_date DESC, breeding_batches.created_at DESC' . ($limit > 0 ? " LIMIT $limit OFFSET $offset" : '')
     )));
 });
 

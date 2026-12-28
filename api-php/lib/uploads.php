@@ -26,10 +26,19 @@ function referenced_upload_urls(): array {
         'gallery_collections', 'gallery_images', 'form_drafts', 'sell_items', 'invoices', 'inventory_items', 'inventory_movements', 'post_images'];
     $used = [];
     foreach ($tables as $table) {
-        foreach (query("SELECT * FROM `$table`") as $row) {
+        // Only text-like columns can hold an upload URL, and rows are streamed one at a time:
+        // selecting every column of every row (including MEDIUMTEXT payloads) held whole tables in memory.
+        $textColumns = [];
+        foreach (query("SHOW COLUMNS FROM `$table`") as $column) {
+            if (preg_match('/varchar|char|text|enum|json/i', (string)$column['Type'])) $textColumns[] = '`' . str_replace('`', '', (string)$column['Field']) . '`';
+        }
+        if (!$textColumns) continue;
+        $stmt = db()->prepare('SELECT ' . implode(', ', $textColumns) . " FROM `$table`");
+        $stmt->execute();
+        while ($row = $stmt->fetch()) {
             // JSON columns are stored with escaped slashes (\/api\/uploads\/...); a URL never holds a backslash,
             // so drop them before matching or those photos would look unused
-            $text = str_replace('\\', '', (string)json_encode($row, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            $text = str_replace('\\', '', implode(' ', array_map(fn($value) => (string)($value ?? ''), $row)));
             if (preg_match_all('#/api/uploads/[A-Za-z0-9._/-]+#', $text, $m)) {
                 foreach ($m[0] as $url) $used[$url] = true;
             }
@@ -237,6 +246,10 @@ function save_video_data(string $dataUrl, string $prefix): string {
         throw new InvalidArgumentException('Format video harus mp4 atau webm');
     }
     $extensions = ['video/mp4' => 'mp4', 'video/webm' => 'webm'];
+    // Reject by the encoded length first, so an oversized video is refused before a second full copy is decoded.
+    if (strlen($m[3]) > intdiv(100 * 1024 * 1024, 3) * 4 + 16) {
+        throw new InvalidArgumentException('Ukuran video maksimal 100 MB');
+    }
     $buffer = base64_decode($m[3]);
     if ($buffer === false) {
         throw new InvalidArgumentException('Format video harus mp4 atau webm');

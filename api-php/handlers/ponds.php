@@ -19,16 +19,18 @@ function sync_pond_gallery(int $pondId): void {
 route('GET', '/ponds', function () {
     pond_kanban_undo_adoption_once();
     pond_kanban_adopt_all_once();
+    $limit = isset($_GET['limit']) ? max(1, min(5000, (int)$_GET['limit'])) : 0;
+    $offset = isset($_GET['offset']) ? max(0, (int)$_GET['offset']) : 0;
     $ponds = query(
         'SELECT ponds.*, COUNT(koi.id) AS koi_count
          FROM ponds LEFT JOIN koi ON koi.pond_id = ponds.id AND koi.archived_at IS NULL
-         GROUP BY ponds.id ORDER BY ponds.name'
+         GROUP BY ponds.id ORDER BY ponds.name' . ($limit > 0 ? " LIMIT $limit OFFSET $offset" : '')
     );
-    $fish = query(
+    $fish = $ponds ? query(
         'SELECT id, pond_id, code, name, variety, bloodline, farm_name, breeder, gender, parent_type,
                 image_url, current_length_cm, current_weight_g, status, notes
-         FROM koi WHERE pond_id IS NOT NULL AND archived_at IS NULL ORDER BY created_at DESC'
-    );
+         FROM koi WHERE pond_id IS NOT NULL AND archived_at IS NULL AND pond_id IN (' . implode(',', array_map('intval', array_column($ponds, 'id'))) . ') ORDER BY created_at DESC'
+    ) : [];
     $byPond = [];
     foreach ($fish as $item) $byPond[(int)$item['pond_id']][] = $item;
 

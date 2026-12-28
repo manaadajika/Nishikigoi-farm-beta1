@@ -61,8 +61,16 @@ function send_stored_file(string $rel, string $mime, string $cache): void {
             exit;
         }
         header('Content-Type: ' . ($mime !== '' ? $mime : (mime_content_type($path) ?: 'application/octet-stream')));
-        header('Content-Length: ' . filesize($path));
-        readfile($path);
+        $rangeHeader = trim((string)($_SERVER['HTTP_RANGE'] ?? ''));
+        $range = preg_match('/^bytes=\d+-\d*$/', $rangeHeader) ? $rangeHeader : null;
+        $result = storage_stream_to_output($rel, $range, function ($chunk) {
+            echo $chunk;
+            if (ob_get_level() > 0) ob_flush();
+            flush();
+        });
+        if ($result === null) send_error(404, 'File tidak ditemukan');
+        http_response_code($result[0]);
+        foreach ($result[1] as $name => $value) header($name . ': ' . $value);
         exit;
     }
     $public = storage_public_url($rel);
@@ -80,11 +88,17 @@ function send_stored_file(string $rel, string $mime, string $cache): void {
         http_response_code(304);
         exit;
     }
-    $bytes = storage_get($rel);
-    if ($bytes === null) send_error(404, 'File tidak ditemukan');
     header('Content-Type: ' . ($mime !== '' ? $mime : storage_mime_for($rel)));
-    header('Content-Length: ' . strlen($bytes));
-    echo $bytes;
+    $rangeHeader = trim((string)($_SERVER['HTTP_RANGE'] ?? ''));
+    $range = preg_match('/^bytes=\d+-\d*$/', $rangeHeader) ? $rangeHeader : null;
+    $result = storage_stream_to_output($rel, $range, function ($chunk) {
+        echo $chunk;
+        if (ob_get_level() > 0) ob_flush();
+        flush();
+    });
+    if ($result === null) send_error(404, 'File tidak ditemukan');
+    http_response_code($result[0]);
+    foreach ($result[1] as $name => $value) header($name . ': ' . $value);
     exit;
 }
 

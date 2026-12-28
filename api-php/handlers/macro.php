@@ -200,6 +200,22 @@ route_pattern('POST', '#^/macro/batches/(\d+)/undo$#', function (array $m) {
     $pdo = db();
     $pdo->beginTransaction();
     try {
+        // Lock the batch row first: two undo requests for the same batch must not both pass the undone check.
+        $lockedBatch = query_one('SELECT * FROM koi_macro_batches WHERE id = ? FOR UPDATE', [$m[1]]);
+        if (!$lockedBatch || $lockedBatch['entity'] === 'koi') {
+            $pdo->rollBack();
+            send_error(404, 'Edit masal tidak ditemukan.');
+        }
+        if ($lockedBatch['undone_at']) {
+            $pdo->rollBack();
+            send_error(409, 'Edit masal ini sudah dibatalkan.');
+        }
+        $batch = $lockedBatch;
+        $changes = json_decode((string)$batch['changes'], true);
+        if (!is_array($changes)) {
+            $pdo->rollBack();
+            send_error(500, 'Catatan edit masal rusak.');
+        }
         $restored = 0;
         $skipped = 0;
         $pondsToSync = [];
@@ -230,7 +246,7 @@ route_pattern('POST', '#^/macro/batches/(\d+)/undo$#', function (array $m) {
             }
         }
         foreach (array_keys($pondsToSync) as $pondId) pond_kanban_sync_notes($pondId);
-        execute('UPDATE koi_macro_batches SET undone_at = NOW() WHERE id = ?', [$m[1]]);
+        execute('UPDATE koi_macro_batches SET undone_at = NOW() WHERE id = ? AND undone_at IS NULL', [$m[1]]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();

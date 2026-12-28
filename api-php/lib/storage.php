@@ -111,7 +111,10 @@ function s3_sign(string $method, string $host, string $canonicalUri, array $quer
 }
 
 // One request to the bucket. $body: string, or ['file' => path] to send a file without loading it. Returns [status, body, headers].
-function s3_request(string $method, string $key, array $query = [], $body = '', array $extra = []): array {
+// With $writeBody the response is streamed to that callback instead of being held in memory (body then '').
+// The cURL handle is reused between requests on this worker (reset before each use) instead of a fresh
+// connection per S3 round-trip.
+function s3_request(string $method, string $key, array $query = [], $body = '', array $extra = [], ?callable $writeBody = null): array {
     $cfg = storage_config();
     if ($cfg['endpoint'] === '' || $cfg['bucket'] === '' || $cfg['key'] === '' || $cfg['secret'] === '') {
         throw new RuntimeException('Penyimpanan S3 belum diatur lengkap di config.local.php');
@@ -136,12 +139,18 @@ function s3_request(string $method, string $key, array $query = [], $body = '', 
     $sendHeaders[] = 'Expect:';   // do not wait for a "100 Continue" before sending the body (some servers never send it: 1 s lost per upload)
 
     $responseHeaders = [];
-    $ch = curl_init($url);
+    static $ch = null;
+    if ($ch === null) {
+        $ch = curl_init();
+    } else {
+        curl_reset($ch);
+    }
     curl_setopt_array($ch, [
+        CURLOPT_URL => $url,
         CURLOPT_CUSTOMREQUEST => $method,
         CURLOPT_HTTPHEADER => $sendHeaders,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 600,
+        CURLOPT_RETURNTRANSFER => $writeBody === null,
+        CURLOPT_TIMEOUT => 180,
         CURLOPT_CONNECTTIMEOUT => 15,
         CURLOPT_HEADERFUNCTION => function ($ch, $line) use (&$responseHeaders) {
             $pos = strpos($line, ':');
@@ -149,6 +158,12 @@ function s3_request(string $method, string $key, array $query = [], $body = '', 
             return strlen($line);
         },
     ]);
+    if ($writeBody !== null) {
+        curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $data) use ($writeBody) {
+            $writeBody($data);
+            return strlen($data);
+        });
+    }
     if ($method === 'HEAD') curl_setopt($ch, CURLOPT_NOBODY, true);
     $handle = null;
     if ($isFile) {
@@ -160,7 +175,6 @@ function s3_request(string $method, string $key, array $query = [], $body = '', 
     $response = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $error = curl_error($ch);
-    curl_close($ch);
     if ($handle) fclose($handle);
     if ($response === false) throw new RuntimeException('Penyimpanan S3 tidak terjangkau: ' . $error);
     return [$status, (string)$response, $responseHeaders];
@@ -210,6 +224,48 @@ function storage_get(string $rel): ?string {
     }
     $path = storage_local_path($rel);
     return is_file($path) ? (string)file_get_contents($path) : null;
+}
+
+// Streams a stored file to $write without holding it in memory. $range is a validated single
+// "bytes=start-end" range or null. Returns [status, headers] (200, 206 or 416), or null when missing.
+function storage_stream_to_output(string $rel, ?string $range, callable $write): ?array
+{
+    if (!storage_safe_path($rel)) return null;
+    if (storage_driver() === 's3') {
+        $extra = $range !== null ? ['range' => $range] : [];
+        [$status, , $headers] = s3_request('GET', $rel, [], '', $extra, $write);
+        if ($status === 404) return null;
+        if ($status < 200 || $status >= 300) throw s3_fail('baca file', $status, '');
+        return [$status, $headers];
+    }
+    $path = storage_local_path($rel);
+    if ($path === null || !is_file($path)) return null;
+    $size = (int)filesize($path);
+    $start = 0;
+    $end = $size - 1;
+    $status = 200;
+    if ($range !== null && preg_match('/^bytes=(\d+)-(\d*)$/', $range, $m)) {
+        $start = (int)$m[1];
+        $end = $m[2] !== '' ? min((int)$m[2], $size - 1) : $size - 1;
+        if ($start >= $size || $end < $start) {
+            return [416, ['content-range' => 'bytes */' . $size, 'content-length' => '0', 'accept-ranges' => 'bytes']];
+        }
+        $status = 206;
+    }
+    $handle = fopen($path, 'rb');
+    if (!$handle) return null;
+    if ($start > 0) fseek($handle, $start);
+    $remaining = $end - $start + 1;
+    while ($remaining > 0 && !feof($handle)) {
+        $chunk = fread($handle, min(262144, $remaining));
+        if ($chunk === false || $chunk === '') break;
+        $write($chunk);
+        $remaining -= strlen($chunk);
+    }
+    fclose($handle);
+    $headers = ['content-length' => (string)($end - $start + 1), 'accept-ranges' => 'bytes'];
+    if ($status === 206) $headers['content-range'] = 'bytes ' . $start . '-' . $end . '/' . $size;
+    return [$status, $headers];
 }
 
 // Size in bytes, or null when the file does not exist.

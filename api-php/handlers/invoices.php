@@ -170,7 +170,9 @@ const INVOICE_SELECT = "SELECT invoices.*,
     FROM invoices";
 
 route('GET', '/invoices', function () {
-    $rows = query(INVOICE_SELECT . ' ORDER BY invoice_date DESC, id DESC');
+    $limit = isset($_GET['limit']) ? max(1, min(5000, (int)$_GET['limit'])) : 0;
+    $offset = isset($_GET['offset']) ? max(0, (int)$_GET['offset']) : 0;
+    $rows = query(INVOICE_SELECT . ' ORDER BY invoice_date DESC, id DESC' . ($limit > 0 ? " LIMIT $limit OFFSET $offset" : ''));
     send_json(200, array_map('invoice_row', $rows));
 });
 

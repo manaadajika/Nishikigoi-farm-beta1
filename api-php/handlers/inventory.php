@@ -279,9 +279,24 @@ route_pattern('DELETE', '#^/inventory/(\d+)$#', function (array $m) {
 route_pattern('POST', '#^/inventory/(\d+)/movements$#', function (array $m) {
     $session = require_account();
     $id = (int)$m[1];
-    $item = inv_item_or_404($id);
-    $row = inv_movement_row($item, read_json_body());
-    inv_insert_movement($id, $row, (string)($session['username'] ?? '') ?: null);
+    $body = read_json_body();
+    // Validate against the locked item row inside one transaction, so two parallel movements
+    // cannot both pass the stock check and drive the stock negative.
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $item = query_one('SELECT * FROM inventory_items WHERE id = ? FOR UPDATE', [$id]);
+        if (!$item) {
+            $pdo->rollBack();
+            send_error(404, 'Barang tidak ditemukan');
+        }
+        $row = inv_movement_row($item, $body);
+        inv_insert_movement($id, $row, (string)($session['username'] ?? '') ?: null);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
     $result = inv_one($id);
     $result['movements'] = inv_movements($id);
     send_json(201, $result);
@@ -291,25 +306,46 @@ route_pattern('POST', '#^/inventory/(\d+)/movements$#', function (array $m) {
 route_pattern('DELETE', '#^/inventory/(\d+)/movements/(\d+)$#', function (array $m) {
     require_account();
     $id = (int)$m[1];
-    $item = inv_item_or_404($id);
-    $movement = query_one('SELECT * FROM inventory_movements WHERE id = ? AND item_id = ?', [(int)$m[2], $id]);
-    if (!$movement) send_error(404, 'Catatan tidak ditemukan');
-    $stock = 0.0;
-    $damaged = 0.0;
-    foreach (query('SELECT id, type, qty FROM inventory_movements WHERE item_id = ? ORDER BY movement_date, id', [$id]) as $row) {
-        if ((int)$row['id'] === (int)$m[2]) continue;
-        $q = (float)$row['qty'];
-        if ($row['type'] === 'masuk') $stock += $q;
-        elseif ($row['type'] === 'keluar') $stock -= $q;
-        elseif ($row['type'] === 'koreksi') $stock += $q;
-        elseif ($row['type'] === 'rusak') $damaged += $q;
-        elseif ($row['type'] === 'diperbaiki') $damaged -= $q;
-        if ($stock < -1e-9 || $damaged < -1e-9 || $damaged > $stock + 1e-9) {
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $item = query_one('SELECT * FROM inventory_items WHERE id = ? FOR UPDATE', [$id]);
+        if (!$item) {
+            $pdo->rollBack();
+            send_error(404, 'Barang tidak ditemukan');
+        }
+        $movement = query_one('SELECT * FROM inventory_movements WHERE id = ? AND item_id = ?', [(int)$m[2], $id]);
+        if (!$movement) {
+            $pdo->rollBack();
+            send_error(404, 'Catatan tidak ditemukan');
+        }
+        $stock = 0.0;
+        $damaged = 0.0;
+        $blocked = false;
+        foreach (query('SELECT id, type, qty FROM inventory_movements WHERE item_id = ? ORDER BY movement_date, id', [$id]) as $row) {
+            if ((int)$row['id'] === (int)$m[2]) continue;
+            $q = (float)$row['qty'];
+            if ($row['type'] === 'masuk') $stock += $q;
+            elseif ($row['type'] === 'keluar') $stock -= $q;
+            elseif ($row['type'] === 'koreksi') $stock += $q;
+            elseif ($row['type'] === 'rusak') $damaged += $q;
+            elseif ($row['type'] === 'diperbaiki') $damaged -= $q;
+            if ($stock < -1e-9 || $damaged < -1e-9 || $damaged > $stock + 1e-9) {
+                $blocked = true;
+                break;
+            }
+        }
+        if ($blocked) {
+            $pdo->rollBack();
             send_error(409, 'Catatan ini tidak bisa dihapus karena catatan sesudahnya bergantung padanya (stok akan negatif). Hapus catatan yang lebih baru dulu.');
         }
+        execute('DELETE FROM inventory_movements WHERE id = ?', [(int)$m[2]]);
+        execute('UPDATE inventory_items SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', [$id]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
     }
-    execute('DELETE FROM inventory_movements WHERE id = ?', [(int)$m[2]]);
-    execute('UPDATE inventory_items SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', [$id]);
     $result = inv_one($id);
     $result['movements'] = inv_movements($id);
     send_json(200, $result);
