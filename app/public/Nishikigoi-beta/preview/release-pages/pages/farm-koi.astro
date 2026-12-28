@@ -1957,6 +1957,9 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-hide-selected-koi aria-label="Sembunyikan yang dipilih" aria-pressed="false" title="Sembunyikan yang dipilih">
           <Icon name="eye-off" />
         </button>
+        <button class="btn btn-outline-primary btn-icon d-none" type="button" data-unhide-selected-koi aria-label="Tampilkan kembali yang disembunyikan" title="Tampilkan kembali yang disembunyikan">
+          <Icon name="eye" />
+        </button>
         <span class="koi-copy-wrap d-none" data-selected-action>
           <button class="btn btn-outline-primary btn-icon" type="button" data-copy-selected-koi-ids aria-label="Salin ID ikan terpilih" title="Salin ID ikan terpilih (pilih gaya: satu baris / per baris)">
             <Icon name="copy" />
@@ -2429,6 +2432,7 @@ const calendarIcon = iconSvg('calendar')
     const selectedCount = document.querySelector('[data-selected-koi-count]')
     const selectedNumber = document.querySelector('[data-selected-koi-number]')
     const hideSelectedButton = document.querySelector('[data-hide-selected-koi]')
+    const unhideSelectedButton = document.querySelector('[data-unhide-selected-koi]')
     const deleteSelectedButton = document.querySelector('[data-delete-selected-koi]')
     const archiveMode = new URLSearchParams(window.location.search).get('arsip') === '1'
     const archiveSelectedButton = document.querySelector('[data-archive-selected-koi]')
@@ -2576,9 +2580,12 @@ const calendarIcon = iconSvg('calendar')
         page: currentPage,
         per_page: Math.min(pageSize, 5000),
       }
-      if (showSelectedOnly || hideSelected) {
+      if (showSelectedOnly) {
         query.ids = [...selectedKoiIds].map(String)
-        query.ids_mode = showSelectedOnly ? 'only' : 'hide'
+        query.ids_mode = 'only'
+      } else if (hiddenKoiIds.size) {
+        query.ids = [...hiddenKoiIds].map(String)
+        query.ids_mode = 'hide'
       }
       return query
     }
@@ -2787,7 +2794,7 @@ const calendarIcon = iconSvg('calendar')
     const selectedKoiIds = new KoiSelectionSet()
     let bulkEditKoiIds = []
     let showSelectedOnly = false
-    let hideSelected = false
+    const hiddenKoiIds = new Set()
     let currentPage = 1
     let koiRealtimeSignature = ''
     let pageSize = 24
@@ -7080,7 +7087,7 @@ items.forEach((item) => {
           scrollY: window.scrollY,
           selected: [...selectedKoiIds],
           selectedOnly: showSelectedOnly,
-          hideSelected,
+          hidden: [...hiddenKoiIds],
         }))
       } catch {
         // sessionStorage can be unavailable (private mode); the view simply is not remembered
@@ -7115,7 +7122,8 @@ items.forEach((item) => {
         selectedKoiIds.clear()
         ;(Array.isArray(saved.selected) ? saved.selected : []).forEach((id) => selectedKoiIds.add(String(id)))
         showSelectedOnly = Boolean(saved.selectedOnly) && selectedKoiIds.size > 0
-        hideSelected = Boolean(saved.hideSelected) && selectedKoiIds.size > 0
+        hiddenKoiIds.clear()
+        ;(Array.isArray(saved.hidden) ? saved.hidden : []).forEach((id) => hiddenKoiIds.add(String(id)))
       } catch {
         sessionStorage.removeItem(viewStateKey)
       }
@@ -7159,7 +7167,7 @@ items.forEach((item) => {
           return false
         }
 
-        if (hideSelected && selectedKoiIds.has(String(item.id))) {
+        if (hiddenKoiIds.has(String(item.id))) {
           return false
         }
 
@@ -7250,11 +7258,15 @@ items.forEach((item) => {
       selectedCount.setAttribute('aria-pressed', showSelectedOnly ? 'true' : 'false')
       selectedCount.setAttribute('aria-label', showSelectedOnly ? 'Tampilkan semua data ikan' : `Tampilkan ${selectedKoiIds.size} ikan yang dipilih`)
       selectedCount.setAttribute('title', showSelectedOnly ? 'Tampilkan semua data' : 'Tampilkan yang dipilih')
-      hideSelectedButton.classList.toggle('btn-outline-primary', !hideSelected)
-      hideSelectedButton.classList.toggle('btn-primary', hideSelected)
-      hideSelectedButton.setAttribute('aria-pressed', hideSelected ? 'true' : 'false')
-      hideSelectedButton.setAttribute('aria-label', hideSelected ? 'Tampilkan kembali yang disembunyikan' : 'Sembunyikan yang dipilih')
-      hideSelectedButton.setAttribute('title', hideSelected ? 'Tampilkan kembali yang disembunyikan' : 'Sembunyikan yang dipilih')
+      hideSelectedButton.classList.remove('btn-primary')
+      hideSelectedButton.classList.add('btn-outline-primary')
+      hideSelectedButton.setAttribute('aria-pressed', 'false')
+      hideSelectedButton.setAttribute('aria-label', 'Sembunyikan yang dipilih')
+      hideSelectedButton.setAttribute('title', 'Sembunyikan yang dipilih')
+      if (unhideSelectedButton) {
+        unhideSelectedButton.classList.toggle('d-none', hiddenKoiIds.size === 0)
+        unhideSelectedButton.setAttribute('title', hiddenKoiIds.size ? `Tampilkan kembali ${hiddenKoiIds.size} ikan yang disembunyikan` : 'Tampilkan kembali yang disembunyikan')
+      }
       deleteSelectedButton.classList.toggle('d-none', selectedKoiIds.size === 0)
       selectedActionButtons.forEach((button) => button.classList.toggle('d-none', selectedKoiIds.size === 0))
       openAddButton.classList.toggle('koi-selection-hidden', selectedKoiIds.size > 0)
@@ -7266,10 +7278,9 @@ items.forEach((item) => {
     const syncSelectionView = () => {
       if (selectedKoiIds.size === 0) {
         showSelectedOnly = false
-        hideSelected = false
       }
 
-      if (showSelectedOnly || hideSelected) {
+      if (showSelectedOnly) {
         currentPage = 1
         renderCards()
       } else {
@@ -7297,14 +7308,12 @@ items.forEach((item) => {
     const selectVisibleKoi = () => {
       getVisibleKoi().forEach((item) => selectedKoiIds.add(String(item.id)))
       showSelectedOnly = false
-      hideSelected = false
       renderCards()
     }
 
     const clearSelectedKoi = () => {
       selectedKoiIds.clear()
       showSelectedOnly = false
-      hideSelected = false
       currentPage = 1
       renderCards()
     }
@@ -9390,20 +9399,22 @@ items.forEach((item) => {
       }
 
       showSelectedOnly = !showSelectedOnly
-      hideSelected = false
       currentPage = 1
       renderCards()
     }
 
-    const toggleHideSelectedView = () => {
-      if (selectedKoiIds.size === 0) {
-        hideSelected = false
-        updateSelectedCount()
-        return
-      }
-
-      hideSelected = !hideSelected
+    // Hiding moves the selected fish into the hidden set and deselects them; unhide brings them back (unselected).
+    const hideSelectedKoi = () => {
+      if (selectedKoiIds.size === 0) return
+      selectedKoiIds.forEach((id) => hiddenKoiIds.add(String(id)))
+      selectedKoiIds.clear()
       showSelectedOnly = false
+      currentPage = 1
+      renderCards()
+    }
+    const unhideSelectedKoi = () => {
+      if (hiddenKoiIds.size === 0) return
+      hiddenKoiIds.clear()
       currentPage = 1
       renderCards()
     }
@@ -9433,8 +9444,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
 
         selectedKoiIds.clear()
         showSelectedOnly = false
-        hideSelected = false
-        updateSelectedCount()
+          updateSelectedCount()
         keepScroll(loadKoi)
       } catch (error) {
         alert(error.message)
@@ -9505,8 +9515,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         if (!response.ok) throw new Error(data.error || 'Ikan gagal dikeluarkan dari arsip')
         selectedKoiIds.clear()
         showSelectedOnly = false
-        hideSelected = false
-        updateSelectedCount()
+          updateSelectedCount()
         keepScroll(loadKoi)
       } catch (error) {
         alert(error.message)
@@ -9580,8 +9589,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
 
         selectedKoiIds.clear()
         showSelectedOnly = false
-        hideSelected = false
-        updateSelectedCount()
+          updateSelectedCount()
         keepScroll(loadKoi)
       } catch (error) {
         alert(error.message)
@@ -9940,7 +9948,8 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
     applyBulkButton.addEventListener('click', applyBulkValue)
     selectVisibleButton.addEventListener('click', selectVisibleKoi)
     selectedCount.addEventListener('click', toggleSelectedView)
-    hideSelectedButton.addEventListener('click', toggleHideSelectedView)
+    hideSelectedButton.addEventListener('click', hideSelectedKoi)
+    unhideSelectedButton?.addEventListener('click', unhideSelectedKoi)
     clearSelectedButton.addEventListener('click', clearSelectedKoi)
     editSelectedButton.addEventListener('click', openSelectedEditForm)
     copySelectedIdsButton.addEventListener('click', () => {
