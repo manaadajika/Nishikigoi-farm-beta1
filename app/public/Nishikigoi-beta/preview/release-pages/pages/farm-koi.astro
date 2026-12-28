@@ -36,6 +36,10 @@ const calendarIcon = iconSvg('calendar')
     [data-koi-action-dock].is-group-open [data-dock-scroll-top],[data-koi-action-dock].is-group-open [data-dock-scroll-bottom],[data-koi-action-dock].is-group-open [data-dock-nav]{display:none!important}
     [data-koi-action-dock].is-group-open [data-koi-action-dock-hide]{order:1}
     .koi-list-actions:has([data-open-add-koi]:not(.koi-selection-hidden):not(.d-none)) [data-open-add-koi-extra]{display:none!important}
+    .koi-copy-wrap{position:relative;display:inline-flex}
+    .koi-copy-panel{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:5200;min-width:220px;padding:.45rem;background:var(--tblr-bg-surface,#fff);border:1px solid var(--tblr-border-color);border-radius:.65rem;box-shadow:0 12px 32px rgba(15,23,42,.35)}
+    .koi-copy-panel-head{padding:.2rem .55rem .45rem;font-size:.72rem;font-weight:700;color:var(--tblr-secondary)}
+    .koi-copy-panel .btn{display:flex;width:100%;justify-content:flex-start;margin-top:.3rem}
 
     .koi-card-preview {
       aspect-ratio: 2 / 3;
@@ -1953,9 +1957,11 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-hide-selected-koi aria-label="Sembunyikan yang dipilih" aria-pressed="false" title="Sembunyikan yang dipilih">
           <Icon name="eye-off" />
         </button>
-        <button class="btn btn-outline-primary btn-icon d-none" type="button" data-selected-action data-copy-selected-koi-ids aria-label="Salin ID ikan terpilih" title="Salin ID ikan terpilih">
-          <Icon name="copy" />
-        </button>
+        <span class="koi-copy-wrap d-none" data-selected-action>
+          <button class="btn btn-outline-primary btn-icon" type="button" data-copy-selected-koi-ids aria-label="Salin ID ikan terpilih" title="Salin ID ikan terpilih (pilih gaya: satu baris / per baris)">
+            <Icon name="copy" />
+          </button>
+        </span>
         <button class="btn btn-primary btn-icon" type="button" data-open-add-koi data-role-required="database-write" data-bs-toggle="modal" data-bs-target="#add-koi-modal" aria-label="Tambah ikan" title="Tambah ikan">
           <Icon name="plus" />
         </button>
@@ -7344,7 +7350,7 @@ items.forEach((item) => {
     }
 
     const selectedKoiItemsLegacy = () => selectedKoiItems()
-    const copySelectedKoiIds = async () => {
+    const copySelectedKoiIds = async (style) => {
       const ids = selectedKoiItems().map((item) => item.code).filter(Boolean)
 
       if (ids.length === 0) {
@@ -7352,7 +7358,7 @@ items.forEach((item) => {
         return
       }
 
-      const copied = await copyText(ids.join(', '))
+      const copied = await copyText(style === 'lines' ? ids.join('\n') : ids.join(', '))
       copySelectedIdsButton.classList.toggle('btn-outline-primary', !copied)
       copySelectedIdsButton.classList.toggle('btn-success', copied)
       copySelectedIdsButton.setAttribute('title', copied ? 'ID terpilih tersalin' : 'ID gagal disalin')
@@ -7360,9 +7366,46 @@ items.forEach((item) => {
       window.setTimeout(() => {
         copySelectedIdsButton.classList.add('btn-outline-primary')
         copySelectedIdsButton.classList.remove('btn-success')
-        copySelectedIdsButton.setAttribute('title', 'Salin ID ikan terpilih')
+        copySelectedIdsButton.setAttribute('title', 'Salin ID ikan terpilih (pilih gaya: satu baris / per baris)')
       }, 1200)
     }
+    // Two-step copy: first click opens the attached style panel above the dock button, second click copies.
+    let copyStylePanel = null
+    const closeCopyStylePanel = () => {
+      copyStylePanel?.remove()
+      copyStylePanel = null
+    }
+    const toggleCopyStylePanel = () => {
+      if (copyStylePanel) { closeCopyStylePanel(); return }
+      const ids = selectedKoiItems().map((item) => item.code).filter(Boolean)
+      if (ids.length === 0) {
+        alert('Ikan terpilih belum memiliki ID.')
+        return
+      }
+      const panel = document.createElement('div')
+      panel.className = 'koi-copy-panel'
+      panel.setAttribute('role', 'menu')
+      panel.innerHTML = `
+        <div class="koi-copy-panel-head">Salin ${ids.length} ID terpilih</div>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="inline">Satu baris: 26AAA, 26BBB</button>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="lines">Per baris (Enter)</button>`
+      panel.querySelectorAll('[data-copy-style]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation()
+          const style = button.getAttribute('data-copy-style')
+          closeCopyStylePanel()
+          copySelectedKoiIds(style).catch(() => alert('ID gagal disalin.'))
+        })
+      })
+      copyStylePanel = panel
+      copySelectedIdsButton.closest('.koi-copy-wrap')?.appendChild(panel)
+    }
+    document.addEventListener('click', (event) => {
+      if (copyStylePanel && !event.target.closest('.koi-copy-wrap')) closeCopyStylePanel()
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeCopyStylePanel()
+    })
     let mergePhotoOrder = []
     const ensureMergeModal = () => {
       let modal = document.querySelector('#merge-koi-modal')
@@ -9901,7 +9944,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
     clearSelectedButton.addEventListener('click', clearSelectedKoi)
     editSelectedButton.addEventListener('click', openSelectedEditForm)
     copySelectedIdsButton.addEventListener('click', () => {
-      copySelectedKoiIds().catch(() => alert('ID gagal disalin.'))
+      toggleCopyStylePanel()
     })
     mergeSelectedButton.addEventListener('click', () => openMergeSelectedKoi().catch((error) => alert(error.message)))
     deleteSelectedButton.addEventListener('click', deleteSelectedKoi)

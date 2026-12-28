@@ -1533,14 +1533,17 @@
                       <path d="M3 3l18 18" />
                     </svg>
                   </button>
-                  <button
-                    class="btn btn-outline-primary btn-icon d-none"
-                    type="button"
+                  <span
+                    class="koi-copy-wrap d-none"
                     data-selected-action
-                    data-copy-selected-koi-ids
-                    aria-label="Salin ID ikan terpilih"
-                    title="Salin ID ikan terpilih"
                   >
+                    <button
+                      class="btn btn-outline-primary btn-icon"
+                      type="button"
+                      data-copy-selected-koi-ids
+                      aria-label="Salin ID ikan terpilih"
+                      title="Salin ID ikan terpilih (pilih gaya: satu baris / per baris)"
+                    >
                     <!-- Download SVG icon from http://tabler.io/icons/icon/copy -->
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -1564,6 +1567,7 @@
                       />
                     </svg>
                   </button>
+                  </span>
                   <button
                     class="btn btn-primary btn-icon"
                     type="button"
@@ -10995,37 +10999,63 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                 };
 
                 const selectedKoiItemsLegacy = () => selectedKoiItems();
-                const copySelectedKoiIds = async () => {
-                  const ids = selectedKoiItems()
-                    .map((item) => item.code)
-                    .filter(Boolean);
+                    const copySelectedKoiIds = async (style) => {
+      const ids = selectedKoiItems().map((item) => item.code).filter(Boolean)
 
-                  if (ids.length === 0) {
-                    alert("Ikan terpilih belum memiliki ID.");
-                    return;
-                  }
+      if (ids.length === 0) {
+        alert('Ikan terpilih belum memiliki ID.')
+        return
+      }
 
-                  const copied = await copyText(ids.join(", "));
-                  copySelectedIdsButton.classList.toggle(
-                    "btn-outline-primary",
-                    !copied,
-                  );
-                  copySelectedIdsButton.classList.toggle("btn-success", copied);
-                  copySelectedIdsButton.setAttribute(
-                    "title",
-                    copied ? "ID terpilih tersalin" : "ID gagal disalin",
-                  );
+      const copied = await copyText(style === 'lines' ? ids.join('\n') : ids.join(', '))
+      copySelectedIdsButton.classList.toggle('btn-outline-primary', !copied)
+      copySelectedIdsButton.classList.toggle('btn-success', copied)
+      copySelectedIdsButton.setAttribute('title', copied ? 'ID terpilih tersalin' : 'ID gagal disalin')
 
-                  window.setTimeout(() => {
-                    copySelectedIdsButton.classList.add("btn-outline-primary");
-                    copySelectedIdsButton.classList.remove("btn-success");
-                    copySelectedIdsButton.setAttribute(
-                      "title",
-                      "Salin ID ikan terpilih",
-                    );
-                  }, 1200);
-                };
-                let mergePhotoOrder = [];
+      window.setTimeout(() => {
+        copySelectedIdsButton.classList.add('btn-outline-primary')
+        copySelectedIdsButton.classList.remove('btn-success')
+        copySelectedIdsButton.setAttribute('title', 'Salin ID ikan terpilih (pilih gaya: satu baris / per baris)')
+      }, 1200)
+    }
+    // Two-step copy: first click opens the attached style panel above the dock button, second click copies.
+    let copyStylePanel = null
+    const closeCopyStylePanel = () => {
+      copyStylePanel?.remove()
+      copyStylePanel = null
+    }
+    const toggleCopyStylePanel = () => {
+      if (copyStylePanel) { closeCopyStylePanel(); return }
+      const ids = selectedKoiItems().map((item) => item.code).filter(Boolean)
+      if (ids.length === 0) {
+        alert('Ikan terpilih belum memiliki ID.')
+        return
+      }
+      const panel = document.createElement('div')
+      panel.className = 'koi-copy-panel'
+      panel.setAttribute('role', 'menu')
+      panel.innerHTML = `
+        <div class="koi-copy-panel-head">Salin ${ids.length} ID terpilih</div>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="inline">Satu baris: 26AAA, 26BBB</button>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="lines">Per baris (Enter)</button>`
+      panel.querySelectorAll('[data-copy-style]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation()
+          const style = button.getAttribute('data-copy-style')
+          closeCopyStylePanel()
+          copySelectedKoiIds(style).catch(() => alert('ID gagal disalin.'))
+        })
+      })
+      copyStylePanel = panel
+      copySelectedIdsButton.closest('.koi-copy-wrap')?.appendChild(panel)
+    }
+    document.addEventListener('click', (event) => {
+      if (copyStylePanel && !event.target.closest('.koi-copy-wrap')) closeCopyStylePanel()
+    })
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeCopyStylePanel()
+    })
+    let mergePhotoOrder = [];
                 const ensureMergeModal = () => {
                   let modal = document.querySelector("#merge-koi-modal");
 
@@ -14711,7 +14741,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   openSelectedEditForm,
                 );
                 copySelectedIdsButton.addEventListener("click", () => {
-                  copySelectedKoiIds().catch(() => alert("ID gagal disalin."));
+                  toggleCopyStylePanel();
                 });
                 mergeSelectedButton.addEventListener("click", () =>
                   openMergeSelectedKoi().catch((error) => alert(error.message)),
