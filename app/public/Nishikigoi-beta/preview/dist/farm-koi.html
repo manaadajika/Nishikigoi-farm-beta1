@@ -13479,14 +13479,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                   const activeFilterRows = activeFilterInfoRows();
                   const printInfo = [
                     ["Jumlah Ikan", items.length],
-                    ...(activeFilterRows.length
-                      ? activeFilterRows
-                      : [
-                          [
-                            "Filter Aktif",
-                            "Tidak ada filter aktif — hanya ikan terpilih",
-                          ],
-                        ]),
+                    ...activeFilterRows,
                   ];
                   // portrait: 3 columns x 3 rows = 9 per page; landscape: 6 columns x 3 rows = 18 per page. The grid fills the page height.
                   const buildPages = (settings) => {

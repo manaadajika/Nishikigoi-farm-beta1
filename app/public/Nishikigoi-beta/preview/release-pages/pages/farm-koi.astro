@@ -9091,7 +9091,7 @@ items.forEach((item) => {
         return rows
       }
       const activeFilterRows = activeFilterInfoRows()
-      const printInfo = [['Jumlah Ikan', items.length], ...(activeFilterRows.length ? activeFilterRows : [['Filter Aktif', 'Tidak ada filter aktif — hanya ikan terpilih']])]
+      const printInfo = [['Jumlah Ikan', items.length], ...activeFilterRows]
       // portrait: 3 columns x 3 rows = 9 per page; landscape: 6 columns x 3 rows = 18 per page. The grid fills the page height.
       const buildPages = (settings) => {
         // Tinggi kertas kosong/0 (otomatis): semua ikan terpilih dalam SATU halaman panjang, tanpa dipecah per 9 atau 18
