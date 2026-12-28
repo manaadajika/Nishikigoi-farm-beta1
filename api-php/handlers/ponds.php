@@ -48,6 +48,7 @@ route('POST', '/ponds', function () {
         'INSERT INTO ponds (name, location, status, unphotographed_fish_qty, notes) VALUES (?, ?, ?, ?, ?)',
         [$name, $body['location'] ?? null, $body['status'] ?? 'kosong', (int)($body['unphotographed_fish_qty'] ?? 0), $body['notes'] ?? null]
     );
+    koi_facets_cache_clear();
     send_json(201, query_one('SELECT * FROM ponds WHERE id = LAST_INSERT_ID()'));
 });
 
@@ -91,6 +92,7 @@ route('POST', '/ponds-rename-area', function () {
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;
         }
+        koi_facets_cache_clear();
     }
     send_json(200, ['ok' => true, 'ponds' => $moved]);
 });
@@ -136,6 +138,7 @@ route_pattern('PATCH', '#^/ponds/(\d+)$#', function (array $m) {
 
     $params[] = $m[1];
     execute('UPDATE ponds SET ' . implode(', ', $fields) . ' WHERE id = ?', $params);
+    koi_facets_cache_clear();
 
     if ($notesProvided) {
         $prev = $previousNotes ?? '';
@@ -170,6 +173,7 @@ route_pattern('DELETE', '#^/ponds/(\d+)$#', function (array $m) {
     );
     execute("DELETE FROM gallery_collections WHERE source_type = 'pond' AND source_id = ?", [$m[1]]);
     execute('DELETE FROM ponds WHERE id = ?', [$m[1]]);
+    koi_facets_cache_clear();
     $deletedFiles = delete_upload_files_if_unused($urls);
     send_json(200, ['ok' => true, 'deleted_files' => $deletedFiles]);
 });

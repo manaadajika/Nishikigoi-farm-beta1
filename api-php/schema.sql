@@ -10,7 +10,9 @@ CREATE TABLE ponds (
   unphotographed_fish_qty INT NOT NULL DEFAULT 0,
   notes TEXT,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_ponds_name (name),
+  INDEX idx_ponds_location_name (location, name)
 ) ENGINE=InnoDB;
 
 CREATE TABLE koi (
@@ -58,6 +60,7 @@ CREATE TABLE koi_growth_logs (
   sort_order INT NOT NULL DEFAULT 0,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_growth_koi_measured (koi_id, measured_at, id),
   FOREIGN KEY (koi_id) REFERENCES koi(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -117,6 +120,7 @@ CREATE TABLE farm_reports (
   sorting_entries TEXT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_reports_batch_code (batch_code),
   FOREIGN KEY (pond_id) REFERENCES ponds(id) ON DELETE SET NULL,
   FOREIGN KEY (koi_id) REFERENCES koi(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -209,7 +213,9 @@ CREATE TABLE system_notifications (
   details TEXT,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   read_at DATETIME,
-  notification_cleared_at DATETIME
+  notification_cleared_at DATETIME,
+  INDEX idx_notif_type_id (type, id),
+  INDEX idx_notif_cleared_id (notification_cleared_at, id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE system_jobs (
@@ -257,6 +263,7 @@ CREATE TABLE account_sessions (
   last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   expires_at DATETIME,
   logged_out_at DATETIME,
+  INDEX idx_sessions_last_seen (last_seen_at),
   FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
@@ -272,6 +279,7 @@ CREATE TABLE gallery_collections (
   archived_at DATETIME NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_gallery_source (source_type, source_id),
   FOREIGN KEY (pond_id) REFERENCES ponds(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 

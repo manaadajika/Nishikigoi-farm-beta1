@@ -31,10 +31,15 @@ function create_account_session(array $account, bool $rememberDevice): string {
 
 function touch_account_session(string $sessionId): void {
     if ($sessionId === '') return;
+    // Throttled: refreshing last_seen/expiry on every request is a database write per page load.
+    // Once per five minutes per session is plenty for a 30-day rolling expiry.
+    $key = 'sess-touch:' . $sessionId;
+    if (function_exists('cache_get') && cache_get($key) === true) return;
     execute(
         "UPDATE account_sessions SET last_seen_at = NOW(), expires_at = DATE_ADD(NOW(), INTERVAL 30 DAY) WHERE id = ? AND status = 'active' AND (expires_at IS NULL OR expires_at > NOW())",
         [$sessionId]
     );
+    if (function_exists('cache_set')) cache_set($key, true, 300);
 }
 
 // The session of this request, read from the database once. The role gate in index.php and the handler's own

@@ -89,11 +89,18 @@ foreach (glob(__DIR__ . '/handlers/*.php') as $handlerFile) {
 require_once __DIR__ . '/lib/auth.php';
 enforce_role_access($method, $path);
 
-// Any write (add, edit, delete, restore...) that succeeds drops the cached Dashboard answers, so the figures never lag behind the data.
+// Writes to the data the Dashboard aggregates drop its cached answers, so the figures never lag behind the data.
+// Unrelated writes (chat, likes, theme, notifications...) must not bust the cache on every request.
 if ($method !== 'GET' && $method !== 'HEAD' && $method !== 'OPTIONS') {
-    register_shutdown_function(function () {
-        if (http_response_code() < 400) cache_bump('dashboard');
-    });
+    $dashboardPrefixes = ['/koi', '/ponds', '/breeding', '/farm-reports', '/gallery', '/sell', '/invoices', '/inventory', '/images', '/videos', '/uploads', '/maintenance', '/media-assets'];
+    foreach ($dashboardPrefixes as $prefix) {
+        if (str_starts_with($path, $prefix)) {
+            register_shutdown_function(function () {
+                if (http_response_code() < 400) cache_bump('dashboard');
+            });
+            break;
+        }
+    }
 }
 
 $key = "$method $path";

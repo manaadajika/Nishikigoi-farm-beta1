@@ -177,6 +177,7 @@ route_pattern('POST', '#^/macro/(breeding|reports|ponds|kanban)/apply$#', functi
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+    if ($changes) koi_facets_cache_clear();
     send_json(200, ['ok' => true, 'batch_id' => $batchId, 'updated' => count($changes), 'unchanged' => $unchanged, 'missing' => $missing]);
 });
 
@@ -235,5 +236,6 @@ route_pattern('POST', '#^/macro/batches/(\d+)/undo$#', function (array $m) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+    if ($restored > 0) koi_facets_cache_clear();
     send_json(200, ['ok' => true, 'restored' => $restored, 'skipped' => $skipped]);
 });

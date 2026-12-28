@@ -45,10 +45,13 @@ route('GET', '/drafts', function () {
     draft_session();
     $type = (string)($_GET['type'] ?? '');
     if ($type !== '' && !isset(DRAFT_TYPES[$type])) send_error(422, 'Jenis draft tidak dikenal');
+    // The (potentially large) data column is only read when the caller actually asks for it.
+    $withData = isset($_GET['with_data']);
+    $columns = 'id, type, name, summary, item_count, created_by_name, updated_by_name, created_at, updated_at' . ($withData ? ', data' : '');
     $rows = $type === ''
-        ? query('SELECT * FROM form_drafts ORDER BY updated_at DESC, id DESC')
-        : query('SELECT * FROM form_drafts WHERE type = ? ORDER BY updated_at DESC, id DESC', [$type]);
-    send_json(200, array_map(fn($row) => draft_row($row, isset($_GET['with_data'])), $rows));
+        ? query("SELECT $columns FROM form_drafts ORDER BY updated_at DESC, id DESC")
+        : query("SELECT $columns FROM form_drafts WHERE type = ? ORDER BY updated_at DESC, id DESC", [$type]);
+    send_json(200, array_map(fn($row) => draft_row($row, $withData), $rows));
 });
 
 route_pattern('GET', '#^/drafts/(\d+)$#', function (array $m) {

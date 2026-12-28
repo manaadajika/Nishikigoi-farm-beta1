@@ -450,7 +450,7 @@ route_pattern('PATCH', '#^/koi/(\d+)$#', function (array $m) {
         throw $e;
     }
     koi_sync_session_links(db(), [(int)$m[1]]);
-    if (array_intersect(array_keys($body), ['pond_id', 'variety', 'bloodline', 'farm_name', 'breeder', 'status', 'name', 'parent_info'])) koi_facets_cache_clear();
+    if (array_intersect(array_keys($body), ['pond_id', 'variety', 'bloodline', 'farm_name', 'breeder', 'status', 'name', 'parent_info', 'area', 'archive_location'])) koi_facets_cache_clear();
 
     if ($imageChanged) {
         $length = array_key_exists('current_length_cm', $body) ? blank_to_null($body['current_length_cm']) : $before['current_length_cm'];

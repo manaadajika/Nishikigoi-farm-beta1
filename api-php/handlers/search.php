@@ -172,6 +172,11 @@ route('GET', '/search', function () {
 // Values that were typed before, most used first. The page keeps them and offers them while typing in a field.
 route('GET', '/suggestions', function () {
     require_account();
+    $cachedSuggestions = function_exists('cache_get') ? cache_get('suggestions-all') : null;
+    if (is_array($cachedSuggestions)) {
+        send_json(200, $cachedSuggestions);
+        return;
+    }
     $sources = [
         'variety' => [['koi', 'variety'], ['farm_reports', 'dominant_variety']],
         'bloodline' => [['koi', 'bloodline']],
@@ -204,5 +209,6 @@ route('GET', '/suggestions', function () {
         usort($counts, fn($a, $b) => $b['n'] <=> $a['n'] ?: strcasecmp($a['v'], $b['v']));
         $result[$key] = array_slice(array_map(fn($c) => $c['v'], $counts), 0, 150);
     }
+    if (function_exists('cache_set')) cache_set('suggestions-all', $result, 120);
     send_json(200, $result);
 });

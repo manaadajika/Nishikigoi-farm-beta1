@@ -5,7 +5,7 @@ require_once __DIR__ . '/cache.php';
 
 require_once __DIR__ . '/koi_link.php';
 
-const KOI_SCHEMA_REV = 20261107;
+const KOI_SCHEMA_REV = 20261228;
 
 // PHP 8.5 renamed the MySQL driver constants (Pdo\Mysql::ATTR_*); older versions only know PDO::MYSQL_ATTR_*.
 function koi_pdo_init_command(): int {
@@ -122,6 +122,34 @@ function ensure_all_schemas(PDO $pdo): void {
     ensure_koi_session_link_backfill($pdo);
     ensure_pond_kanban_schema($pdo);
     ensure_koi_macro_schema($pdo);
+    ensure_perf_indexes($pdo);
+}
+
+// Secondary indexes for the hot lookups that used to scan whole tables (gallery by source, growth logs by fish,
+// reports by batch code, ponds by name/area, macro history by entity/date, notifications, session activity).
+// Each is added only when missing; a failure on one does not skip the rest.
+function ensure_perf_indexes(PDO $pdo): void
+{
+    $indexes = [
+        ['gallery_collections', 'idx_gallery_source', 'source_type, source_id'],
+        ['koi_growth_logs', 'idx_growth_koi_measured', 'koi_id, measured_at, id'],
+        ['farm_reports', 'idx_reports_batch_code', 'batch_code'],
+        ['ponds', 'idx_ponds_name', 'name'],
+        ['ponds', 'idx_ponds_location_name', 'location, name'],
+        ['koi_macro_batches', 'idx_macro_entity_id', 'entity, id'],
+        ['koi_macro_batches', 'idx_macro_created_at', 'created_at'],
+        ['system_notifications', 'idx_notif_type_id', 'type, id'],
+        ['system_notifications', 'idx_notif_cleared_id', 'notification_cleared_at, id'],
+        ['account_sessions', 'idx_sessions_last_seen', 'last_seen_at'],
+    ];
+    foreach ($indexes as [$table, $name, $columns]) {
+        try {
+            if ($pdo->query("SHOW INDEX FROM $table WHERE Key_name = '$name'")->fetch()) continue;
+            $pdo->exec("ALTER TABLE $table ADD INDEX $name ($columns)");
+        } catch (Throwable $e) {
+            schema_step_failed($e);
+        }
+    }
 }
 
 // Edit Masal Data Ikan from a file (handlers/koi_macro.php): one row per edit with the old and new values, kept 30 days so it can be undone.

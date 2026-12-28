@@ -47,22 +47,27 @@ function inv_image($value): ?string {
     return mb_substr($url, 0, 500);
 }
 
-// Adds stock, damaged, good and the last purchase / location to every item (two queries for all items).
+// Adds stock, damaged, good and the last purchase / location to every item. Only the movements of the
+// given items are read (chunked), never the whole movements table.
 function inv_enrich(array $items): array {
     if (!$items) return [];
+    $ids = array_values(array_unique(array_map(fn($item) => (int)$item['id'], $items)));
     $sums = [];
-    foreach (query('SELECT item_id, type, SUM(qty) AS q, SUM(COALESCE(total_price, 0)) AS spent, COUNT(*) AS n FROM inventory_movements GROUP BY item_id, type') as $row) {
-        $sums[(int)$row['item_id']][$row['type']] = $row;
-    }
     $lastIn = [];
-    foreach (query("SELECT m.* FROM inventory_movements m
-                    JOIN (SELECT item_id, MAX(id) AS mid FROM inventory_movements WHERE type = 'masuk' GROUP BY item_id) x ON x.mid = m.id") as $row) {
-        $lastIn[(int)$row['item_id']] = $row;
-    }
     $lastPlace = [];
-    foreach (query("SELECT m.item_id, m.location, m.movement_date FROM inventory_movements m
-                    JOIN (SELECT item_id, MAX(id) AS mid FROM inventory_movements WHERE location IS NOT NULL AND location <> '' GROUP BY item_id) x ON x.mid = m.id") as $row) {
-        $lastPlace[(int)$row['item_id']] = $row;
+    foreach (array_chunk($ids, 400) as $chunk) {
+        $marks = implode(',', array_fill(0, count($chunk), '?'));
+        foreach (query("SELECT item_id, type, SUM(qty) AS q, SUM(COALESCE(total_price, 0)) AS spent, COUNT(*) AS n FROM inventory_movements WHERE item_id IN ($marks) GROUP BY item_id, type", $chunk) as $row) {
+            $sums[(int)$row['item_id']][$row['type']] = $row;
+        }
+        foreach (query("SELECT m.* FROM inventory_movements m
+                        JOIN (SELECT item_id, MAX(id) AS mid FROM inventory_movements WHERE type = 'masuk' AND item_id IN ($marks) GROUP BY item_id) x ON x.mid = m.id", $chunk) as $row) {
+            $lastIn[(int)$row['item_id']] = $row;
+        }
+        foreach (query("SELECT m.item_id, m.location, m.movement_date FROM inventory_movements m
+                        JOIN (SELECT item_id, MAX(id) AS mid FROM inventory_movements WHERE location IS NOT NULL AND location <> '' AND item_id IN ($marks) GROUP BY item_id) x ON x.mid = m.id", $chunk) as $row) {
+            $lastPlace[(int)$row['item_id']] = $row;
+        }
     }
     foreach ($items as &$item) {
         $id = (int)$item['id'];
