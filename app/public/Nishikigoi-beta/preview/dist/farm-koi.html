@@ -1879,6 +1879,17 @@
                     </svg>
                   </button>
                   <button
+                    class="btn btn-outline-warning btn-icon d-none"
+                    type="button"
+                    data-selected-action
+                    data-bulk-seq-selected
+                    data-role-required="database-write"
+                    aria-label="Nomor urut ikan terpilih"
+                    title="Atur nomor urut ikan terpilih sekaligus (popup: nomor awal s/d akhir)"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-list-numbers"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M11 6h9" /><path d="M11 12h9" /><path d="M12 18h8" /><path d="M4 16a2 2 0 1 1 4 0c0 .591 -.5 1 -1 1.5l-3 2.5h4" /><path d="M6 10v-6l-2 2" /></svg>
+                  </button>
+                  <button
                     class="btn btn-outline-danger btn-icon d-none"
                     type="button"
                     data-delete-selected-koi
@@ -3456,6 +3467,9 @@
                   "1";
                 const archiveSelectedButton = document.querySelector(
                   "[data-archive-selected-koi]",
+                );
+                const bulkSeqSelectedButton = document.querySelector(
+                  "[data-bulk-seq-selected]",
                 );
                 const selectedActionButtons = [
                   ...document.querySelectorAll("[data-selected-action]"),
@@ -10967,7 +10981,72 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
                   renderCards();
                 };
 
-                const copyText = async (value) => {
+                    // The rename text of one fish, in the entry format ("=KODE • size=… • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…").
+    // Fields that are empty on the fish are skipped; with a breeding session the sesi field takes the session's place.
+    const koiRenameText = (item) => {
+      const clean = (value) => String(value ?? '').replace(/[•\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
+      const sex = item.gender && item.gender !== 'unknown' ? (labels[item.gender] || item.gender) : ''
+      const location = item.pond_name || item.pond_location || item.location_name || item.area || ''
+      const session = parentBatchCodeFromInfo(item.parent_info)
+      const parts = [`=${clean(item.code)}`]
+      if (item.current_length_cm !== null && item.current_length_cm !== undefined && item.current_length_cm !== '') parts.push(`size=${clean(String(formatDecimal(item.current_length_cm)).replace(',', '.'))}`)
+      if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
+      if (clean(item.name)) parts.push(`nama=${clean(item.name)}`)
+      if (clean(location)) parts.push(`lokasi=${clean(location)}`)
+      if (session) parts.push(`sesi=${clean(session)}`)
+      else if (clean(item.bloodline)) parts.push(`bloodline=${clean(item.bloodline)}`)
+      if (sex) parts.push(`sex=${clean(sex)}`)
+      return parts.join(' • ')
+    }
+
+    // Bulk nomor urut of the selected fish: one popup asks for the starting number (the end follows the count),
+    // the fish keep their click order and the rest of the list shifts to make room, like move-seq.
+    const openBulkSeqPopup = async () => {
+      if (!selectedKoiIds.size) return
+      const items = selectedKoiItems()
+      const count = items.length
+      const firstNumber = koiSequenceIndex(items[0])
+      const answer = await window.KoiDialog.prompt({
+        title: 'Nomor urut ikan terpilih',
+        message: `${count} ikan terpilih akan diberi nomor urut berurutan mulai dari nomor awal ini (akhirnya nomor ${firstNumber + count - 1}). Ikan lain yang nomornya tertabrak akan bergeser.`,
+        confirmText: 'Terapkan',
+        numeric: 'integer',
+      }, String(firstNumber))
+      if (answer === null || answer === undefined) return
+      const startAt = parseInt(String(answer).trim(), 10)
+      if (!Number.isFinite(startAt) || startAt < 1) { window.KoiToast?.show('Nomor awal harus angka 1 atau lebih.'); return }
+
+      const scope = archiveMode ? 'archived' : 'active'
+      const mapResponse = await fetch(`${apiUrl}/koi/seq-map?scope=${scope}`)
+      const mapData = await mapResponse.json().catch(() => ({}))
+      if (!mapResponse.ok) { window.KoiDialog.alert(mapData.error || 'Nomor urut ikan gagal dimuat'); return }
+      const list = (mapData.items || []).slice().sort((a, b) => Number(a.seq) - Number(b.seq) || Number(a.id) - Number(b.id)).map((entry) => String(entry.id))
+      items.forEach((item) => {
+        const at = list.indexOf(String(item.id))
+        if (at >= 0) list.splice(at, 1)
+      })
+      items.forEach((item, index) => {
+        list.splice(Math.min(startAt - 1 + index, list.length), 0, String(item.id))
+      })
+      const before = new Map((mapData.items || []).map((entry) => [String(entry.id), Number(entry.seq)]))
+      const assignments = []
+      list.forEach((id, index) => {
+        if (before.get(id) !== index + 1) assignments.push({ id: Number(id), seq: index + 1 })
+      })
+      if (!assignments.length) { window.KoiToast?.show('Nomor urut sudah sesuai.'); return }
+
+      const response = await fetch(`${apiUrl}/koi/bulk-seq`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ assignments }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) { window.KoiDialog.alert(data.error || 'Nomor urut gagal diterapkan'); return }
+      window.KoiToast?.show(`${count} ikan diberi nomor ${startAt} sampai ${startAt + count - 1}.`)
+      await keepScroll(loadKoi)
+    }
+
+const copyText = async (value) => {
                   const textValue = String(value || "");
 
                   if (!textValue || textValue === "-") {
@@ -14294,9 +14373,8 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   <div class="text-secondary small koi-text-ellipsis" title="${escapeHtml(text(item.variety))}">${escapeHtml(text(item.variety))}</div>
                 </div>
                 <div class="koi-card-badges d-flex align-items-center gap-1 flex-shrink-0">
-                  <span class="badge bg-blue text-blue-fg koi-selected-badge">Terpilih</span>
-                  <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
-                </div>
+                        <span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${[...selectedKoiIds].indexOf(String(item.id)) + 1}</span>
+                      </div>
               </div>
               <div class="row g-2 small">
                 <div class="col-6 koi-card-detail-cell"><span class="text-secondary">Nama</span><div class="koi-text-ellipsis" title="${escapeHtml(text(item.name))}">${escapeHtml(text(item.name))}</div></div>
@@ -14307,8 +14385,104 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                 <div class="col-6 koi-card-detail-cell"><span class="text-secondary">Size</span><div class="koi-text-ellipsis" title="${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : "-"}">${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : "-"}</div></div>
               </div>
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
+                            <span class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+                              <span
+                                class="koi-sequence-number koi-text-ellipsis"
+ koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">
                 <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` · Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ""}</span>
-                <div class="d-flex gap-2"><button class="btn btn-outline-primary btn-icon" type="button" data-progress-koi-id="${escapeHtml(item.id)}" aria-label="Foto progress" title="Foto progress">${eyeIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-edit-koi-id="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Edit ikan" title="Edit ikan">${editIcon}</button></div>
+                              <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
+                            </span>
+                            <div class="d-flex gap-2">
+                              <button
+                                class="btn btn-outline-primary btn-icon"
+                                type="button"
+                                data-copy-koi-rename="${escapeHtml(item.id)}"
+                                aria-label="Salin rename ikan"
+                                title="Salin rename ikan (=KODE • size=… • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…)"
+                              >
+                                <!-- Download SVG icon from http://tabler.io/icons/icon/copy -->
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="24"
+                      height="24"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                      class="icon"
+                    >
+                      <path
+                        d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"
+                      />
+                      <path
+                        d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"
+                      />
+                    </svg>
+                              </button>
+                              <button
+                                class="btn btn-outline-primary btn-icon"
+                                type="button"
+                                data-progress-koi-id="${escapeHtml(item.id)}"
+                                aria-label="Foto progress"
+                                title="Foto progress"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="24"
+                                  height="24"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  stroke-width="2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  class="icon"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"></path>
+                                  <path
+                                    d="M21 12c-2.4 4.5 -5.4 6 -9 6c-3.6 0 -6.6 -1.5 -9 -6c2.4 -4.5 5.4 -6 9 -6c3.6 0 6.6 1.5 9 6"
+                                  ></path>
+                                </svg>
+                              </button>
+                              <button
+                                class="btn btn-outline-primary btn-icon"
+                                type="button"
+                                data-edit-koi-id="${escapeHtml(item.id)}"
+                                data-role-required="database-write"
+                                aria-label="Edit ikan"
+                                title="Edit ikan"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="24"
+                                  height="24"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  stroke-width="2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  class="icon"
+                                  aria-hidden="true"
+                                  focusable="false"
+                                >
+                                  <path
+                                    d="M7 7h-1a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2v-8a2 2 0 0 0 -2 -2h-8"
+                                  ></path>
+                                  <path
+                                    d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.42 8.42v2.97h2.97l8.42 -8.42"
+                                  ></path>
+                                  <path d="M16 5l3 3"></path>
+                                </svg>
+                              </button>
+                            </div>
+                          </div></div>
               </div>
             </div>
           </div>
@@ -14743,6 +14917,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                 );
                 copySelectedIdsButton.addEventListener("click", () => {
                   toggleCopyStylePanel();
+                bulkSeqSelectedButton?.addEventListener("click", () => {
+                  openBulkSeqPopup().catch((error) => alert(error.message));
+                });
                 });
                 mergeSelectedButton.addEventListener("click", () =>
                   openMergeSelectedKoi().catch((error) => alert(error.message)),
@@ -14804,7 +14981,27 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   ),
                 );
                 cards.addEventListener("click", async (event) => {
-                  const seqSpan = event.target.closest("[data-seq-koi-id]");
+                  const copyRenameButton = event.target.closest(
+            "[data-copy-koi-rename]",
+          );
+          if (copyRenameButton) {
+            event.preventDefault();
+            event.stopPropagation();
+            const renameKoi = koiItems.find(
+              (entry) =>
+                String(entry.id) === String(copyRenameButton.dataset.copyKoiRename),
+            );
+            if (!renameKoi) return;
+            const copied = await copyText(koiRenameText(renameKoi));
+            window.KoiToast?.show(
+              copied
+                ? `Rename ${renameKoi.code} tersalin.`
+                : "Rename gagal disalin.",
+            );
+            return;
+          }
+
+          const seqSpan = event.target.closest("[data-seq-koi-id]");
                   if (seqSpan) {
                     event.preventDefault();
                     event.stopPropagation();

@@ -19,6 +19,7 @@ const editIcon = iconSvg('edit')
 const eyeIcon = iconSvg('eye')
 const historyIcon = iconSvg('history')
 const pencilIcon = iconSvg('pencil')
+const copyIcon = iconSvg('copy')
 const saveIcon = iconSvg('device-floppy')
 const draftIcon = iconSvg('file-plus')
 const uploadIcon = iconSvg('upload')
@@ -1994,6 +1995,9 @@ const calendarIcon = iconSvg('calendar')
         <button class="btn btn-outline-success btn-icon d-none" type="button" data-selected-action data-archive-selected-koi data-dock-group data-role-required="database-write" aria-label="Arsipkan ikan terpilih" title="Arsipkan ikan terpilih">
           <Icon name="archive" />
         </button>
+        <button class="btn btn-outline-warning btn-icon d-none" type="button" data-selected-action data-bulk-seq-selected data-role-required="database-write" aria-label="Nomor urut ikan terpilih" title="Atur nomor urut ikan terpilih sekaligus (popup: nomor awal s/d akhir)">
+          <Icon name="list-numbers" />
+        </button>
         <button class="btn btn-outline-danger btn-icon d-none" type="button" data-delete-selected-koi data-dock-group data-role-required="database-write" aria-label="Hapus terpilih" title="Hapus terpilih">
           <Icon name="trash" />
         </button>
@@ -2436,6 +2440,7 @@ const calendarIcon = iconSvg('calendar')
     const deleteSelectedButton = document.querySelector('[data-delete-selected-koi]')
     const archiveMode = new URLSearchParams(window.location.search).get('arsip') === '1'
     const archiveSelectedButton = document.querySelector('[data-archive-selected-koi]')
+    const bulkSeqSelectedButton = document.querySelector('[data-bulk-seq-selected]')
     const selectedActionButtons = [...document.querySelectorAll('[data-selected-action]')]
     const dockGroupToggle = document.querySelector('[data-dock-group-toggle]')
     const clearSelectedButton = document.querySelector('[data-clear-selected-koi]')
@@ -7318,6 +7323,71 @@ items.forEach((item) => {
       renderCards()
     }
 
+    // The rename text of one fish, in the entry format ("=KODE • size=… • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…").
+    // Fields that are empty on the fish are skipped; with a breeding session the sesi field takes the session's place.
+    const koiRenameText = (item) => {
+      const clean = (value) => String(value ?? '').replace(/[•\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
+      const sex = item.gender && item.gender !== 'unknown' ? (labels[item.gender] || item.gender) : ''
+      const location = item.pond_name || item.pond_location || item.location_name || item.area || ''
+      const session = parentBatchCodeFromInfo(item.parent_info)
+      const parts = [`=${clean(item.code)}`]
+      if (item.current_length_cm !== null && item.current_length_cm !== undefined && item.current_length_cm !== '') parts.push(`size=${clean(String(formatDecimal(item.current_length_cm)).replace(',', '.'))}`)
+      if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
+      if (clean(item.name)) parts.push(`nama=${clean(item.name)}`)
+      if (clean(location)) parts.push(`lokasi=${clean(location)}`)
+      if (session) parts.push(`sesi=${clean(session)}`)
+      else if (clean(item.bloodline)) parts.push(`bloodline=${clean(item.bloodline)}`)
+      if (sex) parts.push(`sex=${clean(sex)}`)
+      return parts.join(' • ')
+    }
+
+    // Bulk nomor urut of the selected fish: one popup asks for the starting number (the end follows the count),
+    // the fish keep their click order and the rest of the list shifts to make room, like move-seq.
+    const openBulkSeqPopup = async () => {
+      if (!selectedKoiIds.size) return
+      const items = selectedKoiItems()
+      const count = items.length
+      const firstNumber = koiSequenceIndex(items[0])
+      const answer = await window.KoiDialog.prompt({
+        title: 'Nomor urut ikan terpilih',
+        message: `${count} ikan terpilih akan diberi nomor urut berurutan mulai dari nomor awal ini (akhirnya nomor ${firstNumber + count - 1}). Ikan lain yang nomornya tertabrak akan bergeser.`,
+        confirmText: 'Terapkan',
+        numeric: 'integer',
+      }, String(firstNumber))
+      if (answer === null || answer === undefined) return
+      const startAt = parseInt(String(answer).trim(), 10)
+      if (!Number.isFinite(startAt) || startAt < 1) { window.KoiToast?.show('Nomor awal harus angka 1 atau lebih.'); return }
+
+      const scope = archiveMode ? 'archived' : 'active'
+      const mapResponse = await fetch(`${apiUrl}/koi/seq-map?scope=${scope}`)
+      const mapData = await mapResponse.json().catch(() => ({}))
+      if (!mapResponse.ok) { window.KoiDialog.alert(mapData.error || 'Nomor urut ikan gagal dimuat'); return }
+      const list = (mapData.items || []).slice().sort((a, b) => Number(a.seq) - Number(b.seq) || Number(a.id) - Number(b.id)).map((entry) => String(entry.id))
+      items.forEach((item) => {
+        const at = list.indexOf(String(item.id))
+        if (at >= 0) list.splice(at, 1)
+      })
+      items.forEach((item, index) => {
+        list.splice(Math.min(startAt - 1 + index, list.length), 0, String(item.id))
+      })
+      const before = new Map((mapData.items || []).map((entry) => [String(entry.id), Number(entry.seq)]))
+      const assignments = []
+      list.forEach((id, index) => {
+        if (before.get(id) !== index + 1) assignments.push({ id: Number(id), seq: index + 1 })
+      })
+      if (!assignments.length) { window.KoiToast?.show('Nomor urut sudah sesuai.'); return }
+
+      const response = await fetch(`${apiUrl}/koi/bulk-seq`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ assignments }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) { window.KoiDialog.alert(data.error || 'Nomor urut gagal diterapkan'); return }
+      window.KoiToast?.show(`${count} ikan diberi nomor ${startAt} sampai ${startAt + count - 1}.`)
+      await keepScroll(loadKoi)
+    }
+
     const copyText = async (value) => {
       const textValue = String(value || '')
 
@@ -9650,8 +9720,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
                   <div class="text-secondary small koi-text-ellipsis" title="${escapeHtml(text(item.variety))}">${escapeHtml(text(item.variety))}</div>
                 </div>
                 <div class="koi-card-badges d-flex align-items-center gap-1 flex-shrink-0">
-                  <span class="badge bg-blue text-blue-fg koi-selected-badge">Terpilih</span>
-                  <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
+                  <span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${[...selectedKoiIds].indexOf(String(item.id)) + 1}</span>
                 </div>
               </div>
               <div class="row g-2 small">
@@ -9663,8 +9732,11 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
                 <div class="col-6 koi-card-detail-cell"><span class="text-secondary">Size</span><div class="koi-text-ellipsis" title="${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : '-'}">${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : '-'}</div></div>
               </div>
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
-                <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ''} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` · Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ''}</span>
-                <div class="d-flex gap-2"><button class="btn btn-outline-primary btn-icon" type="button" data-progress-koi-id="${escapeHtml(item.id)}" aria-label="Foto progress" title="Foto progress">${eyeIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-edit-koi-id="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Edit ikan" title="Edit ikan">${editIcon}</button></div>
+                <span class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+                  <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ''} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` · Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ''}</span>
+                  <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
+                </span>
+                <div class="d-flex gap-2"><button class="btn btn-outline-primary btn-icon" type="button" data-copy-koi-rename="${escapeHtml(item.id)}" aria-label="Salin rename ikan" title="Salin rename ikan (=KODE • size=… • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…)">${copyIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-progress-koi-id="${escapeHtml(item.id)}" aria-label="Foto progress" title="Foto progress">${eyeIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-edit-koi-id="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Edit ikan" title="Edit ikan">${editIcon}</button></div>
               </div>
             </div>
           </div>
@@ -9955,6 +10027,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
     copySelectedIdsButton.addEventListener('click', () => {
       toggleCopyStylePanel()
     })
+    bulkSeqSelectedButton?.addEventListener('click', () => {
+      openBulkSeqPopup().catch((error) => alert(error.message))
+    })
     mergeSelectedButton.addEventListener('click', () => openMergeSelectedKoi().catch((error) => alert(error.message)))
     deleteSelectedButton.addEventListener('click', deleteSelectedKoi)
     archiveSelectedButton.addEventListener('click', archiveSelectedKoi)
@@ -9984,6 +10059,17 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
     exportSpreadsheetButton.addEventListener('click', () => exportSelectedSpreadsheet().catch((error) => alert(error.message)))
     downloadImagesButton.addEventListener('click', () => downloadSelectedImages().catch((error) => alert(error.message)))
     cards.addEventListener('click', async (event) => {
+      const copyRenameButton = event.target.closest('[data-copy-koi-rename]')
+      if (copyRenameButton) {
+        event.preventDefault()
+        event.stopPropagation()
+        const renameKoi = koiItems.find((entry) => String(entry.id) === String(copyRenameButton.dataset.copyKoiRename))
+        if (!renameKoi) return
+        const copied = await copyText(koiRenameText(renameKoi))
+        window.KoiToast?.show(copied ? `Rename ${renameKoi.code} tersalin.` : 'Rename gagal disalin.')
+        return
+      }
+
       const seqSpan = event.target.closest('[data-seq-koi-id]')
       if (seqSpan) {
         event.preventDefault()
