@@ -1917,12 +1917,12 @@ const calendarIcon = iconSvg('calendar')
         align-self: start;
       }
       #edit-koi-modal [data-edit-breeder-parent-panel] { grid-column: 2 / -1; }
-      /* Harga Beli / Harga Jual / Size / Terakhir Diedit keep their own fixed cells, so the layout
-         never jumps when the breeding-parent panel appears or disappears. */
-      #edit-koi-modal .koi-edit-price-buy { grid-column: 1; }
+      /* Harga Beli / Harga Jual / Size / Terakhir Diedit sit in columns 2-3 like the other fields
+         (photo column 1 spans all rows), so the layout never jumps when the parent panel toggles. */
+      #edit-koi-modal .koi-edit-price-buy { grid-column: 2; }
       #edit-koi-modal .koi-edit-price-sell { grid-column: 3; }
-      #edit-koi-modal .koi-edit-size { grid-column: 1; }
-      #edit-koi-modal .koi-edit-last { order: 1; grid-column: 2; }
+      #edit-koi-modal .koi-edit-size { grid-column: 2; }
+      #edit-koi-modal .koi-edit-last { order: 1; grid-column: 3; }
       #edit-koi-modal .koi-edit-notes { order: 2; grid-column: 1 / -1; }
       #edit-koi-modal .koi-edit-history { order: 3; grid-column: 1 / -1; }
       /* the Indukan tick has the same height as the fields beside it, so the row lines up */
