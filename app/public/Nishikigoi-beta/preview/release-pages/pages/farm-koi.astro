@@ -1917,7 +1917,12 @@ const calendarIcon = iconSvg('calendar')
         align-self: start;
       }
       #edit-koi-modal [data-edit-breeder-parent-panel] { grid-column: 2 / -1; }
-      #edit-koi-modal .koi-edit-last { order: 1; }
+      /* Harga Beli / Harga Jual / Size / Terakhir Diedit keep their own fixed cells, so the layout
+         never jumps when the breeding-parent panel appears or disappears. */
+      #edit-koi-modal .koi-edit-price-buy { grid-column: 1; }
+      #edit-koi-modal .koi-edit-price-sell { grid-column: 3; }
+      #edit-koi-modal .koi-edit-size { grid-column: 1; }
+      #edit-koi-modal .koi-edit-last { order: 1; grid-column: 2; }
       #edit-koi-modal .koi-edit-notes { order: 2; grid-column: 1 / -1; }
       #edit-koi-modal .koi-edit-history { order: 3; grid-column: 1 / -1; }
       /* the Indukan tick has the same height as the fields beside it, so the row lines up */
@@ -2343,15 +2348,15 @@ const calendarIcon = iconSvg('calendar')
               <label class="form-label">Tanggal Beli</label>
               <input class="form-control" type="text" data-date-parts name="purchase_date" />
             </div>
-            <div class="col-md-6">
+            <div class="col-md-6 koi-edit-price-buy">
               <label class="form-label">Harga Beli</label>
               <input class="form-control" type="text" inputmode="numeric" name="purchase_price" />
             </div>
-            <div class="col-md-6">
+            <div class="col-md-6 koi-edit-price-sell">
               <label class="form-label">Harga Jual</label>
               <input class="form-control" type="text" inputmode="numeric" name="sale_price" />
             </div>
-            <div class="col-md-6">
+            <div class="col-md-6 koi-edit-size">
               <label class="form-label">Size Saat Ini (cm)</label>
               <input class="form-control" type="number" min="0" step="0.1" name="current_length_cm" />
             </div>
