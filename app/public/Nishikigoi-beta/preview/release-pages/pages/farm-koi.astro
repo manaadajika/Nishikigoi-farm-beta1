@@ -7280,7 +7280,31 @@ items.forEach((item) => {
       deleteSelectedButton.setAttribute('title', selectedKoiIds.size > 0 ? `Hapus ${selectedKoiIds.size} ikan terpilih` : 'Hapus terpilih')
     }
 
+    // Refresh every card's click-order badge in place (no re-render), so the numbers stay visible and correct
+    // the moment a fish is picked or unpicked — including cards on other pages via the selected cache.
+    const refreshSelectionBadges = () => {
+      const order = new Map([...selectedKoiIds].map((id, index) => [String(id), index + 1]))
+      document.querySelectorAll('[data-koi-preview-select]').forEach((preview) => {
+        const id = String(preview.dataset.koiPreviewSelect)
+        const card = preview.closest('.koi-card-compact')
+        const wrap = card?.querySelector('.koi-card-badges')
+        if (!wrap) return
+        let badge = wrap.querySelector('.koi-selected-badge')
+        if (!order.has(id)) {
+          badge?.remove()
+          return
+        }
+        if (!badge) {
+          badge = document.createElement('span')
+          badge.className = 'badge bg-blue text-blue-fg koi-selected-badge'
+          wrap.prepend(badge)
+        }
+        badge.textContent = `Pilih ke-${order.get(id)}`
+      })
+    }
+
     const syncSelectionView = () => {
+      refreshSelectionBadges()
       if (selectedKoiIds.size === 0) {
         showSelectedOnly = false
       }
@@ -9726,7 +9750,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
                   <div class="text-secondary small koi-text-ellipsis" title="${escapeHtml(text(item.variety))}">${escapeHtml(text(item.variety))}</div>
                 </div>
                 <div class="koi-card-badges d-flex align-items-center gap-1 flex-shrink-0">
-                  ${selectionOrder.has(String(item.id)) ? `<span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${selectionOrder.get(String(item.id))}</span>` : ''}
+                  <span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${selectionOrder.get(String(item.id)) ?? ''}</span>
                 </div>
               </div>
               <div class="row g-2 small">
