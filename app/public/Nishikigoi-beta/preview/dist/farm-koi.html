@@ -3380,6 +3380,8 @@
                   '\u003csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon">\u003cpath d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" />\u003cpath d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" />\u003cpath d="M16 5l3 3" />\u003c/svg>';
                 const eyeIcon =
                   '\u003csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon">\u003cpath d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />\u003cpath d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />\u003c/svg>';
+                const copyIcon =
+                  '\u003csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon"\u003e\u003cpath d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /\u003e\u003cpath d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /\u003e\u003c/svg\u003e';
                 const historyIcon =
                   '\u003csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="icon">\u003cpath d="M12 8l0 4l2 2" />\u003cpath d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5" />\u003c/svg>';
                 const pencilIcon =
@@ -14376,7 +14378,11 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   <div class="text-secondary small koi-text-ellipsis" title="${escapeHtml(text(item.variety))}">${escapeHtml(text(item.variety))}</div>
                 </div>
                 <div class="koi-card-badges d-flex align-items-center gap-1 flex-shrink-0">
-                        <span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${selectionOrder.get(String(item.id))}</span>
+                        ${
+                    selectionOrder.has(String(item.id))
+                      ? `<span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${selectionOrder.get(String(item.id))}</span>`
+                      : ""
+                  }
                       </div>
               </div>
               <div class="row g-2 small">
@@ -14388,107 +14394,16 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                 <div class="col-6 koi-card-detail-cell"><span class="text-secondary">Size</span><div class="koi-text-ellipsis" title="${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : "-"}">${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : "-"}</div></div>
               </div>
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
-                            <span
-                            class="d-inline-flex align-items-center gap-2"
-                            style="margin-right: auto"
-                          >
-                              <span
-                                class="koi-sequence-number koi-text-ellipsis"
- koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">
-                <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` · Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ""}</span>
-                              <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
-                            </span>
-                            <div class="d-flex gap-2">
-                              <button
-                                class="btn btn-outline-primary btn-icon"
-                                type="button"
-                                data-copy-koi-rename="${escapeHtml(item.id)}"
-                                aria-label="Salin rename ikan"
-                                title="Salin rename ikan (=KODE • size=… • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…)"
-                              >
-                                <!-- Download SVG icon from http://tabler.io/icons/icon/copy -->
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                      focusable="false"
-                      class="icon"
-                    >
-                      <path
-                        d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666"
-                      />
-                      <path
-                        d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"
-                      />
-                    </svg>
-                              </button>
-                              <button
-                                class="btn btn-outline-primary btn-icon"
-                                type="button"
-                                data-progress-koi-id="${escapeHtml(item.id)}"
-                                aria-label="Foto progress"
-                                title="Foto progress"
-                              >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="24"
-                                  height="24"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  stroke-width="2"
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  class="icon"
-                                  aria-hidden="true"
-                                  focusable="false"
-                                >
-                                  <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"></path>
-                                  <path
-                                    d="M21 12c-2.4 4.5 -5.4 6 -9 6c-3.6 0 -6.6 -1.5 -9 -6c2.4 -4.5 5.4 -6 9 -6c3.6 0 6.6 1.5 9 6"
-                                  ></path>
-                                </svg>
-                              </button>
-                              <button
-                                class="btn btn-outline-primary btn-icon"
-                                type="button"
-                                data-edit-koi-id="${escapeHtml(item.id)}"
-                                data-role-required="database-write"
-                                aria-label="Edit ikan"
-                                title="Edit ikan"
-                              >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="24"
-                                  height="24"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  stroke-width="2"
-                                  stroke-linecap="round"
-                                  stroke-linejoin="round"
-                                  class="icon"
-                                  aria-hidden="true"
-                                  focusable="false"
-                                >
-                                  <path
-                                    d="M7 7h-1a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2v-8a2 2 0 0 0 -2 -2h-8"
-                                  ></path>
-                                  <path
-                                    d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.42 8.42v2.97h2.97l8.42 -8.42"
-                                  ></path>
-                                  <path d="M16 5l3 3"></path>
-                                </svg>
-                              </button>
-                            </div>
-                          </div></div>
+                <span class="d-inline-flex align-items-center gap-2" style="margin-right:auto">
+                  <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` ? Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ""}</span>
+                  <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
+                </span>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-outline-primary btn-icon" type="button" data-copy-koi-rename="${escapeHtml(item.id)}" aria-label="Salin rename ikan" title="Salin rename ikan (=KODE ? size=? ? jenis=? ? nama=? ? lokasi=? ? bloodline/sesi=? ? sex=?)">${copyIcon}</button>
+                  <button class="btn btn-outline-primary btn-icon" type="button" data-progress-koi-id="${escapeHtml(item.id)}" aria-label="Foto progress" title="Foto progress">${eyeIcon}</button>
+                  <button class="btn btn-outline-primary btn-icon" type="button" data-edit-koi-id="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Edit ikan" title="Edit ikan">${editIcon}</button>
+                </div>
+              </div></div>
               </div>
             </div>
           </div>
@@ -14923,9 +14838,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                 );
                 copySelectedIdsButton.addEventListener("click", () => {
                   toggleCopyStylePanel();
+                });
                 bulkSeqSelectedButton?.addEventListener("click", () => {
                   openBulkSeqPopup().catch((error) => alert(error.message));
-                });
                 });
                 mergeSelectedButton.addEventListener("click", () =>
                   openMergeSelectedKoi().catch((error) => alert(error.message)),

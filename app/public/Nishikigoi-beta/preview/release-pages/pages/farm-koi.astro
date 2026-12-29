@@ -9726,7 +9726,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
                   <div class="text-secondary small koi-text-ellipsis" title="${escapeHtml(text(item.variety))}">${escapeHtml(text(item.variety))}</div>
                 </div>
                 <div class="koi-card-badges d-flex align-items-center gap-1 flex-shrink-0">
-                  <span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${selectionOrder.get(String(item.id))}</span>
+                  ${selectionOrder.has(String(item.id)) ? `<span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${selectionOrder.get(String(item.id))}</span>` : ''}
                 </div>
               </div>
               <div class="row g-2 small">
