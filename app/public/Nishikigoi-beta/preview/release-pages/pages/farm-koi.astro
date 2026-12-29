@@ -170,6 +170,12 @@ const calendarIcon = iconSvg('calendar')
     }
 
 
+    .koi-card-status-badge {
+      font-size: .62rem;
+      line-height: 1.25;
+      padding: .18em .55em;
+    }
+
     .koi-sequence-number {
       display: inline-flex;
       align-items: center;
@@ -9815,7 +9821,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
                 <span class="d-inline-flex align-items-center gap-2" style="margin-right:auto">
                   <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ''} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` · Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ''}</span>
-                  <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
+                  <span class="badge koi-card-status-badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
                 </span>
                 <div class="d-flex gap-2"><span class="koi-copy-wrap koi-rename-wrap"><button class="btn btn-outline-primary btn-icon" type="button" data-copy-koi-rename="${escapeHtml(item.id)}" aria-label="Salin rename ikan" title="Salin rename ikan (pilih gaya: dengan label field / tanpa label, ID di akhir)">${copyIcon}</button></span><button class="btn btn-outline-primary btn-icon" type="button" data-progress-koi-id="${escapeHtml(item.id)}" aria-label="Foto progress" title="Foto progress">${eyeIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-edit-koi-id="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Edit ikan" title="Edit ikan">${editIcon}</button></div>
               </div>
