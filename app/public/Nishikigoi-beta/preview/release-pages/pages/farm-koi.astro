@@ -39,6 +39,8 @@ const calendarIcon = iconSvg('calendar')
     .koi-list-actions:has([data-open-add-koi]:not(.koi-selection-hidden):not(.d-none)) [data-open-add-koi-extra]{display:none!important}
     .koi-copy-wrap{position:relative;display:inline-flex}
     .koi-copy-panel{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:5200;min-width:220px;padding:.45rem;background:var(--tblr-bg-surface,#fff);border:1px solid var(--tblr-border-color);border-radius:.65rem;box-shadow:0 12px 32px rgba(15,23,42,.35)}
+    .koi-copy-wrap.koi-rename-wrap{flex:0 0 auto}
+    .koi-rename-panel{bottom:calc(100% + 6px);right:0;left:auto;transform:none;min-width:230px}
     .koi-copy-panel-head{padding:.2rem .55rem .45rem;font-size:.72rem;font-weight:700;color:var(--tblr-secondary)}
     .koi-copy-panel .btn{display:flex;width:100%;justify-content:flex-start;margin-top:.3rem}
 
@@ -7347,9 +7349,11 @@ items.forEach((item) => {
       renderCards()
     }
 
-    // The rename text of one fish, in the entry format ("=KODE • size=… • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…").
+    // The rename text of one fish, in two styles:
+    // labelled (entry format: "=KODE • size=50 cm • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…"),
+    // or values only ("50 cm • TANCHO • Bangunan Pertama - Konkret 08 • BR260905 - BL Hoshikin • Female • 26AE84", id last).
     // Fields that are empty on the fish are skipped; with a breeding session the sesi field takes the session's place.
-    const koiRenameText = (item) => {
+    const koiRenameText = (item, style = 'labelled') => {
       const clean = (value) => String(value ?? '').replace(/[•\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
       const sex = item.gender && item.gender !== 'unknown' ? (labels[item.gender] || item.gender) : ''
       const location = item.pond_location ? `${item.pond_location} - ${item.pond_name || ''}`.replace(/ - $/, '') : (item.pond_name || item.location_name || item.area || '')
@@ -7359,8 +7363,20 @@ items.forEach((item) => {
         ? (parseParentEntries(sessionBreeding.male_parent_entries, sessionBreeding.male_koi_id, '').find((entry) => parentLabel(entry) === sessionParts.male)?.session_name || '')
         : ''
       const session = String(maleSessionName || sessionParts.parent || '').trim() || parentBatchCodeFromInfo(item.parent_info)
+      const sizeText = item.current_length_cm !== null && item.current_length_cm !== undefined && item.current_length_cm !== ''
+        ? `${clean(String(formatDecimal(item.current_length_cm)).replace(',', '.'))} cm`
+        : ''
+      const values = []
+      if (sizeText) values.push(sizeText)
+      if (clean(item.variety)) values.push(clean(item.variety))
+      if (clean(item.name)) values.push(clean(item.name))
+      if (clean(location)) values.push(clean(location))
+      if (session) values.push(clean(session))
+      else if (clean(item.bloodline)) values.push(clean(item.bloodline))
+      if (sex) values.push(clean(sex))
+      if (style === 'values') return [...values, clean(item.code)].filter(Boolean).join(' • ')
       const parts = [`=${clean(item.code)}`]
-      if (item.current_length_cm !== null && item.current_length_cm !== undefined && item.current_length_cm !== '') parts.push(`size=${clean(String(formatDecimal(item.current_length_cm)).replace(',', '.'))}`)
+      if (sizeText) parts.push(`size=${sizeText}`)
       if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
       if (clean(item.name)) parts.push(`nama=${clean(item.name)}`)
       if (clean(location)) parts.push(`lokasi=${clean(location)}`)
@@ -7369,6 +7385,36 @@ items.forEach((item) => {
       if (sex) parts.push(`sex=${clean(sex)}`)
       return parts.join(' • ')
     }
+    // Two-step copy rename per card: first click opens the attached style panel, second click copies.
+    let koiRenamePanel = null
+    const closeKoiRenamePanel = () => {
+      koiRenamePanel?.remove()
+      koiRenamePanel = null
+    }
+    const toggleKoiRenamePanel = (button, item) => {
+      if (koiRenamePanel) { closeKoiRenamePanel(); return }
+      const panel = document.createElement('div')
+      panel.className = 'koi-copy-panel koi-rename-panel'
+      panel.setAttribute('role', 'menu')
+      panel.innerHTML = `
+        <div class="koi-copy-panel-head">Salin rename ${escapeHtml(item.code)}</div>
+        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled">Dengan label field (=KODE • size=…)</button>
+        <button type="button" class="btn btn-outline-primary" data-rename-style="values">Tanpa label, ID di akhir (50 cm • TANCHO • …)</button>`
+      panel.querySelectorAll('[data-rename-style]').forEach((choice) => {
+        choice.addEventListener('click', async (event) => {
+          event.stopPropagation()
+          const style = choice.getAttribute('data-rename-style')
+          closeKoiRenamePanel()
+          const copied = await copyText(koiRenameText(item, style))
+          window.KoiToast?.show(copied ? `Rename ${item.code} tersalin.` : 'Rename gagal disalin.')
+        })
+      })
+      koiRenamePanel = panel
+      button.closest('.koi-rename-wrap')?.appendChild(panel)
+    }
+    document.addEventListener('click', (event) => {
+      if (koiRenamePanel && !event.target.closest('.koi-rename-wrap')) closeKoiRenamePanel()
+    })
 
     // Bulk nomor urut of the selected fish: one popup asks for the starting number (the end follows the count),
     // the fish keep their click order and the rest of the list shifts to make room, like move-seq.
@@ -9771,7 +9817,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
                   <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ''} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` · Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ''}</span>
                   <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
                 </span>
-                <div class="d-flex gap-2"><button class="btn btn-outline-primary btn-icon" type="button" data-copy-koi-rename="${escapeHtml(item.id)}" aria-label="Salin rename ikan" title="Salin rename ikan (=KODE • size=… • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…)">${copyIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-progress-koi-id="${escapeHtml(item.id)}" aria-label="Foto progress" title="Foto progress">${eyeIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-edit-koi-id="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Edit ikan" title="Edit ikan">${editIcon}</button></div>
+                <div class="d-flex gap-2"><span class="koi-copy-wrap koi-rename-wrap"><button class="btn btn-outline-primary btn-icon" type="button" data-copy-koi-rename="${escapeHtml(item.id)}" aria-label="Salin rename ikan" title="Salin rename ikan (pilih gaya: dengan label field / tanpa label, ID di akhir)">${copyIcon}</button></span><button class="btn btn-outline-primary btn-icon" type="button" data-progress-koi-id="${escapeHtml(item.id)}" aria-label="Foto progress" title="Foto progress">${eyeIcon}</button><button class="btn btn-outline-primary btn-icon" type="button" data-edit-koi-id="${escapeHtml(item.id)}" data-role-required="database-write" aria-label="Edit ikan" title="Edit ikan">${editIcon}</button></div>
               </div>
             </div>
           </div>
@@ -10100,8 +10146,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
         event.stopPropagation()
         const renameKoi = koiItems.find((entry) => String(entry.id) === String(copyRenameButton.dataset.copyKoiRename))
         if (!renameKoi) return
-        const copied = await copyText(koiRenameText(renameKoi))
-        window.KoiToast?.show(copied ? `Rename ${renameKoi.code} tersalin.` : 'Rename gagal disalin.')
+        toggleKoiRenamePanel(copyRenameButton, renameKoi)
         return
       }
 
