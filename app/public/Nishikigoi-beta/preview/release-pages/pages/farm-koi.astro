@@ -7328,8 +7328,8 @@ items.forEach((item) => {
     const koiRenameText = (item) => {
       const clean = (value) => String(value ?? '').replace(/[•\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
       const sex = item.gender && item.gender !== 'unknown' ? (labels[item.gender] || item.gender) : ''
-      const location = item.pond_name || item.pond_location || item.location_name || item.area || ''
-      const session = parentBatchCodeFromInfo(item.parent_info)
+      const location = item.pond_location ? `${item.pond_location} - ${item.pond_name || ''}`.replace(/ - $/, '') : (item.pond_name || item.location_name || item.area || '')
+      const session = parseParentInfoParts(item.parent_info).parent || parentBatchCodeFromInfo(item.parent_info)
       const parts = [`=${clean(item.code)}`]
       if (item.current_length_cm !== null && item.current_length_cm !== undefined && item.current_length_cm !== '') parts.push(`size=${clean(String(formatDecimal(item.current_length_cm)).replace(',', '.'))}`)
       if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
@@ -7361,13 +7361,18 @@ items.forEach((item) => {
       const scope = archiveMode ? 'archived' : 'active'
       const mapResponse = await fetch(`${apiUrl}/koi/seq-map?scope=${scope}`)
       const mapData = await mapResponse.json().catch(() => ({}))
-      if (!mapResponse.ok) { window.KoiDialog.alert(mapData.error || 'Nomor urut ikan gagal dimuat'); return }
-      const list = (mapData.items || []).slice().sort((a, b) => Number(a.seq) - Number(b.seq) || Number(a.id) - Number(b.id)).map((entry) => String(entry.id))
-      items.forEach((item) => {
+      if (!mapResponse.ok || !Array.isArray(mapData.items) || !mapData.items.length) { window.KoiDialog.alert(mapData.error || 'Nomor urut ikan gagal dimuat'); return }
+      // fish of the other scope (selected while archiving view aside) keep their own numbering: only
+      // move those that appear in this scope's map, and report the rest instead of renumbering nothing
+      const mapIds = new Set(mapData.items.map((entry) => String(entry.id)))
+      const movableItems = items.filter((item) => mapIds.has(String(item.id)))
+      if (!movableItems.length) { window.KoiDialog.alert('Ikan terpilih tidak ada di daftar nomor urut scope ini.'); return }
+      const list = mapData.items.slice().sort((a, b) => Number(a.seq) - Number(b.seq) || Number(a.id) - Number(b.id)).map((entry) => String(entry.id))
+      movableItems.forEach((item) => {
         const at = list.indexOf(String(item.id))
         if (at >= 0) list.splice(at, 1)
       })
-      items.forEach((item, index) => {
+      movableItems.forEach((item, index) => {
         list.splice(Math.min(startAt - 1 + index, list.length), 0, String(item.id))
       })
       const before = new Map((mapData.items || []).map((entry) => [String(entry.id), Number(entry.seq)]))
@@ -7384,7 +7389,7 @@ items.forEach((item) => {
       })
       const data = await response.json().catch(() => ({}))
       if (!response.ok) { window.KoiDialog.alert(data.error || 'Nomor urut gagal diterapkan'); return }
-      window.KoiToast?.show(`${count} ikan diberi nomor ${startAt} sampai ${startAt + count - 1}.`)
+      window.KoiToast?.show(`${movableItems.length} ikan diberi nomor ${startAt} sampai ${startAt + movableItems.length - 1}.`)
       await keepScroll(loadKoi)
     }
 
@@ -9707,6 +9712,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
 
       const pageItems = getVisibleKoi()
 
+      const selectionOrder = new Map([...selectedKoiIds].map((id, order) => [String(id), order + 1]))
       cards.innerHTML = pageItems.map((item, index) => `
         <div class="col-sm-6 col-lg-4 col-xl-3">
           <div class="card h-100 koi-card-compact ${selectedKoiIds.has(String(item.id)) ? 'is-selected' : ''}">
@@ -9720,7 +9726,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
                   <div class="text-secondary small koi-text-ellipsis" title="${escapeHtml(text(item.variety))}">${escapeHtml(text(item.variety))}</div>
                 </div>
                 <div class="koi-card-badges d-flex align-items-center gap-1 flex-shrink-0">
-                  <span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${[...selectedKoiIds].indexOf(String(item.id)) + 1}</span>
+                  <span class="badge bg-blue text-blue-fg koi-selected-badge">Pilih ke-${selectionOrder.get(String(item.id))}</span>
                 </div>
               </div>
               <div class="row g-2 small">
@@ -9732,7 +9738,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== 'HAPUS' : !(await window.KoiDialog.confirm
                 <div class="col-6 koi-card-detail-cell"><span class="text-secondary">Size</span><div class="koi-text-ellipsis" title="${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : '-'}">${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : '-'}</div></div>
               </div>
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
-                <span class="d-inline-flex align-items-center gap-2 flex-shrink-0">
+                <span class="d-inline-flex align-items-center gap-2" style="margin-right:auto">
                   <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ''} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` · Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ''}</span>
                   <span class="badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
                 </span>
