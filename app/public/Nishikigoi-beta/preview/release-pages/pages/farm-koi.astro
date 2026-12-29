@@ -211,15 +211,16 @@ const calendarIcon = iconSvg('calendar')
 
 
     .koi-icon-filter-row {
-      display: inline-flex;
+      display: flex !important;
       align-items: center;
-      flex: 0 0 auto;
+      justify-content: center;
+      flex: 0 1 auto;
       width: fit-content;
-      flex-wrap: nowrap;
+      max-width: 100%;
+      flex-wrap: wrap;
       gap: .5rem;
-      padding: 1.625rem .25rem 0;
+      padding: .35rem .25rem;
       margin: 0;
-      min-height: 4.125rem;
     }
 
     .koi-icon-filter-row .form-selectgroup,
