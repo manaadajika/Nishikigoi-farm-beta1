@@ -14466,7 +14466,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                 <div class="col-6 koi-card-detail-cell"><span class="text-secondary">Size</span><div class="koi-text-ellipsis" title="${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : "-"}">${item.current_length_cm ? `${escapeHtml(formatDecimal(item.current_length_cm))} cm` : "-"}</div></div>
               </div>
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
-                <span class="d-inline-flex align-items-center gap-2" style="margin-right:auto">
+                <span class="d-inline-flex flex-column align-items-start gap-1" style="margin-right:auto">
                   <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` ? Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ""}</span>
                   <span class="badge koi-card-status-badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
                 </span>
