@@ -7353,7 +7353,12 @@ items.forEach((item) => {
       const clean = (value) => String(value ?? '').replace(/[•\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
       const sex = item.gender && item.gender !== 'unknown' ? (labels[item.gender] || item.gender) : ''
       const location = item.pond_location ? `${item.pond_location} - ${item.pond_name || ''}`.replace(/ - $/, '') : (item.pond_name || item.location_name || item.area || '')
-      const session = parseParentInfoParts(item.parent_info).parent || parentBatchCodeFromInfo(item.parent_info)
+      const sessionParts = parseParentInfoParts(item.parent_info)
+      const sessionBreeding = sessionParts.parent ? findBreedingByValue(sessionParts.parent) : null
+      const maleSessionName = sessionBreeding && sessionParts.male && !/^mix$/i.test(sessionParts.male)
+        ? (parseParentEntries(sessionBreeding.male_parent_entries, sessionBreeding.male_koi_id, '').find((entry) => parentLabel(entry) === sessionParts.male)?.session_name || '')
+        : ''
+      const session = String(maleSessionName || sessionParts.parent || '').trim() || parentBatchCodeFromInfo(item.parent_info)
       const parts = [`=${clean(item.code)}`]
       if (item.current_length_cm !== null && item.current_length_cm !== undefined && item.current_length_cm !== '') parts.push(`size=${clean(String(formatDecimal(item.current_length_cm)).replace(',', '.'))}`)
       if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
