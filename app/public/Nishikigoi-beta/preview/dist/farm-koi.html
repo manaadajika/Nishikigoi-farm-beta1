@@ -11063,117 +11063,48 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
     const toggleKoiRenamePanel = (button, item) => {
       if (koiRenamePanel) { closeKoiRenamePanel(); return }
       const panel = document.createElement('div')
-      panel.className = 'koi-copy-panel koi-rename-panel'
+      panel.className = 'koi-copy-panel'
       panel.setAttribute('role', 'menu')
       panel.innerHTML = `
-        <div class="koi-copy-panel-head">Salin rename ${escapeHtml(item.code)}</div>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled" title="=26XYZ • size=50 cm • jenis=… • lokasi=… • sesi=… • sex=…">Dengan label</button>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="values" title="50 cm • TANCHO • … • Female • 26XYZ (tanpa lokasi)">Tanpa label</button>`
-      panel.querySelectorAll('[data-rename-style]').forEach((choice) => {
-        choice.addEventListener('click', async (event) => {
+        <div class="koi-copy-panel-head">Salin ${ids.length} ID terpilih</div>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="inline">Satu baris: 26AAA, 26BBB</button>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="lines">Per baris (Enter)</button>
+        <div class="koi-copy-panel-head" style="margin-top:.45rem">Salin rename ${ids.length} ikan terpilih</div>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="rename-labelled" title="=26XYZ • size=50 cm • jenis=… • lokasi=… • sesi=… • sex=…">Rename dengan label</button>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="rename-values" title="50 cm • TANCHO • … • Female • 26XYZ (tanpa lokasi)">Rename tanpa label</button>`
+      panel.querySelectorAll('[data-copy-style]').forEach((button) => {
+        button.addEventListener('click', async (event) => {
           event.stopPropagation()
-          const style = choice.getAttribute('data-rename-style')
-          closeKoiRenamePanel()
-          const copied = await copyText(koiRenameText(item, style))
-          window.KoiToast?.show(copied ? `Rename ${item.code} tersalin.` : 'Rename gagal disalin.')
+          const style = button.getAttribute('data-copy-style')
+          closeCopyStylePanel()
+          if (style === 'rename-labelled' || style === 'rename-values') {
+            const renameStyle = style === 'rename-values' ? 'values' : 'labelled'
+            const text = selectedKoiItems().filter((item) => item.code).map((item) => koiRenameText(item, renameStyle)).filter(Boolean).join('\n')
+            const copied = await copyText(text)
+            copySelectedIdsButton.classList.toggle('btn-outline-primary', !copied)
+            copySelectedIdsButton.classList.toggle('btn-success', copied)
+            copySelectedIdsButton.setAttribute('title', copied ? 'Rename terpilih tersalin' : 'Rename gagal disalin')
+            window.setTimeout(() => {
+              copySelectedIdsButton.classList.add('btn-outline-primary')
+              copySelectedIdsButton.classList.remove('btn-success')
+              copySelectedIdsButton.setAttribute('title', 'Salin ID ikan terpilih (pilih gaya: satu baris / per baris)')
+            }, 1200)
+            return
+          }
+          copySelectedKoiIds(style).catch(() => alert('ID gagal disalin.'))
         })
       })
-      koiRenamePanel = panel
-      button.closest('.koi-rename-wrap')?.appendChild(panel)
+      copyStylePanel = panel
+      copySelectedIdsButton.closest('.koi-copy-wrap')?.appendChild(panel)
     }
     document.addEventListener('click', (event) => {
-      if (koiRenamePanel && !event.target.closest('.koi-rename-wrap')) closeKoiRenamePanel()
+      if (copyStylePanel && !event.target.closest('.koi-copy-wrap')) closeCopyStylePanel()
     })
-
-    // Bulk nomor urut of the selected fish: one popup asks for the starting number (the end follows the count),
-    // the fish keep their click order and the rest of the list shifts to make room, like move-seq.
-    const openBulkSeqPopup = async () => {
-      if (!selectedKoiIds.size) return
-      const items = selectedKoiItems()
-      const count = items.length
-      const firstNumber = koiSequenceIndex(items[0])
-      const answer = await window.KoiDialog.prompt({
-        title: 'Nomor urut ikan terpilih',
-        message: `${count} ikan terpilih akan diberi nomor urut berurutan mulai dari nomor awal ini (akhirnya nomor ${firstNumber + count - 1}). Ikan lain yang nomornya tertabrak akan bergeser.`,
-        confirmText: 'Terapkan',
-        numeric: 'integer',
-      }, String(firstNumber))
-      if (answer === null || answer === undefined) return
-      const startAt = parseInt(String(answer).trim(), 10)
-      if (!Number.isFinite(startAt) || startAt < 1) { window.KoiToast?.show('Nomor awal harus angka 1 atau lebih.'); return }
-
-      const scope = archiveMode ? 'archived' : 'active'
-      const mapResponse = await fetch(`${apiUrl}/koi/seq-map?scope=${scope}`)
-      const mapData = await mapResponse.json().catch(() => ({}))
-      if (!mapResponse.ok) { window.KoiDialog.alert(mapData.error || 'Nomor urut ikan gagal dimuat'); return }
-      const list = (mapData.items || []).slice().sort((a, b) => Number(a.seq) - Number(b.seq) || Number(a.id) - Number(b.id)).map((entry) => String(entry.id))
-      items.forEach((item) => {
-        const at = list.indexOf(String(item.id))
-        if (at >= 0) list.splice(at, 1)
-      })
-      items.forEach((item, index) => {
-        list.splice(Math.min(startAt - 1 + index, list.length), 0, String(item.id))
-      })
-      const before = new Map((mapData.items || []).map((entry) => [String(entry.id), Number(entry.seq)]))
-      const assignments = []
-      list.forEach((id, index) => {
-        if (before.get(id) !== index + 1) assignments.push({ id: Number(id), seq: index + 1 })
-      })
-      if (!assignments.length) { window.KoiToast?.show('Nomor urut sudah sesuai.'); return }
-
-      const response = await fetch(`${apiUrl}/koi/bulk-seq`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ assignments }),
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) { window.KoiDialog.alert(data.error || 'Nomor urut gagal diterapkan'); return }
-      window.KoiToast?.show(`${count} ikan diberi nomor ${startAt} sampai ${startAt + count - 1}.`)
-      await keepScroll(loadKoi)
-    }
-
-const copyText = async (value) => {
-                  const textValue = String(value || "");
-
-                  if (!textValue || textValue === "-") {
-                    return false;
-                  }
-
-                  const textarea = document.createElement("textarea");
-                  textarea.value = textValue;
-                  textarea.setAttribute("readonly", "");
-                  textarea.style.position = "fixed";
-                  textarea.style.top = "0";
-                  textarea.style.left = "0";
-                  textarea.style.width = "1px";
-                  textarea.style.height = "1px";
-                  textarea.style.opacity = "0";
-                  document.body.appendChild(textarea);
-                  textarea.focus();
-                  textarea.select();
-                  textarea.setSelectionRange(0, textValue.length);
-
-                  try {
-                    const copied = document.execCommand("copy");
-                    textarea.remove();
-
-                    if (copied) {
-                      return true;
-                    }
-                  } catch {
-                    textarea.remove();
-                  }
-
-                  try {
-                    await navigator.clipboard?.writeText(textValue);
-                    return true;
-                  } catch {
-                    return false;
-                  }
-                };
-
-                const selectedKoiItemsLegacy = () => selectedKoiItems();
-                    const copySelectedKoiIds = async (style) => {
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeCopyStylePanel()
+    })
+        const selectedKoiItemsLegacy = () => selectedKoiItems()
+    const copySelectedKoiIds = async (style) => {
       const ids = selectedKoiItems().map((item) => item.code).filter(Boolean)
 
       if (ids.length === 0) {
@@ -11211,12 +11142,29 @@ const copyText = async (value) => {
       panel.innerHTML = `
         <div class="koi-copy-panel-head">Salin ${ids.length} ID terpilih</div>
         <button type="button" class="btn btn-outline-primary" data-copy-style="inline">Satu baris: 26AAA, 26BBB</button>
-        <button type="button" class="btn btn-outline-primary" data-copy-style="lines">Per baris (Enter)</button>`
+        <button type="button" class="btn btn-outline-primary" data-copy-style="lines">Per baris (Enter)</button>
+        <div class="koi-copy-panel-head" style="margin-top:.45rem">Salin rename ${ids.length} ikan terpilih</div>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="rename-labelled" title="=26XYZ • size=50 cm • jenis=… • lokasi=… • sesi=… • sex=…">Rename dengan label</button>
+        <button type="button" class="btn btn-outline-primary" data-copy-style="rename-values" title="50 cm • TANCHO • … • Female • 26XYZ (tanpa lokasi)">Rename tanpa label</button>`
       panel.querySelectorAll('[data-copy-style]').forEach((button) => {
-        button.addEventListener('click', (event) => {
+        button.addEventListener('click', async (event) => {
           event.stopPropagation()
           const style = button.getAttribute('data-copy-style')
           closeCopyStylePanel()
+          if (style === 'rename-labelled' || style === 'rename-values') {
+            const renameStyle = style === 'rename-values' ? 'values' : 'labelled'
+            const text = selectedKoiItems().filter((item) => item.code).map((item) => koiRenameText(item, renameStyle)).filter(Boolean).join('\n')
+            const copied = await copyText(text)
+            copySelectedIdsButton.classList.toggle('btn-outline-primary', !copied)
+            copySelectedIdsButton.classList.toggle('btn-success', copied)
+            copySelectedIdsButton.setAttribute('title', copied ? 'Rename terpilih tersalin' : 'Rename gagal disalin')
+            window.setTimeout(() => {
+              copySelectedIdsButton.classList.add('btn-outline-primary')
+              copySelectedIdsButton.classList.remove('btn-success')
+              copySelectedIdsButton.setAttribute('title', 'Salin ID ikan terpilih (pilih gaya: satu baris / per baris)')
+            }, 1200)
+            return
+          }
           copySelectedKoiIds(style).catch(() => alert('ID gagal disalin.'))
         })
       })
@@ -11229,7 +11177,7 @@ const copyText = async (value) => {
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') closeCopyStylePanel()
     })
-    let mergePhotoOrder = [];
+let mergePhotoOrder = [];
                 const ensureMergeModal = () => {
                   let modal = document.querySelector("#merge-koi-modal");
 
