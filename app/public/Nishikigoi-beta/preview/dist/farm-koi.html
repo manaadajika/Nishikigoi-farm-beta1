@@ -11063,47 +11063,29 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
     const toggleKoiRenamePanel = (button, item) => {
       if (koiRenamePanel) { closeKoiRenamePanel(); return }
       const panel = document.createElement('div')
-      panel.className = 'koi-copy-panel'
+      panel.className = 'koi-copy-panel koi-rename-panel'
       panel.setAttribute('role', 'menu')
       panel.innerHTML = `
-        <div class="koi-copy-panel-head">Salin ${ids.length} ID terpilih</div>
-        <button type="button" class="btn btn-outline-primary" data-copy-style="inline">Satu baris: 26AAA, 26BBB</button>
-        <button type="button" class="btn btn-outline-primary" data-copy-style="lines">Per baris (Enter)</button>
-        <div class="koi-copy-panel-head" style="margin-top:.45rem">Salin rename ${ids.length} ikan terpilih</div>
-        <button type="button" class="btn btn-outline-primary" data-copy-style="rename-labelled" title="=26XYZ • size=50 cm • jenis=… • lokasi=… • sesi=… • sex=…">Rename dengan label</button>
-        <button type="button" class="btn btn-outline-primary" data-copy-style="rename-values" title="50 cm • TANCHO • … • Female • 26XYZ (tanpa lokasi)">Rename tanpa label</button>`
-      panel.querySelectorAll('[data-copy-style]').forEach((button) => {
-        button.addEventListener('click', async (event) => {
+        <div class="koi-copy-panel-head">Salin rename ${escapeHtml(item.code)}</div>
+        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled" title="=26XYZ • size=50 cm • jenis=… • lokasi=… • sesi=… • sex=…">Dengan label</button>
+        <button type="button" class="btn btn-outline-primary" data-rename-style="values" title="50 cm • TANCHO • … • Female • 26XYZ (tanpa lokasi)">Tanpa label</button>`
+      panel.querySelectorAll('[data-rename-style]').forEach((choice) => {
+        choice.addEventListener('click', async (event) => {
           event.stopPropagation()
-          const style = button.getAttribute('data-copy-style')
-          closeCopyStylePanel()
-          if (style === 'rename-labelled' || style === 'rename-values') {
-            const renameStyle = style === 'rename-values' ? 'values' : 'labelled'
-            const text = selectedKoiItems().filter((item) => item.code).map((item) => koiRenameText(item, renameStyle)).filter(Boolean).join('\n')
-            const copied = await copyText(text)
-            copySelectedIdsButton.classList.toggle('btn-outline-primary', !copied)
-            copySelectedIdsButton.classList.toggle('btn-success', copied)
-            copySelectedIdsButton.setAttribute('title', copied ? 'Rename terpilih tersalin' : 'Rename gagal disalin')
-            window.setTimeout(() => {
-              copySelectedIdsButton.classList.add('btn-outline-primary')
-              copySelectedIdsButton.classList.remove('btn-success')
-              copySelectedIdsButton.setAttribute('title', 'Salin ID ikan terpilih (pilih gaya: satu baris / per baris)')
-            }, 1200)
-            return
-          }
-          copySelectedKoiIds(style).catch(() => alert('ID gagal disalin.'))
+          const style = choice.getAttribute('data-rename-style')
+          closeKoiRenamePanel()
+          const copied = await copyText(koiRenameText(item, style))
+          window.KoiToast?.show(copied ? `Rename ${item.code} tersalin.` : 'Rename gagal disalin.')
         })
       })
-      copyStylePanel = panel
-      copySelectedIdsButton.closest('.koi-copy-wrap')?.appendChild(panel)
+      koiRenamePanel = panel
+      button.closest('.koi-rename-wrap')?.appendChild(panel)
     }
     document.addEventListener('click', (event) => {
-      if (copyStylePanel && !event.target.closest('.koi-copy-wrap')) closeCopyStylePanel()
+      if (koiRenamePanel && !event.target.closest('.koi-rename-wrap')) closeKoiRenamePanel()
     })
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeCopyStylePanel()
-    })
-        const selectedKoiItemsLegacy = () => selectedKoiItems()
+
+    const selectedKoiItemsLegacy = () => selectedKoiItems()
     const copySelectedKoiIds = async (style) => {
       const ids = selectedKoiItems().map((item) => item.code).filter(Boolean)
 
