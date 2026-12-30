@@ -7362,8 +7362,8 @@ items.forEach((item) => {
     }
 
     // The rename text of one fish, in two styles:
-    // labelled (entry format: "=KODE • size=50 cm • jenis=… • nama=… • lokasi=… • bloodline/sesi=… • sex=…"),
-    // or values only ("50 cm • TANCHO • Bangunan Pertama - Konkret 08 • BR260905 - BL Hoshikin • Female • 26AE84", id last).
+    // labelled (entry format: "=KODE • size=50 cm • jenis=… • nama=… • owner=… • lokasi=… • bloodline/sesi=… • sex=…"),
+    // or values only ("50 cm • TANCHO • Bangunan Pertama - Konkret 08 • BR260905 - BL Hoshikin • Female • 26AE84", id last; lokasi omitted).
     // Fields that are empty on the fish are skipped; with a breeding session the sesi field takes the session's place.
     const koiRenameText = (item, style = 'labelled') => {
       const clean = (value) => String(value ?? '').replace(/[•\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
@@ -7382,6 +7382,7 @@ items.forEach((item) => {
       if (sizeText) values.push(sizeText)
       if (clean(item.variety)) values.push(clean(item.variety))
       if (clean(item.name)) values.push(clean(item.name))
+      if (clean(item.breeder)) values.push(clean(item.breeder))
       if (style === 'values') {
         // Tanpa label: lokasi sengaja tidak disertakan (ID tetap di akhir).
         if (session) values.push(clean(session))
@@ -7397,6 +7398,7 @@ items.forEach((item) => {
       if (sizeText) parts.push(`size=${sizeText}`)
       if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
       if (clean(item.name)) parts.push(`nama=${clean(item.name)}`)
+      if (clean(item.breeder)) parts.push(`owner=${clean(item.breeder)}`)
       if (clean(location)) parts.push(`lokasi=${clean(location)}`)
       if (session) parts.push(`sesi=${clean(session)}`)
       else if (clean(item.bloodline)) parts.push(`bloodline=${clean(item.bloodline)}`)
