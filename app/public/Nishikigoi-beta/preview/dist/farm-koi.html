@@ -11061,8 +11061,8 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       panel.setAttribute('role', 'menu')
       panel.innerHTML = `
         <div class="koi-copy-panel-head">Salin rename ${escapeHtml(item.code)}</div>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled">Dengan label field (=KODE \u2022 size=\u2026)</button>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="values">Tanpa label, tanpa lokasi, ID di akhir (50 cm \u2022 TANCHO \u2022 \u2026)</button>`
+        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled" title="=26XYZ \u2022 size=50 cm \u2022 jenis=\u2026 \u2022 lokasi=\u2026 \u2022 sesi=\u2026 \u2022 sex=\u2026">Dengan label</button>
+        <button type="button" class="btn btn-outline-primary" data-rename-style="values" title="50 cm \u2022 TANCHO \u2022 \u2026 \u2022 Female \u2022 26XYZ (tanpa lokasi)">Tanpa label</button>`
       panel.querySelectorAll('[data-rename-style]').forEach((choice) => {
         choice.addEventListener('click', async (event) => {
           event.stopPropagation()

@@ -7416,8 +7416,8 @@ items.forEach((item) => {
       panel.setAttribute('role', 'menu')
       panel.innerHTML = `
         <div class="koi-copy-panel-head">Salin rename ${escapeHtml(item.code)}</div>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled">Dengan label field (=KODE • size=…)</button>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="values">Tanpa label, tanpa lokasi, ID di akhir (50 cm • TANCHO • …)</button>`
+        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled" title="=26XYZ • size=50 cm • jenis=… • lokasi=… • sesi=… • sex=…">Dengan label</button>
+        <button type="button" class="btn btn-outline-primary" data-rename-style="values" title="50 cm • TANCHO • … • Female • 26XYZ (tanpa lokasi)">Tanpa label</button>`
       panel.querySelectorAll('[data-rename-style]').forEach((choice) => {
         choice.addEventListener('click', async (event) => {
           event.stopPropagation()
