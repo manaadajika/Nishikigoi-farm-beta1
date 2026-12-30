@@ -11085,6 +11085,46 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       if (koiRenamePanel && !event.target.closest('.koi-rename-wrap')) closeKoiRenamePanel()
     })
 
+    const copyText = async (value) => {
+      const textValue = String(value || '')
+
+      if (!textValue || textValue === '-') {
+        return false
+      }
+
+      const textarea = document.createElement('textarea')
+      textarea.value = textValue
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.top = '0'
+      textarea.style.left = '0'
+      textarea.style.width = '1px'
+      textarea.style.height = '1px'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.focus()
+      textarea.select()
+      textarea.setSelectionRange(0, textValue.length)
+
+      try {
+        const copied = document.execCommand('copy')
+        textarea.remove()
+
+        if (copied) {
+          return true
+        }
+      } catch {
+        textarea.remove()
+      }
+
+      try {
+        await navigator.clipboard?.writeText(textValue)
+        return true
+      } catch {
+        return false
+      }
+    }
+
     const selectedKoiItemsLegacy = () => selectedKoiItems()
     const copySelectedKoiIds = async (style) => {
       const ids = selectedKoiItems().map((item) => item.code).filter(Boolean)
