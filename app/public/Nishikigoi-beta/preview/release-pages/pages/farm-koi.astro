@@ -7401,7 +7401,7 @@ items.forEach((item) => {
       if (clean(item.breeder)) parts.push(`owner=${clean(item.breeder)}`)
       if (clean(location)) parts.push(`lokasi=${clean(location)}`)
       if (session) parts.push(`sesi=${clean(session)}`)
-      else if (clean(item.bloodline)) parts.push(`bloodline=${clean(item.bloodline)}`)
+      else if (clean(item.bloodline)) parts.push(`sesi=${clean(item.bloodline)}`)
       if (sex) parts.push(`sex=${clean(sex)}`)
       return parts.join(' • ')
     }
@@ -7578,7 +7578,11 @@ items.forEach((item) => {
           closeCopyStylePanel()
           if (style === 'rename-labelled' || style === 'rename-values') {
             const renameStyle = style === 'rename-values' ? 'values' : 'labelled'
-            const text = selectedKoiItems().filter((item) => item.code).map((item) => koiRenameText(item, renameStyle)).filter(Boolean).join('\n')
+            const text = selectedKoiItems().filter((item) => item.code).map((item, index) => {
+              const rename = koiRenameText(item, renameStyle)
+              // labelled mass copy carries a leading copy counter ("001 • =KODE • …"), like numbered photo files
+              return renameStyle === 'labelled' ? `${String(index + 1).padStart(3, '0')} • ${rename}` : rename
+            }).filter(Boolean).join('\n')
             const copied = await copyText(text)
             copySelectedIdsButton.classList.toggle('btn-outline-primary', !copied)
             copySelectedIdsButton.classList.toggle('btn-success', copied)
