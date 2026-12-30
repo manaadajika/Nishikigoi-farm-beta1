@@ -7382,11 +7382,17 @@ items.forEach((item) => {
       if (sizeText) values.push(sizeText)
       if (clean(item.variety)) values.push(clean(item.variety))
       if (clean(item.name)) values.push(clean(item.name))
+      if (style === 'values') {
+        // Tanpa label: lokasi sengaja tidak disertakan (ID tetap di akhir).
+        if (session) values.push(clean(session))
+        else if (clean(item.bloodline)) values.push(clean(item.bloodline))
+        if (sex) values.push(clean(sex))
+        return [...values, clean(item.code)].filter(Boolean).join(' • ')
+      }
       if (clean(location)) values.push(clean(location))
       if (session) values.push(clean(session))
       else if (clean(item.bloodline)) values.push(clean(item.bloodline))
       if (sex) values.push(clean(sex))
-      if (style === 'values') return [...values, clean(item.code)].filter(Boolean).join(' • ')
       const parts = [`=${clean(item.code)}`]
       if (sizeText) parts.push(`size=${sizeText}`)
       if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
@@ -7411,7 +7417,7 @@ items.forEach((item) => {
       panel.innerHTML = `
         <div class="koi-copy-panel-head">Salin rename ${escapeHtml(item.code)}</div>
         <button type="button" class="btn btn-outline-primary" data-rename-style="labelled">Dengan label field (=KODE • size=…)</button>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="values">Tanpa label, ID di akhir (50 cm • TANCHO • …)</button>`
+        <button type="button" class="btn btn-outline-primary" data-rename-style="values">Tanpa label, tanpa lokasi, ID di akhir (50 cm • TANCHO • …)</button>`
       panel.querySelectorAll('[data-rename-style]').forEach((choice) => {
         choice.addEventListener('click', async (event) => {
           event.stopPropagation()

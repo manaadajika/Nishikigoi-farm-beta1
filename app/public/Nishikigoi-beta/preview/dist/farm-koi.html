@@ -11015,7 +11015,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
     // or values only ("50 cm • TANCHO • Bangunan Pertama - Konkret 08 • BR260905 - BL Hoshikin • Female • 26AE84", id last).
     // Fields that are empty on the fish are skipped; with a breeding session the sesi field takes the session's place.
     const koiRenameText = (item, style = 'labelled') => {
-      const clean = (value) => String(value ?? '').replace(/[•\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
+      const clean = (value) => String(value ?? '').replace(/[\u2022\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
       const sex = item.gender && item.gender !== 'unknown' ? (labels[item.gender] || item.gender) : ''
       const location = item.pond_location ? `${item.pond_location} - ${item.pond_name || ''}`.replace(/ - $/, '') : (item.pond_name || item.location_name || item.area || '')
       const sessionParts = parseParentInfoParts(item.parent_info)
@@ -11027,15 +11027,17 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       const sizeText = item.current_length_cm !== null && item.current_length_cm !== undefined && item.current_length_cm !== ''
         ? `${clean(String(formatDecimal(item.current_length_cm)).replace(',', '.'))} cm`
         : ''
-      const values = []
-      if (sizeText) values.push(sizeText)
-      if (clean(item.variety)) values.push(clean(item.variety))
-      if (clean(item.name)) values.push(clean(item.name))
-      if (clean(location)) values.push(clean(location))
-      if (session) values.push(clean(session))
-      else if (clean(item.bloodline)) values.push(clean(item.bloodline))
-      if (sex) values.push(clean(sex))
-      if (style === 'values') return [...values, clean(item.code)].filter(Boolean).join(' • ')
+      if (style === 'values') {
+        // Tanpa label: lokasi sengaja tidak disertakan (ID tetap di akhir).
+        const parts = []
+        if (sizeText) parts.push(sizeText)
+        if (clean(item.variety)) parts.push(clean(item.variety))
+        if (clean(item.name)) parts.push(clean(item.name))
+        if (session) parts.push(clean(session))
+        else if (clean(item.bloodline)) parts.push(clean(item.bloodline))
+        if (sex) parts.push(clean(sex))
+        return [...parts, clean(item.code)].filter(Boolean).join(' \u2022 ')
+      }
       const parts = [`=${clean(item.code)}`]
       if (sizeText) parts.push(`size=${sizeText}`)
       if (clean(item.variety)) parts.push(`jenis=${clean(item.variety)}`)
@@ -11044,7 +11046,7 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       if (session) parts.push(`sesi=${clean(session)}`)
       else if (clean(item.bloodline)) parts.push(`bloodline=${clean(item.bloodline)}`)
       if (sex) parts.push(`sex=${clean(sex)}`)
-      return parts.join(' • ')
+      return parts.join(' \u2022 ')
     }
     // Two-step copy rename per card: first click opens the attached style panel, second click copies.
     let koiRenamePanel = null
@@ -11059,8 +11061,8 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       panel.setAttribute('role', 'menu')
       panel.innerHTML = `
         <div class="koi-copy-panel-head">Salin rename ${escapeHtml(item.code)}</div>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled">Dengan label field (=KODE • size=…)</button>
-        <button type="button" class="btn btn-outline-primary" data-rename-style="values">Tanpa label, ID di akhir (50 cm • TANCHO • …)</button>`
+        <button type="button" class="btn btn-outline-primary" data-rename-style="labelled">Dengan label field (=KODE \u2022 size=\u2026)</button>
+        <button type="button" class="btn btn-outline-primary" data-rename-style="values">Tanpa label, tanpa lokasi, ID di akhir (50 cm \u2022 TANCHO \u2022 \u2026)</button>`
       panel.querySelectorAll('[data-rename-style]').forEach((choice) => {
         choice.addEventListener('click', async (event) => {
           event.stopPropagation()
