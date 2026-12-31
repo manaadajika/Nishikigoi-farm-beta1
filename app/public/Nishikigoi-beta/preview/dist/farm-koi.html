@@ -14461,8 +14461,9 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
               </div>
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
                 <span class="d-inline-flex flex-column align-items-start gap-1" style="margin-right:auto">
-                  <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` \u00b7 Arsip ${shortArchiveDate(item.archived_at)}` : ""}</span>
+                  <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}</span>
                   <span class="badge koi-card-status-badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
+                  ${archiveMode && item.archived_at ? `<span class="small text-secondary koi-text-ellipsis" title="Diarsipkan ${escapeHtml(window.KoiAuth.formatDate(item.archived_at))}">Arsip ${escapeHtml(shortArchiveDate(item.archived_at))}</span>` : ""}
                 </span>
                 <div class="d-flex gap-2">
                   <span class="koi-copy-wrap koi-rename-wrap"><button class="btn btn-outline-primary btn-icon" type="button" data-copy-koi-rename="${escapeHtml(item.id)}" aria-label="Salin rename ikan" title="Salin rename ikan (pilih gaya: dengan label field / tanpa label, ID di akhir)">${copyIcon}</button></span>
