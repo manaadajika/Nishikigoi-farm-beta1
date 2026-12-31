@@ -256,7 +256,9 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/qty$#', function (array $m) {
     if ($setTo !== null && $setTo - (int)$card['qty'] === 0) {
         send_json(200, ['kanban' => $card, 'pond_qty' => pond_kanban_total_qty((int)$card['pond_id'])]);
     }
-    if ($delta === 0) send_error(422, 'Isi jumlah yang ditambah atau dikurangi.');
+    // A zero delta with no explicit "set" is a no-op (nothing to add/subtract); setting qty to 0 is allowed
+    // (a notes-only card), which is handled by the $setTo recomputation inside the transaction below.
+    if ($delta === 0 && $setTo === null) send_error(422, 'Isi jumlah yang ditambah atau dikurangi.');
     $date = trim((string)($body['log_date'] ?? '')) ?: date('Y-m-d');
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !checkdate((int)substr($date, 5, 2), (int)substr($date, 8, 2), (int)substr($date, 0, 4))) send_error(422, 'Tanggal tidak valid');
     $pdo = db();
@@ -265,12 +267,14 @@ route_pattern('POST', '#^/ponds/kanban/(\d+)/qty$#', function (array $m) {
         $fresh = query_one('SELECT qty FROM pond_kanban WHERE id = ? FOR UPDATE', [$card['id']]);
         // A "set" qty must be recomputed from the locked row: the delta from the earlier read goes stale
         // when another request changed the card in between (80 -> set 100 twice must stay 100, not 120).
+        if ($setTo !== null && $setTo < 0) $setTo = 0;
         if ($setTo !== null) $delta = $setTo - (int)$fresh['qty'];
         if ($delta === 0) {
             $pdo->commit();
             send_json(200, ['kanban' => query_one('SELECT * FROM pond_kanban WHERE id = ?', [$card['id']]), 'pond_qty' => pond_kanban_total_qty((int)$card['pond_id'])]);
         }
-        $after = (int)$fresh['qty'] + $delta;
+        $after = $setTo === null ? max(0, (int)$fresh['qty'] + $delta) : $setTo;
+        if ($setTo === null) $delta = $after - (int)$fresh['qty'];
         execute('UPDATE pond_kanban SET qty = ? WHERE id = ?', [$after, $card['id']]);
         execute(
             'INSERT INTO pond_kanban_qty_log (kanban_id, delta, qty_after, log_date, notes, actor) VALUES (?, ?, ?, ?, ?, ?)',
