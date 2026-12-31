@@ -285,6 +285,7 @@
           '<label class="koi-btree-rename-label" for="btree-male-' + escapeHtml(options.sessionId) + '-' + maleOrFemale.index + '">Nama sesi khusus male ini</label>' +
           '<div class="koi-btree-rename-row">' +
             '<input id="btree-male-' + escapeHtml(options.sessionId) + '-' + maleOrFemale.index + '" type="text" class="form-control form-control-sm" data-btree-input="' + escapeHtml(key) + '" value="' + escapeHtml(value) + '" placeholder="' + escapeHtml(placeholder) + '" autocomplete="off">' +
+            '<button type="button" class="btn btn-sm btn-outline-primary" data-btree-copy="' + escapeHtml(key) + '" title="Salin: kode batch - nama sesi khusus male (atau nama sesi bila kosong)" aria-label="Salin nama sesi khusus male">⧉</button>' +
             '<button type="button" class="btn btn-sm btn-primary" data-btree-save="' + escapeHtml(key) + '"' + (text(value) === original ? ' disabled' : '') + '>Simpan</button>' +
           '</div>' +
           '<div class="koi-btree-error" data-btree-error></div>' +
@@ -314,6 +315,7 @@
         '<label class="koi-btree-rename-label" for="btree-session-' + escapeHtml(model.id) + '">Nama sesi</label>' +
         '<div class="koi-btree-rename-row">' +
           '<input id="btree-session-' + escapeHtml(model.id) + '" type="text" class="form-control form-control-sm" data-btree-input="' + escapeHtml(key) + '" value="' + escapeHtml(value) + '" placeholder="Nama sesi" autocomplete="off">' +
+          '<button type="button" class="btn btn-sm btn-outline-primary" data-btree-copy="' + escapeHtml(key) + '" title="Salin: kode batch - nama sesi" aria-label="Salin nama sesi">⧉</button>' +
           '<button type="button" class="btn btn-sm btn-primary" data-btree-save="' + escapeHtml(key) + '"' + (text(value) === original ? ' disabled' : '') + '>Simpan</button>' +
         '</div>' +
         '<div class="koi-btree-error" data-btree-error></div>' +
@@ -637,6 +639,42 @@
     return { kind: parts[0], sessionId: parts[1], index: parts.length > 2 ? Number(parts[2]) : -1 }
   }
 
+  // Copy button beside a rename field: the text is the batch code followed by the session name
+  // ("BR260501 - Miyatora X Hiroi"), or for a male row its own session name when one is set
+  // (an empty male name falls back to the session name, like the placeholder says).
+  async function copySessionName(key, button) {
+    var state = current
+    if (!state) return
+    var parts = renameParts(key)
+    var item = findItem(parts.sessionId)
+    if (!item) return
+    var row = button.closest('[data-btree-rename]')
+    var input = row ? row.querySelector('[data-btree-input]') : null
+    var name = ''
+    if (parts.kind === 'session') {
+      name = text(input ? input.value : item.session_name)
+    } else if (parts.kind === 'male') {
+      var sessionName = text(item.session_name)
+      name = text(input ? input.value : '') || sessionName
+    }
+    var copyText = text(item.batch_code) + (name ? ' - ' + name : '')
+    var copied = false
+    try {
+      await navigator.clipboard.writeText(copyText)
+      copied = true
+    } catch (e) {
+      var textarea = document.createElement('textarea')
+      textarea.value = copyText
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      try { copied = document.execCommand('copy') } catch (err) { copied = false }
+      textarea.remove()
+    }
+    if (window.KoiToast) window.KoiToast.show(copied ? 'Nama sesi tersalin: ' + copyText : 'Nama sesi gagal disalin.')
+  }
+
   async function saveRename(key, button) {
     var state = current
     if (!state || state.savingKey) return
@@ -956,6 +994,11 @@
           zoomButton.getAttribute('data-btree-zoom-role'),
           Number(zoomButton.getAttribute('data-btree-zoom-index'))
         )
+        return
+      }
+      var copyButton = event.target.closest('[data-btree-copy]')
+      if (copyButton) {
+        copySessionName(copyButton.getAttribute('data-btree-copy'), copyButton)
         return
       }
       var saveButton = event.target.closest('[data-btree-save]')
