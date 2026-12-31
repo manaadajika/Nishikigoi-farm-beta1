@@ -14421,6 +14421,13 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
                   if (koiItems.length > 0) syncPageUrl();
 
                   const pageItems = getVisibleKoi();
+                  const shortArchiveDate = (value) => {
+                    const full = window.KoiAuth.formatDate(value) || "";
+                    const parts = full.split(" - ");
+                    return parts.length > 2
+                      ? `${parts[parts.length - 2].replace(/^\[\d+\]\s*/, "")} ${parts[parts.length - 1]}`
+                      : full;
+                  };
 
                   const selectionOrder = new Map(
                     [...selectedKoiIds].map((id, order) => [String(id), order + 1]),
@@ -14454,7 +14461,7 @@ Ketik HAPUS untuk melanjutkan.`)) !== "HAPUS"
               </div>
               <div class="mt-2 d-flex align-items-center justify-content-between gap-2">
                 <span class="d-inline-flex flex-column align-items-start gap-1" style="margin-right:auto">
-                  <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` ? Arsip ${window.KoiAuth.formatDate(item.archived_at)}` : ""}</span>
+                  <span class="koi-sequence-number koi-text-ellipsis" data-seq-koi-id="${escapeHtml(item.id)}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px" title="${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` - diarsipkan ${window.KoiAuth.formatDate(item.archived_at)}` : ""} - klik untuk memindahkan nomor urut">${koiSequenceNumber(item)}${archiveMode && item.archived_at ? ` \u00b7 Arsip ${shortArchiveDate(item.archived_at)}` : ""}</span>
                   <span class="badge koi-card-status-badge ${koiStatusBadgeClass(item.status)}">${escapeHtml(labels[item.status] || text(item.status))}</span>
                 </span>
                 <div class="d-flex gap-2">
