@@ -495,13 +495,18 @@ function pondKanbanBoot() {
   }
   board.addEventListener('focusin', selectQty)
   board.addEventListener('click', selectQty)
+  board.addEventListener('blur', function (event) {
+    var input = event.target.closest && event.target.closest('[data-k-qty-input]')
+    if (!input) return
+    if (String(input.value || '').trim() === '0' || String(input.value || '').trim() === '-0') input.value = ''
+  }, true)
   board.addEventListener('change', function (event) {
     var input = event.target.closest('[data-k-qty-input]')
     if (!input) return
     var cardEl = input.closest('[data-kanban-card]')
     var id = cardEl.getAttribute('data-kanban-card')
     var raw = String(input.value || '').trim()
-    if (raw === '' && !Number((cards[id] || {}).qty || 0)) return // still empty: nothing to save
+    if (raw === '' && !Number((cards[id] || {}).qty || 0)) { input.value = ''; return } // still empty: nothing to save (and never show a typed 0)
     // Accept plain integers ("50", "-50") and parenthesized negatives ("(-50)")
     var normalized = raw.replace(/^\(\s*([+-]?\d+)\s*\)$/, '$1')
     if (raw === '') normalized = '0'
@@ -511,6 +516,7 @@ function pondKanbanBoot() {
       return
     }
     var value = parseInt(normalized, 10)
+    if (value === 0) input.value = '' // 0 means empty (a notes-only card): never leave the literal 0 behind
     if (value === Number((cards[id] || {}).qty || 0)) return
     setQty(cardEl, { set: value })
   })
