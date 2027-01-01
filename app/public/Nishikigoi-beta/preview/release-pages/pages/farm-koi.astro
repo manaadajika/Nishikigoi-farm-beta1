@@ -4238,10 +4238,9 @@ const calendarIcon = iconSvg('calendar')
         return ''
       }
     }
-    // Filling a breeding session also fills Tanggal Lahir from the session date, so a fish of that session
-    // starts with its birth date. Changing the session while the form is open also changes the birth date
-    // to the new session's date. A date already on the fish (or typed by the user) is left alone while the
-    // session stays the same, so merely opening/re-picking the same session never overwrites it.
+    // While a breeding session is chosen, Tanggal Lahir always follows the session date and is locked:
+    // a fish of that session cannot have a custom birth date, the session date is the reference.
+    // Clearing the session unlocks the field again (and removes the session-filled date).
     const syncBirthDateFromSession = (form, breeding) => {
       const field = form?.querySelector('[name="birth_date"]')
 
@@ -4250,27 +4249,29 @@ const calendarIcon = iconSvg('calendar')
       const sessionDate = breeding?.breeding_date ? String(breeding.breeding_date).slice(0, 10) : ''
       const autoDate = String(field.dataset.sessionBirthDate || '')
       const current = String(field.value || '').trim()
-      const hadPreviousSession = Object.prototype.hasOwnProperty.call(field.dataset, 'sessionBreedingDate')
-      const previousSessionDate = String(field.dataset.sessionBreedingDate || '')
-      const sessionChanged = hadPreviousSession && Boolean(sessionDate) && sessionDate !== previousSessionDate
 
       if (!sessionDate) {
         if (autoDate && current === autoDate) field.value = ''
         if (autoDate) delete field.dataset.sessionBirthDate
         field.dataset.sessionBreedingDate = ''
+
+        if (field.dataset.sessionLocked) {
+          field.readOnly = false
+          delete field.dataset.sessionLocked
+          field.classList.remove('koi-session-locked')
+          field.removeAttribute('title')
+        }
+
         return
       }
 
-      if (!current || current === autoDate || sessionChanged) {
-        if (current !== sessionDate) field.value = sessionDate
-        field.dataset.sessionBirthDate = sessionDate
-      } else if (current === sessionDate) {
-        field.dataset.sessionBirthDate = sessionDate
-      } else if (autoDate) {
-        delete field.dataset.sessionBirthDate
-      }
-
+      if (current !== sessionDate) field.value = sessionDate
+      field.dataset.sessionBirthDate = sessionDate
       field.dataset.sessionBreedingDate = sessionDate
+      field.readOnly = true
+      field.dataset.sessionLocked = '1'
+      field.classList.add('koi-session-locked')
+      field.title = 'Mengikuti sesi breeding'
     }
 
     const lockSessionFields = (form, breeding, maleValue = 'mix') => {
