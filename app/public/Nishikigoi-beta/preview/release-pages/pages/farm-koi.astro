@@ -3850,6 +3850,7 @@ const calendarIcon = iconSvg('calendar')
       const maleValue = savedMaleValueFromParentInfo(parentField.value, editBreederMale?.value || 'mix')
 
       lockSessionFields(editForm, breeding, maleValue)
+      syncBirthDateFromSession(editForm, breeding)
 
       if (!breeding) {
         editBreederFemale.value = ''
@@ -4237,6 +4238,32 @@ const calendarIcon = iconSvg('calendar')
         return ''
       }
     }
+    // Filling a breeding session also fills Tanggal Lahir from the session date, so a fish of that session
+    // starts with its birth date. Only a date this helper itself filled follows later session changes or
+    // clearing: a date the fish already had (or the user typed) is never overwritten.
+    const syncBirthDateFromSession = (form, breeding) => {
+      const field = form?.querySelector('[name="birth_date"]')
+
+      if (!field) return
+
+      const sessionDate = breeding?.breeding_date ? String(breeding.breeding_date).slice(0, 10) : ''
+      const autoDate = String(field.dataset.sessionBirthDate || '')
+      const current = String(field.value || '').trim()
+
+      if (!sessionDate) {
+        if (autoDate && current === autoDate) field.value = ''
+        if (autoDate) delete field.dataset.sessionBirthDate
+        return
+      }
+
+      if (!current || current === autoDate) {
+        if (current !== sessionDate) field.value = sessionDate
+        field.dataset.sessionBirthDate = sessionDate
+      } else if (autoDate) {
+        delete field.dataset.sessionBirthDate
+      }
+    }
+
     const lockSessionFields = (form, breeding, maleValue = 'mix') => {
       const targets = [['bloodline', breeding ? effectiveSessionNameFor(breeding, maleValue) : ''], ['farm_name', breeding ? ownFarmName() : '']]
 
@@ -4263,7 +4290,6 @@ const calendarIcon = iconSvg('calendar')
 
     const updateEntryParentPreview = (entry) => {
       const parentField = entry.querySelector('[name="parent_info"]')
-      const birthDateField = entry.querySelector('[name="birth_date"]')
       const panel = entry.querySelector('[data-entry-parent-panel]')
       const femalePreview = entry.querySelector('[data-entry-parent-female-preview]')
       const malePreview = entry.querySelector('[data-entry-parent-male-preview]')
@@ -4271,9 +4297,7 @@ const calendarIcon = iconSvg('calendar')
       const breeding = findBreedingByValue(parentField?.value)
       const maleValue = savedMaleValueFromParentInfo(parentField?.value || '', maleSelect?.value || 'mix')
 
-      if (breeding?.breeding_date && birthDateField && !birthDateField.value) {
-        birthDateField.value = String(breeding.breeding_date).slice(0, 10)
-      }
+      syncBirthDateFromSession(entry, breeding)
 
       lockSessionFields(entry, breeding, maleValue)
 
