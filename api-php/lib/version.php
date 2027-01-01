@@ -1,9 +1,9 @@
 <?php
-// api-php/lib/version.php — the version shown in every footer and in the Change Log: V<major>-<YYMMDD of the release>-<GitHub commit>.
-// The first two parts are written here (raise the date on every release); the last part is the commit this folder is on, read from .git
+// api-php/lib/version.php — the version shown in every footer and in the Change Log: V<major>-<YY of the release>-<GitHub commit>.
+// The first two parts are written here (raise the year on every release); the last part is the commit this folder is on, read from .git
 // (no git process needed), so a program taken from GitHub always shows exactly which version of GitHub it is.
 
-const APP_VERSION_LABEL = 'V2-261225';
+const APP_VERSION_LABEL = 'V2-27';
 
 function app_commit(): string {
     $git = dirname(__DIR__, 2) . '/.git';
