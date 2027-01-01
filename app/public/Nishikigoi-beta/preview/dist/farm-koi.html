@@ -6450,8 +6450,9 @@ const varietySearchMatches = (value) => {
                   }
                 };
                 // Filling a breeding session also fills Tanggal Lahir from the session date, so a fish of that session
-                // starts with its birth date. Only a date this helper itself filled follows later session changes or
-                // clearing: a date the fish already had (or the user typed) is never overwritten.
+                // starts with its birth date. Changing the session while the form is open also changes the birth date
+                // to the new session's date. A date already on the fish (or typed by the user) is left alone while the
+                // session stays the same, so merely opening/re-picking the same session never overwrites it.
                 const syncBirthDateFromSession = (form, breeding) => {
                   const field = form?.querySelector('[name="birth_date"]');
                   if (!field) return;
@@ -6460,17 +6461,32 @@ const varietySearchMatches = (value) => {
                     : "";
                   const autoDate = String(field.dataset.sessionBirthDate || "");
                   const current = String(field.value || "").trim();
+                  const hadPreviousSession = Object.prototype.hasOwnProperty.call(
+                    field.dataset,
+                    "sessionBreedingDate",
+                  );
+                  const previousSessionDate = String(
+                    field.dataset.sessionBreedingDate || "",
+                  );
+                  const sessionChanged =
+                    hadPreviousSession &&
+                    Boolean(sessionDate) &&
+                    sessionDate !== previousSessionDate;
                   if (!sessionDate) {
                     if (autoDate && current === autoDate) field.value = "";
                     if (autoDate) delete field.dataset.sessionBirthDate;
+                    field.dataset.sessionBreedingDate = "";
                     return;
                   }
-                  if (!current || current === autoDate) {
+                  if (!current || current === autoDate || sessionChanged) {
                     if (current !== sessionDate) field.value = sessionDate;
+                    field.dataset.sessionBirthDate = sessionDate;
+                  } else if (current === sessionDate) {
                     field.dataset.sessionBirthDate = sessionDate;
                   } else if (autoDate) {
                     delete field.dataset.sessionBirthDate;
                   }
+                  field.dataset.sessionBreedingDate = sessionDate;
                 };
                 const lockSessionFields = (form, breeding, maleValue = "mix") => {
                   const targets = [
