@@ -11105,6 +11105,94 @@ Perubahan ini berlaku untuk SEMUA ikan terpilih, bukan hanya yang tampil di laya
       if (koiRenamePanel && !event.target.closest('.koi-rename-wrap')) closeKoiRenamePanel()
     })
 
+    // Bulk nomor urut of the selected fish: one popup asks for the starting number (the end follows the count),
+    // the fish keep their click order and the rest of the list shifts to make room, like move-seq.
+    const openBulkSeqPopup = async () => {
+      if (!selectedKoiIds.size) return
+      const items = selectedKoiItems()
+      const count = items.length
+      const firstNumber = koiSequenceIndex(items[0])
+      const answer = await window.KoiDialog.prompt(
+        {
+          title: "Nomor urut ikan terpilih",
+          message: `${count} ikan terpilih akan diberi nomor urut berurutan mulai dari nomor awal ini (akhirnya nomor ${firstNumber + count - 1}). Ikan lain yang nomornya tertabrak akan bergeser.`,
+          confirmText: "Terapkan",
+          numeric: "integer",
+        },
+        String(firstNumber),
+      )
+      if (answer === null || answer === undefined) return
+      const startAt = parseInt(String(answer).trim(), 10)
+      if (!Number.isFinite(startAt) || startAt < 1) {
+        window.KoiToast?.show("Nomor awal harus angka 1 atau lebih.")
+        return
+      }
+      const scope = archiveMode ? "archived" : "active"
+      const mapResponse = await fetch(`${apiUrl}/koi/seq-map?scope=${scope}`)
+      const mapData = await mapResponse.json().catch(() => ({}))
+      if (
+        !mapResponse.ok ||
+        !Array.isArray(mapData.items) ||
+        !mapData.items.length
+      ) {
+        window.KoiDialog.alert(mapData.error || "Nomor urut ikan gagal dimuat")
+        return
+      }
+      // fish of the other scope (selected while archiving view aside) keep their own numbering: only
+      // move those that appear in this scope's map, and report the rest instead of renumbering nothing
+      const mapIds = new Set(mapData.items.map((entry) => String(entry.id)))
+      const movableItems = items.filter((item) => mapIds.has(String(item.id)))
+      if (!movableItems.length) {
+        window.KoiDialog.alert(
+          "Ikan terpilih tidak ada di daftar nomor urut scope ini.",
+        )
+        return
+      }
+      const list = mapData.items
+        .slice()
+        .sort(
+          (a, b) => Number(a.seq) - Number(b.seq) || Number(a.id) - Number(b.id),
+        )
+        .map((entry) => String(entry.id))
+      movableItems.forEach((item) => {
+        const at = list.indexOf(String(item.id))
+        if (at >= 0) list.splice(at, 1)
+      })
+      movableItems.forEach((item, index) => {
+        list.splice(
+          Math.min(startAt - 1 + index, list.length),
+          0,
+          String(item.id),
+        )
+      })
+      const before = new Map(
+        (mapData.items || []).map((entry) => [String(entry.id), Number(entry.seq)]),
+      )
+      const assignments = []
+      list.forEach((id, index) => {
+        if (before.get(id) !== index + 1)
+          assignments.push({ id: Number(id), seq: index + 1 })
+      })
+      if (!assignments.length) {
+        window.KoiToast?.show("Nomor urut sudah sesuai.")
+        return
+      }
+      const response = await fetch(`${apiUrl}/koi/bulk-seq`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ assignments }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        window.KoiDialog.alert(data.error || "Nomor urut gagal diterapkan")
+        return
+      }
+      window.KoiToast?.show(
+        `${movableItems.length} ikan diberi nomor ${startAt} sampai ${startAt + movableItems.length - 1}.`,
+      )
+      await keepScroll(loadKoi)
+    }
+
     const copyText = async (value) => {
       const textValue = String(value || '')
 
