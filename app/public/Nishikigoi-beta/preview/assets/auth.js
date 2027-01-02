@@ -1810,22 +1810,46 @@
     activeKoiSelect = null
   }
 
+  // Visible room for an attached menu: the nearest overflow-clipping ancestor (e.g. a scrolling
+  // .modal-body) bounds the menu just like the viewport does. Measuring only the viewport lets the
+  // menu open past the modal body's bottom edge, where the sticky footer covers it and its tail
+  // can never be reached (reported in Edit Masal: dropdowns blocked by the form's lower area).
+  function koiMenuClipBounds(el) {
+    var top = 0
+    var bottom = window.innerHeight
+    var node = el ? el.parentElement : null
+    while (node && node !== document.body) {
+      var overflowY = window.getComputedStyle(node).overflowY
+      if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden') {
+        var bounds = node.getBoundingClientRect()
+        top = Math.max(top, bounds.top)
+        bottom = Math.min(bottom, bounds.bottom)
+        break
+      }
+      node = node.parentElement
+    }
+    return { top: top, bottom: bottom }
+  }
+
   function positionKoiSelectMenu(state) {
     // The menu lives inside the field's wrapper and is attached with CSS (top:100% + transform),
     // so it moves together with the field when the page/modal scrolls — no measuring on scroll.
     // Only the flip decisions are made here, once from the field's current rect: open upward when
-    // there is no room below, and align right when the field sits at the right edge of the screen.
+    // there is no room below (inside the clipping ancestor, not just the viewport), cap the menu
+    // height to the room that is actually visible so it stays scrollable instead of covered,
+    // and align right when the field sits at the right edge of the screen.
     state.menu.classList.remove('is-flipped', 'is-aligned-right')
     state.menu.style.maxHeight = ''
     var rect = state.button.getBoundingClientRect()
     var viewportGap = 8
-    var roomBelow = window.innerHeight - rect.bottom - viewportGap
-    var roomAbove = rect.top - viewportGap
+    var bounds = koiMenuClipBounds(state.button)
+    var roomBelow = bounds.bottom - rect.bottom - viewportGap
+    var roomAbove = rect.top - bounds.top - viewportGap
     if (roomBelow < 180 && roomAbove > roomBelow) {
       state.menu.classList.add('is-flipped')
-      state.menu.style.maxHeight = Math.min(360, roomAbove - 4) + 'px'
+      state.menu.style.maxHeight = Math.min(360, Math.max(80, roomAbove - 4)) + 'px'
     } else {
-      state.menu.style.maxHeight = Math.min(360, Math.max(120, roomBelow - 4)) + 'px'
+      state.menu.style.maxHeight = Math.min(360, Math.max(80, roomBelow - 4)) + 'px'
     }
     if (rect.left + 220 > window.innerWidth - viewportGap) state.menu.classList.add('is-aligned-right')
   }
@@ -3147,7 +3171,7 @@
   }
   function start() {
     load('/assets/global-search.js?v=20261224a')
-    load('/assets/field-suggest.js?v=20261101b')
+    load('/assets/field-suggest.js?v=20270102a')
     load('/assets/list-pager.js?v=20261021c')
     load('/assets/user-menu.js?v=20261025a')
     load('/assets/social.js?v=20261024b')

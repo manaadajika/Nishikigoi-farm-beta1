@@ -221,7 +221,7 @@
     <!-- END GLOBAL THEME SCRIPT -->
 
     <!-- BEGIN APP AUTH SCRIPT -->
-    <script src="./assets/auth.js?v=20261227a"></script>
+    <script src="./assets/auth.js?v=20270102a"></script>
     <script src="./assets/drafts.js?v=20261029b"></script>
     <script src="./assets/theme-sync.js?v=20261014b"></script>
     <script src="./assets/print-kit.js?v=20261222a"></script>
@@ -4718,11 +4718,30 @@
                   }
                   const rect = input.getBoundingClientRect();
                   const gap = 6;
-                  const roomBelow = window.innerHeight - rect.bottom - gap;
-                  const roomAbove = rect.top - gap;
+                  let boundsTop = 0;
+                  let boundsBottom = window.innerHeight;
+                  for (
+                    let node = input.parentElement;
+                    node && node !== document.body;
+                    node = node.parentElement
+                  ) {
+                    const overflowY = getComputedStyle(node).overflowY;
+                    if (
+                      overflowY === "auto" ||
+                      overflowY === "scroll" ||
+                      overflowY === "hidden"
+                    ) {
+                      const bounds = node.getBoundingClientRect();
+                      boundsTop = Math.max(boundsTop, bounds.top);
+                      boundsBottom = Math.min(boundsBottom, bounds.bottom);
+                      break;
+                    }
+                  }
+                  const roomBelow = boundsBottom - rect.bottom - gap;
+                  const roomAbove = rect.top - boundsTop - gap;
                   const openAbove = roomBelow < 180 && roomAbove > roomBelow;
                   const maxHeight = Math.max(
-                    120,
+                    80,
                     Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap),
                   );
 

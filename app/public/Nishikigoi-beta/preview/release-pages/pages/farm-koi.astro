@@ -3272,12 +3272,26 @@ const calendarIcon = iconSvg('calendar')
         })
       }
       // Attached by CSS; only the width, height cap and upward flip are decided here, once per open.
+      // The room is measured inside the nearest overflow-clipping ancestor (e.g. a scrolling
+      // .modal-body), not just the viewport — otherwise the menu opens past the modal's bottom
+      // edge, where the sticky footer covers it and its tail is unreachable (Edit Masal report).
       const rect = input.getBoundingClientRect()
       const gap = 6
-      const roomBelow = window.innerHeight - rect.bottom - gap
-      const roomAbove = rect.top - gap
+      let boundsTop = 0
+      let boundsBottom = window.innerHeight
+      for (let node = input.parentElement; node && node !== document.body; node = node.parentElement) {
+        const overflowY = getComputedStyle(node).overflowY
+        if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden') {
+          const bounds = node.getBoundingClientRect()
+          boundsTop = Math.max(boundsTop, bounds.top)
+          boundsBottom = Math.min(boundsBottom, bounds.bottom)
+          break
+        }
+      }
+      const roomBelow = boundsBottom - rect.bottom - gap
+      const roomAbove = rect.top - boundsTop - gap
       const openAbove = roomBelow < 180 && roomAbove > roomBelow
-      const maxHeight = Math.max(120, Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap))
+      const maxHeight = Math.max(80, Math.min(260, openAbove ? roomAbove - gap : roomBelow - gap))
 
       menu.classList.toggle('is-flipped', openAbove)
       menu.style.position = ''

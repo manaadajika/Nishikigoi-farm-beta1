@@ -236,16 +236,41 @@
     return String(value).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] })
   }
 
+  // Visible room for the attached panel: bounded by the nearest overflow-clipping ancestor
+  // (e.g. a scrolling .modal-body) as well as the viewport — otherwise the panel opens past the
+  // modal's bottom edge, where the sticky footer covers it (reported in Edit Masal).
+  function fsClipBounds(el) {
+    var top = 0
+    var bottom = window.innerHeight
+    var node = el ? el.parentElement : null
+    while (node && node !== document.body) {
+      var overflowY = window.getComputedStyle(node).overflowY
+      if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden') {
+        var bounds = node.getBoundingClientRect()
+        top = Math.max(top, bounds.top)
+        bottom = Math.min(bottom, bounds.bottom)
+        break
+      }
+      node = node.parentElement
+    }
+    return { top: top, bottom: bottom }
+  }
+
   function place() {
     if (!panel || !current) return
-    // Attached to the field by CSS; only the width and the upward flip are decided here.
+    // Attached to the field by CSS; only the width, the upward flip and the height cap are
+    // decided here (the cap keeps the panel inside the visible room, scrolling on its own).
     var rect = current.getBoundingClientRect()
     panel.style.width = Math.round(Math.min(Math.max(rect.width, 200), window.innerWidth - 16)) + 'px'
     panel.style.left = '0px'
     panel.style.top = ''
     panel.style.bottom = ''
-    var below = window.innerHeight - rect.bottom
-    panel.classList.toggle('is-flipped', below < 180 && rect.top > below)
+    var bounds = fsClipBounds(current)
+    var below = bounds.bottom - rect.bottom - 8
+    var above = rect.top - bounds.top - 8
+    var flipped = below < 180 && above > below
+    panel.classList.toggle('is-flipped', flipped)
+    panel.style.setProperty('max-height', Math.min(272, Math.max(80, (flipped ? above : below) - 4)) + 'px', 'important')
   }
 
   function hide() {
