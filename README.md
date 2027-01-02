@@ -14,6 +14,8 @@ Pada kali pertama, program memasang dan menyiapkan semuanya sendiri. Anda hanya 
 
 ### Windows 10 / 11
 
+Anda hanya perlu **Git** (pasang dari git-scm.com bila belum ada). Perintah pertama di bawah ini sekaligus memasang apa pun yang belum ada (PHP + MariaDB portabel), menyiapkan database dan akun `admin`/`admin`, lalu menjalankan program:
+
 ```powershell
 git clone https://github.com/manaadajika/Nishikigoi-farm-beta1.git Nishikigoi-farm-beta1
 cd Nishikigoi-farm-beta1
@@ -43,7 +45,7 @@ cd Nishikigoi-farm-beta1
 ./nishikigoi.sh
 ```
 
-Bila PHP dan MariaDB belum ada, skrip memasangnya lewat pengelola paket sistem (apt, dnf, pacman, zypper, apk, atau Homebrew di macOS), memakai `sudo` bila perlu.
+Bila PHP dan MariaDB belum ada, skrip memasangnya lewat pengelola paket sistem (apt, dnf, pacman, zypper, apk, atau Homebrew di macOS), memakai `sudo` bila perlu. Di macOS, Homebrew harus sudah terpasang lebih dulu (lihat brew.sh) — skrip hanya bisa memakainya bila tersedia.
 
 ### Android
 
@@ -52,9 +54,9 @@ Bila PHP dan MariaDB belum ada, skrip memasangnya lewat pengelola paket sistem (
   pkg update && pkg install -y git
   git clone https://github.com/manaadajika/Nishikigoi-farm-beta1.git Nishikigoi-farm-beta1
   cd Nishikigoi-farm-beta1
-  ./nishikigoi.sh start
+  ./nishikigoi.sh
   ```
-  Program bisa dibuka dari perangkat lain di Wi-Fi atau jaringan pribadi (VPN) yang sama (alamat `http://IP-HP:2000`). Agar tidak mati saat layar padam: `termux-wake-lock`.
+  Perintah tanpa kata tambahan itu wajib untuk pertama kali: program memasang dirinya (PHP + MariaDB lewat `pkg`), membuat database dan akun `admin`/`admin`, lalu langsung jalan. Perintah `./nishikigoi.sh start` hanya untuk menjalankan setelah selesai dipasang — bila dipakai pada clone baru, program menolak dengan pesan `Belum dipasang. Jalankan dulu: nishikigoi setup`. Program bisa dibuka dari perangkat lain di Wi-Fi atau jaringan pribadi (VPN) yang sama (alamat `http://IP-HP:2000`). Agar tidak mati saat layar padam: `termux-wake-lock`.
 - **Linux di Android** (UserLAnd, Andronix, atau proot-distro dengan Debian/Ubuntu): langkahnya sama dengan Linux di atas.
 
 ## Perintah sehari-hari
@@ -91,8 +93,7 @@ Folder-folder ini **tidak ikut Git**. Untuk memindahkan data ke perangkat lain: 
 
 Syarat: program hasil `git clone` yang dijalankan lewat `nishikigoi`, Git terpasang, dan ada internet. Bila ada berkas program yang diubah di komputer itu, pembaruan otomatis dibatalkan supaya tidak menimpanya.
 
-**Lewat perintah**, di folder program (di Windows ganti `./nishikigoi.sh` dengan `.
-ishikigoi.bat`):
+**Lewat perintah**, di folder program (di Windows ganti `./nishikigoi.sh` dengan `.\nishikigoi.bat`):
 
 ```bash
 ./nishikigoi.sh update --check    # hanya melihat: ada pembaruan atau tidak, dan apa isinya
